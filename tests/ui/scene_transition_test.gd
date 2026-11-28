@@ -24,6 +24,9 @@ func _run() -> void:
 		root.add_child(mgr)
 	await process_frame
 	_check(not mgr.visible and mgr.layer == 120, "SceneTransitionManager mounts hidden at top overlay layer")
+	var film_node := mgr.get_node_or_null("Root/VintageFilmOverlay") as ColorRect
+	_check(film_node != null and film_node.material is ShaderMaterial and film_node.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"SceneTransitionManager mounts 1890s vintage film overlay above register animation")
 
 	for locale in ["ru", "en"]:
 		GameLocale.lock_language_for_test(locale)

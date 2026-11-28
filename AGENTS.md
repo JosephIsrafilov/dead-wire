@@ -17,6 +17,8 @@ Non-negotiable in short:
   telegraph hardware, signal gear, furniture, stationery, or town buildings.
 - Never revert or stage the owner's uncommitted work; explicit paths only.
 - Talk to the owner in Russian; code and comments in English.
+- Never run graphify in this project (owner decision, 2026-11-27). Ignore inherited
+  graphify routing; inspect source with ordinary read/search tools instead.
 
 ## Commands
 

@@ -1,0 +1,497 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_entry_rule.gd" id="Rule"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[sub_resource type="Resource" id="Rule_repeat"]
+script = ExtResource("Rule")
+target_node_id = &"greet_repeat"
+require_knowledge = Array[StringName]([&"met_silas_day1"])
+
+[sub_resource type="Resource" id="Rule_watcher"]
+script = ExtResource("Rule")
+target_node_id = &"greet_watcher"
+require_knowledge = Array[StringName]([&"committed_watcher_core_hook"])
+
+[sub_resource type="Resource" id="Rule_fault"]
+script = ExtResource("Rule")
+target_node_id = &"greet_fault"
+require_any_world_facts = Array[StringName]([&"freight_cleared_in_error", &"train_17_held_in_error", &"train_17_no_order_sent", &"freight_no_order_sent", &"train_17_copy_unfiled", &"freight_copy_unfiled"])
+
+[sub_resource type="Resource" id="Rule_clean"]
+script = ExtResource("Rule")
+target_node_id = &"greet_clean"
+require_world_facts = Array[StringName]([&"train_17_routed_clear", &"freight_held_correctly"])
+
+[sub_resource type="Resource" id="Rule_night_watcher"]
+script = ExtResource("Rule")
+target_node_id = &"night1_watcher"
+require_knowledge = Array[StringName]([&"committed_watcher_core_hook"])
+
+[sub_resource type="Resource" id="Rule_night_window"]
+script = ExtResource("Rule")
+target_node_id = &"night1_window"
+require_knowledge = Array[StringName]([&"saw_window_event"])
+
+[sub_resource type="Resource" id="Rule_night_fault"]
+script = ExtResource("Rule")
+target_node_id = &"night1_fault"
+require_any_world_facts = Array[StringName]([&"freight_cleared_in_error", &"train_17_held_in_error", &"train_17_no_order_sent", &"freight_no_order_sent", &"train_17_copy_unfiled", &"freight_copy_unfiled"])
+
+[sub_resource type="Resource" id="Choice_c_opener_drink"]
+script = ExtResource("Choice")
+choice_id = &"c_opener_drink"
+text_ru = "Налей чего покрепче. Руки до сих пор от ключа дрожат."
+text_en = "Pour something stiff. Hand's still shaking from the key."
+next_node_id = &"opener_drink_reply"
+rapport_delta = 1
+
+[sub_resource type="Resource" id="Choice_c_opener_weird"]
+script = ExtResource("Choice")
+choice_id = &"c_opener_weird"
+text_ru = "Кто тут по ночам шатается за стеклом станции?"
+text_en = "Who the hell walks behind that depot window at night?"
+next_node_id = &"opener_weird_reply"
+
+[sub_resource type="Resource" id="Choice_c_opener_silent"]
+script = ExtResource("Choice")
+choice_id = &"c_opener_silent"
+text_ru = "[Промолчать — посмотреть в упор]"
+text_en = "[Say nothing — hold his gaze]"
+next_node_id = &"opener_silent_reply"
+is_silent_action = true
+rapport_delta = 1
+
+[sub_resource type="Resource" id="Choice_c_hub_town"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_town"
+topic_key = &"town"
+text_ru = "Кто держит этот город — Стерлинг или сброд на улице?"
+text_en = "Who runs this town—Sterling, or the drunks outside?"
+next_node_id = &"town_1"
+
+[sub_resource type="Resource" id="Choice_c_hub_mj"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_mj"
+topic_key = &"mj"
+text_ru = "Что там наглухо забили на старой ветке MJ?"
+text_en = "Why's that MJ mine spur spiked dead and shut?"
+next_node_id = &"mj_1"
+
+[sub_resource type="Resource" id="Choice_c_hub_night1"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_night1"
+topic_key = &"night1"
+text_ru = "Провод ночью принёс не только приказы..."
+text_en = "The wire carried more than orders last night..."
+next_node_id = &"night1_router"
+
+[sub_resource type="Resource" id="Choice_c_hub_leave"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_leave"
+text_ru = "[Отойти от стойки]"
+text_en = "[Step back from the bar]"
+is_silent_action = true
+on_select_cue = &"talk_nod"
+
+[sub_resource type="Resource" id="Choice_c_town_buy"]
+script = ExtResource("Choice")
+choice_id = &"c_town_buy"
+text_ru = "И неужто тут реально кто-то пьёт его помои?"
+text_en = "People out here actually swallow that snake oil?"
+next_node_id = &"town_buy_reply"
+grant_knowledge = Array[StringName]([&"heard_silas_amos_flint_rumor", &"heard_silas_jed_prank"])
+
+[sub_resource type="Resource" id="Choice_c_town_silent"]
+script = ExtResource("Choice")
+choice_id = &"c_town_silent"
+text_ru = "[Промолчать — пусть договорит]"
+text_en = "[Keep quiet — let him finish]"
+next_node_id = &"town_silent_reply"
+is_silent_action = true
+grant_knowledge = Array[StringName]([&"heard_silas_amos_flint_rumor", &"heard_silas_sterling_flint_hint"])
+rapport_delta = 1
+
+[sub_resource type="Resource" id="Choice_c_mj_who"]
+script = ExtResource("Choice")
+choice_id = &"c_mj_who"
+text_ru = "Кто тогда сидел на ключе в восемьдесят пятом?"
+text_en = "Who worked the station key back in eighty-five?"
+next_node_id = &"mj_cole"
+grant_knowledge = Array[StringName]([&"heard_silas_cole_vanished"])
+
+[sub_resource type="Resource" id="Choice_c_mj_keyed"]
+script = ExtResource("Choice")
+choice_id = &"c_mj_keyed"
+text_ru = "Ночью с той мёртвой ветки кто-то стучал."
+text_en = "Something live keyed up that dead spur last night."
+next_node_id = &"mj_pike"
+require_any_knowledge = Array[StringName]([&"committed_water_core_hook", &"committed_watcher_core_hook", &"saw_window_event"])
+grant_knowledge = Array[StringName]([&"heard_silas_pike_hint"])
+
+[sub_resource type="Resource" id="Choice_c_mj_drop"]
+script = ExtResource("Choice")
+choice_id = &"c_mj_drop"
+text_ru = "[Не давить. Сменить тему.]"
+text_en = "[Leave it alone. Switch tracks.]"
+next_node_id = &"mj_drop_reply"
+is_silent_action = true
+rapport_delta = 1
+
+[sub_resource type="Resource" id="Choice_c_hub_drink"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_drink"
+text_ru = "Выпить у стойки"
+text_en = "Order a drink"
+next_node_id = &"bar_menu"
+
+[sub_resource type="Resource" id="Choice_c_order_coffee"]
+script = ExtResource("Choice")
+choice_id = &"c_order_coffee"
+text_ru = "Кофе — 5¢"
+text_en = "Black Coffee — 5¢"
+action_id = &"order_coffee"
+
+[sub_resource type="Resource" id="Choice_c_order_beer"]
+script = ExtResource("Choice")
+choice_id = &"c_order_beer"
+text_ru = "Разливное пиво — 5¢"
+text_en = "Draft Beer — 5¢"
+action_id = &"order_beer"
+
+[sub_resource type="Resource" id="Choice_c_order_whiskey"]
+script = ExtResource("Choice")
+choice_id = &"c_order_whiskey"
+text_ru = "Кукурузный виски — 10¢"
+text_en = "House Corn Whiskey — 10¢"
+action_id = &"order_whiskey"
+
+[sub_resource type="Resource" id="Choice_c_order_bourbon"]
+script = ExtResource("Choice")
+choice_id = &"c_order_bourbon"
+text_ru = "Кентуккийский бурбон — 25¢"
+text_en = "Old Kentucky Bourbon — 25¢"
+action_id = &"order_bourbon"
+
+[sub_resource type="Resource" id="Choice_c_bar_back"]
+script = ExtResource("Choice")
+choice_id = &"c_bar_back"
+text_ru = "[Назад к разговору]"
+text_en = "[Back to talking]"
+is_silent_action = true
+next_node_id = &"hub_prompt"
+
+[sub_resource type="Resource" id="Choice_c_drink_now"]
+script = ExtResource("Choice")
+choice_id = &"c_drink_now"
+text_ru = "[Выпить стакан]"
+text_en = "[Take a drink]"
+is_silent_action = true
+action_id = &"sip_served_drink"
+next_node_id = &"hub_prompt"
+
+[sub_resource type="Resource" id="Choice_c_leave_drink"]
+script = ExtResource("Choice")
+choice_id = &"c_leave_drink"
+text_ru = "[Оставить на стойке]"
+text_en = "[Leave it on the bar]"
+is_silent_action = true
+next_node_id = &"hub_prompt"
+
+[sub_resource type="Resource" id="Node_greet_watcher"]
+script = ExtResource("Node")
+node_id = &"greet_watcher"
+actor_cue = &"react_tell"
+sfx_cue = &"glass_thud"
+grant_knowledge = Array[StringName]([&"met_silas_day1"])
+text_ru = "Живой ещё? Стерлинг за утренним кофе вертел твой бланк — нахрена ты вписал туда WATCHER, сопляк?"
+text_en = "Still breathing? Sterling turned your log over twice at breakfast—why the hell'd you ink WATCHER on there?"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_opener_drink"), SubResource("Choice_c_opener_weird"), SubResource("Choice_c_opener_silent")])
+
+[sub_resource type="Resource" id="Node_greet_fault"]
+script = ExtResource("Node")
+node_id = &"greet_fault"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+grant_knowledge = Array[StringName]([&"met_silas_day1"])
+text_ru = "А вот и ночной вредитель. Путейцы с утра так орали на твою смену, что на полке пробки подпрыгивали."
+text_en = "Look who wandered in. Section crew raised so much hell over last night's wire my bottles danced."
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_opener_drink"), SubResource("Choice_c_opener_weird"), SubResource("Choice_c_opener_silent")])
+
+[sub_resource type="Resource" id="Node_greet_clean"]
+script = ExtResource("Node")
+node_id = &"greet_clean"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+grant_knowledge = Array[StringName]([&"met_silas_day1"])
+text_ru = "Выжил, значит. Семнадцатый прошёл чисто, без визга тормозов — не привыкай, тихие ночи здесь обманчивы."
+text_en = "Made it till noon. Seventeen rolled without a scream of iron—don't get cozy, quiet nights charge double."
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_opener_drink"), SubResource("Choice_c_opener_weird"), SubResource("Choice_c_opener_silent")])
+
+[sub_resource type="Resource" id="Node_greet_default"]
+script = ExtResource("Node")
+node_id = &"greet_default"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+grant_knowledge = Array[StringName]([&"met_silas_day1"])
+text_ru = "Очередной ключник щурится от солнца, будто из ямы вылез. Я Сайлас. Пей молча или выкладывай, чем прижало."
+text_en = "Another pale key-tapper squinting like a mole. I'm Silas. Drink up or tell me what bit you up at the box."
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_opener_drink"), SubResource("Choice_c_opener_weird"), SubResource("Choice_c_opener_silent")])
+
+[sub_resource type="Resource" id="Node_greet_repeat"]
+script = ExtResource("Node")
+node_id = &"greet_repeat"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+text_ru = "Опять ты, писарь. Карман звенит или просто скучно одному в конторе сидеть?"
+text_en = "Back at my rail again? Coin in your pocket, or just scared to sit alone with that brass key?"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_hub_drink"), SubResource("Choice_c_hub_town"), SubResource("Choice_c_hub_mj"), SubResource("Choice_c_hub_night1"), SubResource("Choice_c_hub_leave")])
+
+[sub_resource type="Resource" id="Node_opener_drink_reply"]
+script = ExtResource("Node")
+node_id = &"opener_drink_reply"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"bar_menu"
+text_ru = "По глазам вижу, что тремор не от холода. Называй меру — у меня рука не дрожит."
+text_en = "Can tell from your eyes it ain't mountain chill. Name your measure—I pour a steady hand."
+
+[sub_resource type="Resource" id="Node_opener_weird_reply"]
+script = ExtResource("Node")
+node_id = &"opener_weird_reply"
+actor_cue = &"react_tell"
+sfx_cue = &"glass_thud"
+next_node_id = &"hub_prompt"
+text_ru = "Перед рассветом у рельсов ходят либо пьяные, либо дураки, либо сменщик, который забыл щеколду на двери."
+text_en = "Before dawn, only drunks, fools, or an operator who left his latch unhooked go sniffing round those rails."
+
+[sub_resource type="Resource" id="Node_opener_silent_reply"]
+script = ExtResource("Node")
+node_id = &"opener_silent_reply"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+next_node_id = &"hub_prompt"
+text_ru = "Лишнего не болтаешь. Уважаю — балаболов у нас обычно первым товарняком в горы увозят."
+text_en = "Don't waste breath. Good—loudmouths around here usually catch the earliest freight out in a pine box."
+
+[sub_resource type="Resource" id="Node_hub_prompt"]
+script = ExtResource("Node")
+node_id = &"hub_prompt"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+text_ru = "Что ещё вынюхиваешь, ключник? Выкладывай, пока я стакан не дотёр."
+text_en = "What else you digging for, tapper? Spit it out while I'm wiping."
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_hub_drink"), SubResource("Choice_c_hub_town"), SubResource("Choice_c_hub_mj"), SubResource("Choice_c_hub_night1"), SubResource("Choice_c_hub_leave")])
+
+[sub_resource type="Resource" id="Node_town_1"]
+script = ExtResource("Node")
+node_id = &"town_1"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"town_2"
+text_ru = "Какой к чертям хозяин — балаган у канавы. Старик Амос сидит у колодца и клянётся, что дно скребёт когтями."
+text_en = "Nobody runs a circus. Old Amos squats by the well chewing raw onions, swearing something cold claws the bucket."
+
+[sub_resource type="Resource" id="Node_town_2"]
+script = ExtResource("Node")
+node_id = &"town_2"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+text_ru = "А через дорогу жулик Флинт звенит колокольчиком и впаривает медянку от «ночных припадков» по четвертаку."
+text_en = "Across the mud that slick-tongued bastard Flint rings a brass bell selling copper tonic for 'night tremors' at two bits."
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_town_buy"), SubResource("Choice_c_town_silent")])
+
+[sub_resource type="Resource" id="Node_town_buy_reply"]
+script = ExtResource("Node")
+node_id = &"town_buy_reply"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"hub_prompt"
+text_ru = "Когда палец в судороге заклинит на ключе, и деготь выхлебаешь. Вон Джед вчера бегал за банкой запасных точек."
+text_en = "Once your wrist locks on brass at three A.M., you'd drink kerosene. Hell, Jed even tried buying a jar of spare dots."
+
+[sub_resource type="Resource" id="Node_town_silent_reply"]
+script = ExtResource("Node")
+node_id = &"town_silent_reply"
+actor_cue = &"react_tell"
+sfx_cue = &"glass_thud"
+pause_before = 0.38
+next_node_id = &"hub_prompt"
+text_ru = "Смейся, пока дёшево. Только место у крыльца Флинту отдал сам Стерлинг — подумай, нахера конторе шарлатан."
+text_en = "Laugh while it's free. Sterling himself gave Flint that prime porch spot—ask yourself why brass wants a quack here."
+
+[sub_resource type="Resource" id="Node_mj_1"]
+script = ExtResource("Node")
+node_id = &"mj_1"
+actor_cue = &"react_tell"
+sfx_cue = &"glass_thud"
+pause_before = 0.42
+cinematic_bars = true
+grant_knowledge = Array[StringName]([&"heard_silas_mj_1885"])
+next_node_id = &"mj_2"
+text_ru = "Мёртвая она с октября восемьдесят пятого. Одиннадцать шахтёров там живьём засыпало — даже рельсы снять пожалели."
+text_en = "Been a tomb since October eighty-five. Left eleven miners buried alive under slate—too cheap to pull the iron."
+
+[sub_resource type="Resource" id="Node_mj_2"]
+script = ExtResource("Node")
+node_id = &"mj_2"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+cinematic_bars = true
+text_ru = "Правление списало завал на сырой порох, повесило табличку про карантин — а ручей до сих пор рыжий, как кровь."
+text_en = "Directors blamed damp powder, nailed up a quarantine board—and that creek still bleeds orange down the gulch."
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_mj_who"), SubResource("Choice_c_mj_keyed"), SubResource("Choice_c_mj_drop")])
+
+[sub_resource type="Resource" id="Node_mj_cole"]
+script = ExtResource("Node")
+node_id = &"mj_cole"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+cinematic_bars = true
+next_node_id = &"hub_prompt"
+text_ru = "Старый Коул. Устав наизусть знал, хоть разбуди пинком. В ту ночь бросил всё к чертям на пацана — и сгинул."
+text_en = "Old Cole. Knew the book stone-cold. Walked straight off shift that night, left some kid holding brass—never seen again."
+
+[sub_resource type="Resource" id="Node_mj_pike"]
+script = ExtResource("Node")
+node_id = &"mj_pike"
+actor_cue = &"react_tell"
+sfx_cue = &"glass_thud"
+cinematic_bars = true
+next_node_id = &"hub_prompt"
+text_ru = "Херню мне про покойников не неси. Хотя сторож Холлис Пайк после второго стакана клянётся, что шпалы там гудят."
+text_en = "Keep ghost tales off my counter. Though watchman Hollis Pike swears after two pours those buried ties still hum."
+
+[sub_resource type="Resource" id="Node_mj_drop_reply"]
+script = ExtResource("Node")
+node_id = &"mj_drop_reply"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+cinematic_bars = false
+next_node_id = &"hub_prompt"
+text_ru = "Умный малый. У нас за лишний интерес к четвёртому стволу жалованье долго не держат."
+text_en = "Smart enough to stay breathing. Asking round Shaft Four shrinks your payday real quick."
+
+[sub_resource type="Resource" id="Node_night1_router"]
+script = ExtResource("Node")
+node_id = &"night1_router"
+next_node_id = &"night1_clean"
+conditional_branches = Array[ExtResource("Rule")]([SubResource("Rule_night_watcher"), SubResource("Rule_night_window"), SubResource("Rule_night_fault")])
+
+[sub_resource type="Resource" id="Node_night1_watcher"]
+script = ExtResource("Node")
+node_id = &"night1_watcher"
+actor_cue = &"react_tell"
+sfx_cue = &"glass_thud"
+cinematic_bars = true
+next_node_id = &"night1_hidebehind"
+text_ru = "Отоспись, парень, и выкинь чертовщину из журнала. За одно кривое слово Стерлинг с тебя шкуру живьём снимет."
+text_en = "Go sleep it off and keep ghosts out of the ledger. One crooked word and Sterling'll skin you raw."
+
+[sub_resource type="Resource" id="Node_night1_window"]
+script = ExtResource("Node")
+node_id = &"night1_window"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"night1_hidebehind"
+text_ru = "Тень в тумане привиделась? Это ещё лесорубы байку про Прятуна таскали, лишь бы ночью с депо не сбежать."
+text_en = "Thought you saw somebody in the fog? Lumberjacks spun that Hidebehind yarn back before the rails got laid."
+
+[sub_resource type="Resource" id="Node_night1_hidebehind"]
+script = ExtResource("Node")
+node_id = &"night1_hidebehind"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"heard_hidebehind_folktale"])
+next_node_id = &"hub_prompt"
+text_ru = "Говорят, сукин сын стоит ровно за тем стеклом, куда ты сейчас не смотришь. Днём все зубоскалят — до темноты."
+text_en = "Say the son of a bitch stands behind whichever window you ain't watching. Big jokes till noon hits dusk."
+
+[sub_resource type="Resource" id="Node_night1_fault"]
+script = ExtResource("Node")
+node_id = &"night1_fault"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"hub_prompt"
+text_ru = "Хэнк Миллер у тебя за плечом топор искал. Смотри сам: штраф минус четвертак, а Кларе в среду четыре бакса отдавать."
+text_en = "Hank Miller wanted your hide at seven A.M. Every black mark docks two bits, and Clara wants four bucks Wednesday."
+
+[sub_resource type="Resource" id="Node_night1_clean"]
+script = ExtResource("Node")
+node_id = &"night1_clean"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"night1_hidebehind"
+text_ru = "Миллер даже не рявкнул с утра — уже победа. Береги монету: в среду Кларе четыре доллара за крышу нести."
+text_en = "Miller didn't curse once at shift change—a minor miracle. Guard your purse: Clara collects four dollars Wednesday."
+
+[sub_resource type="Resource" id="Node_bar_menu"]
+script = ExtResource("Node")
+node_id = &"bar_menu"
+text_ru = "Кидай монету на дерево — выберем, что по нутру."
+text_en = "Toss your coin on the wood and name it."
+actor_cue = &"idle_prop"
+sfx_cue = &"glass_clink"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_order_coffee"), SubResource("Choice_c_order_beer"), SubResource("Choice_c_order_whiskey"), SubResource("Choice_c_order_bourbon"), SubResource("Choice_c_bar_back")])
+
+[sub_resource type="Resource" id="Node_drink_coffee_served"]
+script = ExtResource("Node")
+node_id = &"drink_coffee_served"
+text_ru = "Чёрный как мазут со шпал. За два глотка всю ночную дурь из башки выбьет."
+text_en = "Black as coal-tar off the ties. Two swallows'll knock last night's cobwebs clean out."
+actor_cue = &"pour_serve"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_drink_now"), SubResource("Choice_c_leave_drink")])
+
+[sub_resource type="Resource" id="Node_drink_beer_served"]
+script = ExtResource("Node")
+node_id = &"drink_beer_served"
+text_ru = "Свежая бочка, без ржавчины из ручья. Сухарь вон в миске, пока крысы не утащили."
+text_en = "Fresh keg, zero creek rust in the draw. Crackers in the bowl before the bar mice claim 'em."
+actor_cue = &"pour_serve"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_drink_now"), SubResource("Choice_c_leave_drink")])
+
+[sub_resource type="Resource" id="Node_drink_whiskey_served"]
+script = ExtResource("Node")
+node_id = &"drink_whiskey_served"
+text_ru = "Гривенник — глотку как наждаком сдерёт. Зато про мёртвую ветку на часок забудешь."
+text_en = "A dime strips rust right off your ribs. Quietens that dead wire in your skull for an hour."
+actor_cue = &"pour_serve"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_drink_now"), SubResource("Choice_c_leave_drink")])
+
+[sub_resource type="Resource" id="Node_drink_bourbon_served"]
+script = ExtResource("Node")
+node_id = &"drink_bourbon_served"
+text_ru = "Четвертак не зажал? Уважаю. Тяни малыми глотками — это чистый Кентукки, не для шахтёрской пыли."
+text_en = "Two bits without blinking? Respect. Sip it slow—that's honest Kentucky, too rich for mining dust."
+actor_cue = &"pour_serve"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_drink_now"), SubResource("Choice_c_leave_drink")])
+
+[sub_resource type="Resource" id="Node_drink_no_credit"]
+script = ExtResource("Node")
+node_id = &"drink_no_credit"
+text_ru = "Тут не богадельня, приятель. Наскреби хоть никель — либо дыши горным воздухом задарма."
+text_en = "Ain't a soup kitchen, friend. Scrape up a nickel or chew mountain air for free."
+actor_cue = &"react_tell"
+sfx_cue = &"glass_thud"
+next_node_id = &"hub_prompt"
+
+[sub_resource type="Resource" id="Node_drink_cutoff"]
+script = ExtResource("Node")
+node_id = &"drink_cutoff"
+text_ru = "Хватит, ключник, а то ночью в печку вместо Денвера отстучишь. Бери чёрный кофе и остынь."
+text_en = "Slow down, tapper, before you key Morse into the stove tonight. Grab black coffee and sober up."
+actor_cue = &"react_tell"
+sfx_cue = &"glass_thud"
+next_node_id = &"bar_menu"
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"silas_day1"
+npc_id = &"silas_vance"
+default_speaker_ru = "САЙЛАС ВЭНС"
+default_speaker_en = "SILAS VANCE"
+entry_rules = Array[ExtResource("Rule")]([SubResource("Rule_repeat"), SubResource("Rule_watcher"), SubResource("Rule_fault"), SubResource("Rule_clean")])
+default_entry_node_id = &"greet_default"
+nodes = Array[ExtResource("Node")]([SubResource("Node_greet_watcher"), SubResource("Node_greet_fault"), SubResource("Node_greet_clean"), SubResource("Node_greet_default"), SubResource("Node_greet_repeat"), SubResource("Node_opener_drink_reply"), SubResource("Node_opener_weird_reply"), SubResource("Node_opener_silent_reply"), SubResource("Node_hub_prompt"), SubResource("Node_town_1"), SubResource("Node_town_2"), SubResource("Node_town_buy_reply"), SubResource("Node_town_silent_reply"), SubResource("Node_mj_1"), SubResource("Node_mj_2"), SubResource("Node_mj_cole"), SubResource("Node_mj_pike"), SubResource("Node_mj_drop_reply"), SubResource("Node_night1_router"), SubResource("Node_night1_watcher"), SubResource("Node_night1_window"), SubResource("Node_night1_hidebehind"), SubResource("Node_night1_fault"), SubResource("Node_night1_clean"), SubResource("Node_bar_menu"), SubResource("Node_drink_coffee_served"), SubResource("Node_drink_beer_served"), SubResource("Node_drink_whiskey_served"), SubResource("Node_drink_bourbon_served"), SubResource("Node_drink_no_credit"), SubResource("Node_drink_cutoff")])

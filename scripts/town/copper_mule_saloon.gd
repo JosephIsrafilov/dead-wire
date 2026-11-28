@@ -45,6 +45,10 @@ var _cyl_meshes: Dictionary = {}
 var _departing := false
 var _exit: Interactable
 var _pause_menu: PauseMenu = null
+var _dialogue: LivingCinemaDirector
+var _bar_service: SaloonBarService
+var _chandeliers: Array[OmniLight3D] = []
+var _flame_time := 0.0
 
 func _ready() -> void:
 	_wood = _pbr("mahogany", Color("cc987a"), Vector3(3, 1.5, 1), 0.43)
@@ -57,8 +61,32 @@ func _ready() -> void:
 	_bar()
 	_furniture()
 	_lights()
+	if DisplayServer.get_name() != "headless":
+		_add_sun_dust()
 	_build_exit()
+	_build_dialogue()
 	_start_room_ambience()
+
+func _build_dialogue() -> void:
+	var hud := LivingCinemaHud.new()
+	hud.name = "LivingCinemaHud"
+	add_child(hud)
+	_dialogue = LivingCinemaDirector.new()
+	_dialogue.name = "LivingCinemaDirector"
+	add_child(_dialogue)
+	_dialogue.configure($Player as PlayerController, hud, _pause_menu)
+	var fx := SaloonIntoxicationFx.new()
+	fx.name = "SaloonIntoxicationFx"
+	add_child(fx)
+	fx.configure($Player as PlayerController)
+	_bar_service = SaloonBarService.new()
+	_bar_service.name = "SaloonBarService"
+	add_child(_bar_service)
+	_bar_service.configure($Player as PlayerController, _dialogue, hud, fx)
+	var silas := $SilasVance as PSXNpcActor
+	var graph := silas.get("dialogue_graph") as DialogueGraphData
+	silas.interaction_requested.connect(func(actor: PSXNpcActor) -> void:
+		_dialogue.start_dialogue(actor, graph))
 
 func _start_room_ambience() -> void:
 	if DisplayServer.get_name() == "headless":
@@ -315,7 +343,7 @@ func _lights() -> void:
 			globe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			globe.position = bowl + Vector3.UP * 0.115
 			add_child(globe)
-		_light(hub + Vector3.DOWN * 0.15, Color("ffca92"), 1.68, 8.4)
+		_chandeliers.append(_light(hub + Vector3.DOWN * 0.15, Color("ffca92"), 1.68, 8.4))
 	_light(Vector3(2.63, 2.94, 4.70), Color("ffd7a4"), 1.04, 5.4)
 	_light(Vector3(-3.49, 2.35, 4.67), Color("f3c295"), 0.93, 4.8)
 	for x in [-3.3, 3.3]:
@@ -333,13 +361,61 @@ func _lights() -> void:
 		add_child(daylight)
 		daylight.look_at(Vector3(x * 0.65, 0.3, 2.4), Vector3.UP)
 
-func _light(pos: Vector3, tone: Color, energy: float, reach: float) -> void:
+func _light(pos: Vector3, tone: Color, energy: float, reach: float) -> OmniLight3D:
 	var omni := OmniLight3D.new()
 	omni.light_color = tone
 	omni.light_energy = energy
 	omni.omni_range = reach
 	omni.position = pos
 	add_child(omni)
+	return omni
+
+func _process(delta: float) -> void:
+	_flame_time += delta
+	for i in _chandeliers.size():
+		var flutter := 0.025 * sin(_flame_time * (3.2 + i * 0.63) + i * 2.1)
+		flutter += 0.014 * sin(_flame_time * (6.3 + i * 0.53))
+		_chandeliers[i].light_energy = 1.68 * (1.0 + flutter)
+
+func _add_sun_dust() -> void:
+	var glow := Gradient.new()
+	glow.colors = PackedColorArray([Color(1.0, 0.80, 0.47, 0.36), Color(1.0, 0.80, 0.47, 0.0)])
+	var sprite := GradientTexture2D.new()
+	sprite.width = 16
+	sprite.height = 16
+	sprite.gradient = glow
+	sprite.fill = GradientTexture2D.FILL_RADIAL
+	sprite.fill_from = Vector2(0.5, 0.5)
+	sprite.fill_to = Vector2(1.0, 0.5)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = sprite
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var speck := QuadMesh.new()
+	speck.size = Vector2(0.007, 0.007)
+	speck.material = material
+	var drift := ParticleProcessMaterial.new()
+	drift.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	drift.emission_box_extents = Vector3(1.1, 0.72, 1.35)
+	drift.gravity = Vector3.ZERO
+	drift.direction = Vector3(0.24, 0.45, 0.32)
+	drift.spread = 55.0
+	drift.initial_velocity_min = 0.022
+	drift.initial_velocity_max = 0.079
+	drift.scale_min = 0.45
+	drift.scale_max = 1.0
+	for position_hint in [Vector3(-2.6, 1.95, -4.3), Vector3(2.6, 1.94, -4.3), Vector3(2.3, 1.7, 3.2)]:
+		var dust := GPUParticles3D.new()
+		dust.name = "SunDust"
+		dust.position = position_hint
+		dust.amount = 27
+		dust.lifetime = 7.0
+		dust.preprocess = 7.0
+		dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dust.process_material = drift
+		dust.draw_pass_1 = speck
+		add_child(dust)
 
 func _build_exit() -> void:
 	_exit = Interactable.new()
@@ -372,6 +448,13 @@ func refresh_locale() -> void:
 	_exit.prompt_text = GameLocale.pick("Выйти на Главную улицу", "Return to Main Street")
 	if _pause_menu != null:
 		_pause_menu.refresh_locale()
+	var silas := get_node_or_null("SilasVance") as PSXNpcActor
+	if silas != null:
+		silas.refresh_locale()
+	if _dialogue != null:
+		_dialogue.refresh_locale()
+	if _bar_service != null:
+		_bar_service.refresh_locale()
 
 func is_world_view_blocked() -> bool:
 	if _departing:

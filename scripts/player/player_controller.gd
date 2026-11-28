@@ -142,6 +142,10 @@ var _footstep_index: int = 0
 ## Yaw clamp used while seated, in radians. Negative range means unclamped.
 var _yaw_limit_centre: float = 0.0
 var _yaw_limit_half_range: float = -1.0
+var _pitch_limit_centre: float = 0.0
+var _pitch_limit_half_range: float = -1.0
+var _dialogue_fov: float = -1.0
+var _saloon_camera_motion := Vector2.ZERO
 var _camera_rest_transform := Transform3D.IDENTITY
 ## 0..1, eased toward the lean action; read by the camera pose every frame.
 var _lean_weight: float = 0.0
@@ -210,6 +214,34 @@ func set_yaw_limit(centre_radians: float, half_range_radians: float) -> void:
 func clear_yaw_limit() -> void:
 	_yaw_limit_half_range = -1.0
 
+func set_pitch_limit(centre_radians: float, half_range_radians: float) -> void:
+	_pitch_limit_centre = centre_radians
+	_pitch_limit_half_range = half_range_radians
+	if head != null:
+		head.rotation.x = _clamp_pitch(head.rotation.x)
+
+func clear_pitch_limit() -> void:
+	_pitch_limit_half_range = -1.0
+
+func _clamp_pitch(pitch: float) -> float:
+	if _pitch_limit_half_range >= 0.0:
+		pitch = clampf(pitch, _pitch_limit_centre - _pitch_limit_half_range,
+			_pitch_limit_centre + _pitch_limit_half_range)
+	return clampf(pitch, deg_to_rad(-85.0), deg_to_rad(85.0))
+
+func set_dialogue_fov(value: float) -> void:
+	_dialogue_fov = value
+	_update_camera_pose()
+
+func clear_dialogue_fov() -> void:
+	_dialogue_fov = -1.0
+	if camera != null:
+		camera.fov = base_fov
+	_update_camera_pose()
+
+func set_saloon_camera_motion(roll: float, pitch: float) -> void:
+	_saloon_camera_motion = Vector2(roll, pitch)
+
 ## 0.0 when the shift is calm, 1.0 when the wire is calling.
 func set_urgency(value: float) -> void:
 	_urgency = clampf(value, 0.0, 1.0)
@@ -236,7 +268,7 @@ func _apply_mouse_look(relative: Vector2) -> void:
 	_apply_yaw_limit()
 	if head != null:
 		head.rotate_x((relative.y if invert_y else -relative.y) * mouse_sensitivity)
-		head.rotation.x = clamp(head.rotation.x, deg_to_rad(-85.0), deg_to_rad(85.0))
+		head.rotation.x = _clamp_pitch(head.rotation.x)
 	_update_camera_pose()
 
 ## Turns the body and head toward a world point. The camera is driven from the
@@ -250,14 +282,15 @@ func aim_at(point: Vector3) -> void:
 	rotation.y = atan2(-to_point.x, -to_point.z)
 	_apply_yaw_limit()
 	var flat := Vector2(to_point.x, to_point.z).length()
-	head.rotation.x = clampf(atan2(to_point.y, flat), deg_to_rad(-85.0), deg_to_rad(85.0))
+	head.rotation.x = _clamp_pitch(atan2(to_point.y, flat))
 	_update_camera_pose()
 
 func _process(delta: float) -> void:
 	_ensure_walk_mouse_capture()
 	_step_eye_offset = move_toward(_step_eye_offset, 0.0, delta * 2.1)
 	var lean_pressed := InputMap.has_action("lean") and Input.is_action_pressed("lean")
-	var wants_lean := lean_enabled and not is_look_locked and (lean_pressed or window_lean_requested)
+	var wants_lean := lean_enabled and not is_look_locked and _dialogue_fov < 0.0 \
+		and (lean_pressed or window_lean_requested)
 	_lean_weight = move_toward(_lean_weight, 1.0 if wants_lean else 0.0, delta / maxf(lean_seconds, 0.01))
 	_update_camera_pose()
 
@@ -272,7 +305,7 @@ func _ensure_walk_mouse_capture() -> void:
 		restore_walk_mouse_capture()
 
 func restore_walk_mouse_capture(force_reacquire: bool = false) -> bool:
-	if seated_station_mode or is_movement_locked or is_look_locked or not is_inside_tree():
+	if seated_station_mode or is_look_locked or not is_inside_tree():
 		return false
 	if get_tree().paused or _is_parent_world_blocked():
 		return false
@@ -298,10 +331,15 @@ func _update_camera_pose() -> void:
 	origin.y += _step_eye_offset
 	origin += head.global_basis * _camera_rest_transform.origin
 	origin += _lean_offset(origin)
-	camera.global_transform = Transform3D(head.global_basis * _camera_rest_transform.basis, origin)
+	var camera_basis := head.global_basis * _camera_rest_transform.basis
+	if _saloon_camera_motion != Vector2.ZERO:
+		camera_basis *= Basis(Vector3.RIGHT, _saloon_camera_motion.y) * Basis(Vector3.BACK, _saloon_camera_motion.x)
+	camera.global_transform = Transform3D(camera_basis, origin)
 	# The lean owns the FOV only while it is in use; otherwise whoever set it last
 	# (settings, a capture tool) keeps it.
-	if _lean_weight > 0.0:
+	if _dialogue_fov >= 0.0:
+		camera.fov = _dialogue_fov
+	elif _lean_weight > 0.0:
 		camera.fov = base_fov - lean_fov_narrowing * smoothstep(0.0, 1.0, _lean_weight)
 		_fov_leaning = true
 	elif _fov_leaning:

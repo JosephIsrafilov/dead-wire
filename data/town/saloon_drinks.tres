@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="SaloonDrinkCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/town/saloon_drink_catalog.gd" id="Catalog"]
+[ext_resource type="Script" path="res://scripts/town/saloon_drink_data.gd" id="Drink"]
+
+[sub_resource type="Resource" id="Drink_coffee"]
+script = ExtResource("Drink")
+drink_id = &"coffee"
+label_ru = "Кофе — 5¢"
+label_en = "Black Coffee — 5¢"
+price_cents = 5
+accepts_token = false
+intoxication_delta = -0.45
+rapport_delta = 0
+vessel_kind = &"coffee_mug"
+served_node_id = &"drink_coffee_served"
+
+[sub_resource type="Resource" id="Drink_beer"]
+script = ExtResource("Drink")
+drink_id = &"beer"
+label_ru = "Разливное пиво — 5¢"
+label_en = "Draft Beer — 5¢"
+price_cents = 5
+accepts_token = true
+intoxication_delta = 0.15
+rapport_delta = 0
+vessel_kind = &"beer_mug"
+served_node_id = &"drink_beer_served"
+
+[sub_resource type="Resource" id="Drink_whiskey"]
+script = ExtResource("Drink")
+drink_id = &"whiskey"
+label_ru = "Кукурузный виски — 10¢"
+label_en = "House Corn Whiskey — 10¢"
+price_cents = 10
+accepts_token = false
+intoxication_delta = 0.28
+rapport_delta = 0
+vessel_kind = &"whiskey_glass"
+served_node_id = &"drink_whiskey_served"
+
+[sub_resource type="Resource" id="Drink_bourbon"]
+script = ExtResource("Drink")
+drink_id = &"bourbon"
+label_ru = "Кентуккийский бурбон — 25¢"
+label_en = "Old Kentucky Bourbon — 25¢"
+price_cents = 25
+accepts_token = false
+intoxication_delta = 0.3
+rapport_delta = 1
+vessel_kind = &"bourbon_glass"
+served_node_id = &"drink_bourbon_served"
+
+[resource]
+script = ExtResource("Catalog")
+drinks = Array[ExtResource("Drink")]([SubResource("Drink_coffee"), SubResource("Drink_beer"), SubResource("Drink_whiskey"), SubResource("Drink_bourbon")])

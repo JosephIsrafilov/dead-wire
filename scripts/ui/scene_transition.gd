@@ -7,6 +7,7 @@ extends CanvasLayer
 
 const FONT_BOLD := preload("res://assets/fonts/oldstandard/OldStandardTT-Bold.ttf")
 const FONT_REG := preload("res://assets/fonts/oldstandard/OldStandardTT-Regular.ttf")
+const FILM_SHADER := preload("res://materials/shaders/vintage_film_overlay.gdshader")
 
 const BRASS := Color(0.80, 0.65, 0.38, 1.0)
 const BRASS_DARK := Color(0.46, 0.36, 0.21, 0.92)
@@ -163,6 +164,8 @@ class RegisterArtCanvas:
 
 var _root: Control = null
 var _canvas: RegisterArtCanvas = null
+var _film_overlay: ColorRect = null
+var _film_material: ShaderMaterial = null
 var _brand_label: Label = null
 var _title_label: Label = null
 var _status_label: Label = null
@@ -219,6 +222,17 @@ func _build_ui() -> void:
 	_status_label.offset_bottom = 126.0
 	_root.add_child(_status_label)
 
+	_film_material = ShaderMaterial.new()
+	_film_material.shader = FILM_SHADER
+	_film_material.set_shader_parameter("film_time", 0.0)
+	_film_material.set_shader_parameter("intensity", 1.0)
+	_film_overlay = ColorRect.new()
+	_film_overlay.name = "VintageFilmOverlay"
+	_film_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_film_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_film_overlay.material = _film_material
+	_root.add_child(_film_overlay)
+
 func _make_label(text: String, size_px: int, font_res: Font, color: Color) -> Label:
 	var lbl := Label.new()
 	lbl.anchor_left = 0.1
@@ -241,6 +255,8 @@ func _process(delta: float) -> void:
 	_canvas.anim_time = _anim_time
 	_canvas.progress = _display_progress
 	_canvas.queue_redraw()
+	if _film_material != null:
+		_film_material.set_shader_parameter("film_time", _anim_time)
 	if _is_transitioning:
 		var dots := ".".repeat((int(_anim_time * 2.5) % 3) + 1)
 		_status_label.text = GameLocale.pick(
@@ -270,6 +286,8 @@ func preview_for_capture(scene_path: String, progress: float, anim_time: float) 
 	_display_progress = clampf(progress, 0.0, 1.0)
 	_canvas.anim_time = _anim_time
 	_canvas.progress = _display_progress
+	if _film_material != null:
+		_film_material.set_shader_parameter("film_time", _anim_time)
 	_root.modulate.a = 1.0
 	visible = true
 	_status_label.text = GameLocale.pick(

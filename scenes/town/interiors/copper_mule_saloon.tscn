@@ -1,8 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/town/copper_mule_saloon.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/presentation/psx_presentation_host.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/npc/silas_vance_controller.gd" id="4"]
+[ext_resource type="PackedScene" path="res://assets/models/npc/silas_vance.glb" id="5"]
 
 [sub_resource type="Environment" id="Environment_saloon"]
 background_mode = 1
@@ -27,3 +29,10 @@ environment = SubResource("Environment_saloon")
 [node name="Player" parent="." instance=ExtResource("2")]
 position = Vector3(0, 0, -5.15)
 rotation = Vector3(0, 3.14159, 0)
+
+[node name="SilasVance" type="Node3D" parent="." node_paths=PackedStringArray("player_camera")]
+position = Vector3(1.9, 0, 4.58)
+rotation = Vector3(0, 3.14159265, 0)
+script = ExtResource("4")
+model_scene = ExtResource("5")
+player_camera = NodePath("../Player/Head/Camera3D")
