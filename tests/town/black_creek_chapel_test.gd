@@ -94,11 +94,16 @@ func _built_chapel() -> void:
 	var floats: Array[String] = []
 	var unknown: Array[String] = []
 	var judged := 0
+	var entry_sill := INF
 	for node in chapel.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.mesh == null or mi.mesh.get_surface_count() == 0:
 			continue
 		var piece := String(mi.name)
+		if piece.begins_with("Recessed lancet panel"):
+			var local_bounds: AABB = chapel.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+			if absf(local_bounds.get_center().x) < 0.78 and local_bounds.get_center().z < -4.85:
+				entry_sill = minf(entry_sill, local_bounds.position.y)
 		if _matches(piece, NOT_JUDGED):
 			continue
 		if not _matches(piece, GROUNDED):
@@ -116,6 +121,8 @@ func _built_chapel() -> void:
 	_ok(judged >= 45, "judged %d grounded pieces against the bench" % judged)
 	_ok(unknown.is_empty(), "every mesh piece is classified %s" % str(unknown))
 	_ok(floats.is_empty(), "nothing floats above its surface %s" % str(floats))
+
+	_ok(entry_sill >= 0.0 and entry_sill < 0.08, "The visible chapel door starts at its porch, not above a wall")
 
 	# Bell: emitter must sit inside the bronze body, in the street-facing bay.
 	var bell := chapel.get_node_or_null("ChapelBell") as AudioStreamPlayer3D
@@ -159,14 +166,19 @@ func _built_chapel() -> void:
 	var builder := scene.get_node_or_null("TownArchitectureBuilder") as TownArchitectureBuilder
 	_ok(tod != null and builder != null, "TownTimeOfDay and builder are present")
 	if tod != null and builder != null:
+		var living := scene.find_child("TownLivingAmbience", true, false) as TownLivingAmbience
 		tod.apply_preset(TownTimeOfDay.PRESET_DUSK, builder)
-		_ok(tod.get("_bell_rung_in") == TownTimeOfDay.PRESET_DUSK, "bell rings on DUSK")
+		if living != null:
+			living.advance(16.0)
+		_ok(living != null and living._last == &"Bell" and not living.choices().has(&"Bell"),
+			"The scheduled dusk bell plays once through the street event manager")
 		tod.apply_preset(TownTimeOfDay.PRESET_DAY_GOLDEN, builder)
-		_ok(tod.get("_bell_rung_in") == TownTimeOfDay.PRESET_DUSK,
-			"bell does not re-ring at golden hour")
+		_ok(living != null and not living.choices().has(&"Bell"), "The bell does not re-ring at golden hour")
 		tod.apply_preset(TownTimeOfDay.PRESET_DAY_CLEAR, builder)
-		_ok(tod.get("_bell_rung_in") == TownTimeOfDay.PRESET_DAY_CLEAR,
-			"bell rings on the daylight noon beat")
+		if living != null:
+			living.advance(16.0)
+		_ok(living != null and living._bell_rung_for.has(TownTimeOfDay.PRESET_DAY_CLEAR),
+			"The daylight noon beat still rings")
 
 	scene.queue_free()
 	await process_frame

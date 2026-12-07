@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "Миллер и сыновья — Торговая книга"
+title_en = "Miller & Sons — Supply Ledger"
+body_ru = "14 апреля 1890 г.\n\nЛамповое масло, чистое — 35 центов за малую канистру.\nМука — 65 центов за мешок.\nКофе — 25 центов за фунт.\n\nНа полях: две канистры отложены для станции. В долг не отпускать."
+body_en = "April 14, 1890\n\nClean lamp oil — 35 cents, small tin.\nFlour — 65 cents a sack.\nCoffee — 25 cents a pound.\n\nIn the margin: two tins set aside for the depot. No credit."

@@ -37,7 +37,7 @@ func _run() -> void:
 	office.operator_seat.sit_duration = 0.0
 	office.operator_seat.approach_duration = 0.0
 	office.operator_seat.sit()
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session.start_transmission()
 	session.scheduler.auto_process = false
 	session.scheduler.advance_time(60.0)
@@ -141,7 +141,7 @@ func _run() -> void:
 	office.operator_seat.sit_duration = 0.0
 	office.operator_seat.approach_duration = 0.0
 	office.operator_seat.sit()
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session.start_transmission()
 	session.scheduler.auto_process = false
 	session.scheduler.advance_time(60.0)
@@ -212,6 +212,7 @@ func _aim_at_player(player: PlayerController, world_point: Vector3) -> void:
 func _send_mouse(dx: float, dy: float = 0.0) -> void:
 	var ev := InputEventMouseMotion.new()
 	ev.relative = Vector2(dx, dy)
+	ev.screen_relative = ev.relative
 	Input.parse_input_event(ev)
 
 func _shot(label: String) -> void:

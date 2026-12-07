@@ -1,3 +1,5 @@
+> **[ARCHIVE — October 2026 M1 record]** Superseded by `docs/plans/next/ACTIVE_ROADMAP.md` v4.1 (`P1 → P7`).
+
 # DEAD WIRE — краткие выводы исследования
 
 Research evidence:docs/research/mechanics_2026-10-10/. Parent mechanically verified all38 quoted
@@ -23,9 +25,10 @@ The defects below were observed before the accepted mechanics patch; refer to re
 - Commit budget30s от signal end; copy backlog+inspection+decode+travel внутри него. Adequacy untested.
 - OfficeFoley deferred bind может выполниться на detachedoffice; current focused тест это показал.
 
-## Чего не добавлять пока
-Full town/nights, combat, sanity bar, постоянные скримеры, новые chores, fake tape/автоответ,
-универсальная каллиграфия, mandatory full Morse learning, лишние slow interactions.
+## Архивная заметка о границах
+Историческое ограничение M1 «не добавлять город и следующие ночи до плейтеста» больше не действует:
+развитие города и ночной кампании ведётся по `docs/plans/next/ACTIVE_ROADMAP.md` v4.1 (`P1 → P7`).
+Актуальные правила проекта (включая отказ от боёвки/суперсил) зафиксированы в `docs/AGENT_RULES.md`.
 
 ## Не забыть рабочее
 Archive accessible, viewer/key gates, tick-once/ink-contact, separate state stores, physical route

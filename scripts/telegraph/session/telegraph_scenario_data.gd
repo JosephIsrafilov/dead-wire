@@ -109,8 +109,6 @@ func get_validation_errors() -> PackedStringArray:
 	var commit_ids := {}
 	if not commit_options.is_empty() and not requires_transcript_verification:
 		errors.append("commit_options require transcript verification")
-	if commit_options.size() == 1:
-		errors.append("commit_options must contain at least two options")
 	for option in commit_options:
 		if option == null:
 			errors.append("commit_options cannot contain null")

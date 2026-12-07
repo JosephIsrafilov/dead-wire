@@ -169,7 +169,7 @@ func _activate_scenario_3_event(camera: Camera3D) -> bool:
 	if office_node.shift_director != null:
 		office_node.shift_director.enabled = false
 	office_node.session_controller.allow_key_start = true
-	office_node.load_scenario_by_index(2)
+	office_node.load_scenario_by_index(office_node.get_scenario_list().size() - 1)
 	var key := office_node.session_controller.telegraph_key if office_node.session_controller != null else null
 	var interactable := key.get_interactable() if key != null else null
 	if key == null or interactable == null:

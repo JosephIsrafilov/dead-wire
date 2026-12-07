@@ -30,6 +30,7 @@ func _make_office() -> M1OfficeController:
 	await process_frame
 	await process_frame
 	office.get_node("IntroCard").skip_immediately()
+	(office.get_node("LampLife") as LampLife).set_wick_immediate(1.0)
 	office.shift_director.set_process(false)
 	office.session_controller.set_process(false)
 	office.session_controller.scheduler.auto_process = false

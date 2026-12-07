@@ -1,0 +1,53 @@
+{
+  "rig_profile": "humanoid_ual_rigify",
+  "triangles": 1764,
+  "vertices": 2452,
+  "bones": [
+    "root",
+    "DEF-hips",
+    "DEF-spine.001",
+    "DEF-spine.002",
+    "DEF-spine.003",
+    "DEF-neck",
+    "DEF-head",
+    "DEF-shoulder.L",
+    "DEF-upper_arm.L",
+    "DEF-forearm.L",
+    "DEF-hand.L",
+    "DEF-shoulder.R",
+    "DEF-upper_arm.R",
+    "DEF-forearm.R",
+    "DEF-hand.R",
+    "DEF-thigh.L",
+    "DEF-shin.L",
+    "DEF-foot.L",
+    "DEF-toe.L",
+    "DEF-thigh.R",
+    "DEF-shin.R",
+    "DEF-foot.R",
+    "DEF-toe.R"
+  ],
+  "clips": {},
+  "bone_roll": {
+    "neck": 0.0,
+    "head": 0.0
+  },
+  "aabb_godot": [
+    -0.3068,
+    0.0,
+    -0.1419,
+    0.3079,
+    1.7494,
+    0.1618
+  ],
+  "facing": "Blender -Y; Godot +Z",
+  "fps": 30,
+  "atlas": "jed_mercer_atlas_256.png",
+  "skin_stats": {
+    "heat_ok": true,
+    "verts": 2452,
+    "fallback_verts": 0,
+    "l_arm_verts": 404,
+    "r_arm_verts": 376
+  }
+}

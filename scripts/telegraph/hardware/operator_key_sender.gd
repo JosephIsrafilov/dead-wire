@@ -23,6 +23,7 @@ const RESPONSE_DELAY_ACK_SECONDS: float = 0.9
 const IDLE_COMMIT_SECONDS: float = 0.72
 ## ±35% tolerance around 1-unit dot and 3-unit dash durations.
 const DURATION_TOLERANCE: float = 0.35
+const DECODE_FLASH_SECONDS := 1.2
 
 ## Supported short operator signals: honest American Morse I (..) and K (-.-),
 ## plus legacy R / RPT fallbacks.
@@ -35,6 +36,8 @@ const CODE_RPT_COMPACT: String = ".-..--.-"
 @export var office: M1OfficeController = null
 @export var profile: MorsePlaybackProfileData = preload("res://data/morse/m1_morse_playback_profile.tres")
 
+@onready var dispatch := get_node_or_null("../WireDispatchRules") as WireDispatchRules
+
 var _is_keying: bool = false
 var _key_down_time: float = 0.0
 var _idle_since_release: float = -1.0
@@ -43,6 +46,8 @@ var _pending_response_text: String = ""
 var _pending_response_timer: float = -1.0
 var _hook_rpt_answered: bool = false
 var _last_completed_slot: int = -1
+var _recent_code := ""
+var _decoded_remaining := 0.0
 
 func _ready() -> void:
 	if office == null:
@@ -114,6 +119,9 @@ func _key_wants_single_press() -> bool:
 	var phase := office.shift_director.get_phase()
 	return phase == ShiftDirector.Phase.PRE_SHIFT or phase == ShiftDirector.Phase.CALLING
 
+func has_manual_take() -> bool:
+	return _is_keying or not _raw_events.is_empty()
+
 func _is_seated_and_free() -> bool:
 	if office == null or office.session_controller == null:
 		return false
@@ -130,6 +138,8 @@ func _can_manual_key_now() -> bool:
 		return false
 	if _key_wants_single_press():
 		return false
+	if dispatch != null and dispatch.is_active():
+		return not dispatch.manual_prompt().is_empty()
 	var session := office.session_controller
 	# Never talk over an incoming live signal on the wire.
 	if session.scheduler != null and session.scheduler.is_playing():
@@ -143,6 +153,7 @@ func _can_manual_key_now() -> bool:
 func _start_press() -> void:
 	if _is_keying:
 		return
+	_decoded_remaining = 0.0
 	var session := office.session_controller
 	if not _raw_events.is_empty() and _idle_since_release >= 0.0:
 		_raw_events.append({"kind": MorseTimingEvent.Kind.GAP, "seconds": _idle_since_release})
@@ -176,9 +187,10 @@ func _finish_press() -> void:
 			tape.set_manual_stylus_down(false)
 
 func _process(delta: float) -> void:
+	_decoded_remaining = maxf(0.0, _decoded_remaining - delta)
 	if _is_keying:
 		_key_down_time += delta
-		if not _is_seated_and_free():
+		if not _is_seated_and_free() or not _can_manual_key_now():
 			_finish_press()
 	elif _idle_since_release >= 0.0 and not _raw_events.is_empty():
 		_idle_since_release += delta
@@ -204,8 +216,13 @@ func _commit_manual_take() -> void:
 		tape.record_manual_take(timing_events, spu)
 	var decoded := decode_signal(events, spu, threshold_units)
 	if not decoded.is_empty():
+		_recent_code = decoded
+		_decoded_remaining = DECODE_FLASH_SECONDS
 		signal_decoded.emit(decoded)
-		_handle_decoded_signal(decoded)
+		if dispatch != null and dispatch.is_active():
+			dispatch.accept_manual_signal(decoded)
+		else:
+			_handle_decoded_signal(decoded)
 
 ## Quantizes raw key durations into honest MARK/GAP MorseTimingEvents for the tape.
 static func _quantize_events(raw: Array[Dictionary], spu: float, threshold_units: float) -> Array[MorseTimingEvent]:
@@ -228,9 +245,7 @@ static func _quantize_events(raw: Array[Dictionary], spu: float, threshold_units
 static func decode_signal(raw: Array[Dictionary], spu: float, threshold_units: float = 2.0) -> String:
 	if raw.is_empty() or spu <= 0.0:
 		return ""
-	var dot_max := maxf(spu * threshold_units, spu * 1.0 * (1.0 + DURATION_TOLERANCE))
-	var dash_min := minf(spu * threshold_units, spu * 3.0 * (1.0 - DURATION_TOLERANCE))
-	var split_sec := (dot_max + dash_min) * 0.5
+	var split_sec := _split_seconds(spu, threshold_units)
 	var letter_gap_sec := spu * 3.0 * (1.0 - DURATION_TOLERANCE)
 
 	var letters: Array[String] = []
@@ -258,6 +273,27 @@ static func decode_signal(raw: Array[Dictionary], spu: float, threshold_units: f
 	if letters == CODE_RPT_LETTERS or compact == CODE_RPT_COMPACT:
 		return "RPT"
 	return ""
+
+func rhythm_snapshot() -> Dictionary:
+	var spu := profile.seconds_per_unit if profile != null and profile.seconds_per_unit > 0.0 else 0.1
+	var split := _split_seconds(spu, profile.send_threshold_units if profile != null else 2.0)
+	var symbols := ""
+	for event in _raw_events:
+		if event.kind == MorseTimingEvent.Kind.MARK:
+			symbols += "." if event.seconds < split else "-"
+	return {"is_keying": _is_keying, "hold_ratio": _key_down_time / split, "symbols": symbols,
+		"decoded": _recent_code if _decoded_remaining > 0.0 else ""}
+
+func can_show_rhythm() -> bool:
+	if not _seated_cursor_active() or not _is_seated_and_free():
+		return false
+	# The acknowledgement closes the input window, but its just-sent receipt is still valid.
+	return (_can_manual_key_now() and has_manual_take()) or _decoded_remaining > 0.0
+
+static func _split_seconds(spu: float, threshold_units: float) -> float:
+	var dot_max := maxf(spu * threshold_units, spu * (1.0 + DURATION_TOLERANCE))
+	var dash_min := minf(spu * threshold_units, spu * 3.0 * (1.0 - DURATION_TOLERANCE))
+	return (dot_max + dash_min) * 0.5
 
 func _handle_decoded_signal(code: String) -> void:
 	if office == null or office.session_controller == null:

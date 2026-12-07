@@ -1,0 +1,32 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "ЧАСОВНЯ СВ. ИУДЫ · КНИГА ПОГРЕБЕНИЙ"
+title_en = "ST. JUDE'S CHAPEL · BURIAL REGISTER"
+body_ru = "Блэк-Крик, октябрь 1885 г. · Лист 22
+
+14 октября  —  Томас Вэнс; Илай Брукс; Майкл Кин.
+15 октября  —  Патрик Данн; Йозеф Вебер; Уильям Шоу;
+                         Генри Прайс; Сэмюэл Уорд.
+16 октября  —  Эдвард Хейл; Дэниел Рид; Питер Келли.
+
+Всего погребено: 11. Извлечены после обвала в штреке № 4.
+
+На нижнем поле, карандашом:
+29 окт.  Получено от ж. д. компании BC&W — $200.00.
+В приходскую кассу, «на ремонт крыши»."
+body_en = "Black Creek, October 1885 · Folio 22
+
+14 Oct.  —  Thomas Vance; Eli Brooks; Michael Keane.
+15 Oct.  —  Patrick Dunn; Josef Weber; William Shaw;
+                   Henry Price; Samuel Ward.
+16 Oct.  —  Edward Hale; Daniel Reed; Peter Kelly.
+
+Eleven buried in all. Recovered after the fall in No. 4 drift.
+
+In pencil at the foot of the page:
+29 Oct.  Received $200.00 from the BC&W Railway Co.
+To the parish account, ‘for repairs to the roof.’"

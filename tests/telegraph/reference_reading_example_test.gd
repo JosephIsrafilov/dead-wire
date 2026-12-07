@@ -6,6 +6,7 @@ func check(ok: bool, text: String) -> bool:
 	if not ok: quit(1)
 	return ok
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	var card := MorseReferenceCard.new()
 	var text := card.get_reference_text()
 	if not check(text.contains("WORKED EXAMPLE: AL"), "Reference labels its own AL example"): return

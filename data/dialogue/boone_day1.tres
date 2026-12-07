@@ -1,0 +1,217 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_entry_rule.gd" id="Rule"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[sub_resource type="Resource" id="Rule_repeat"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"met_boone_day1"])
+target_node_id = &"greet_repeat"
+
+[sub_resource type="Resource" id="Rule_watcher"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"committed_watcher_core_hook"])
+target_node_id = &"greet_watcher"
+
+[sub_resource type="Resource" id="Rule_stage_c_freight"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"freight_cleared_in_error"])
+target_node_id = &"greet_stage_c_freight"
+[sub_resource type="Resource" id="Rule_stage_c_passenger"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"train_17_held_in_error"])
+target_node_id = &"greet_stage_c_passenger"
+[sub_resource type="Resource" id="Rule_stage_c_clean"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"train_17_routed_clear", &"freight_held_correctly"])
+target_node_id = &"greet_stage_c_clean"
+
+[sub_resource type="Resource" id="Rule_fault"]
+script = ExtResource("Rule")
+require_any_world_facts = Array[StringName]([&"freight_cleared_in_error", &"train_17_held_in_error", &"train_17_no_order_sent", &"freight_no_order_sent", &"train_17_copy_unfiled", &"freight_copy_unfiled"])
+target_node_id = &"greet_fault"
+
+[sub_resource type="Resource" id="Choice_c_boone_amos"]
+script = ExtResource("Choice")
+choice_id = &"c_boone_amos"
+text_ru = "Старик у колодца совсем разошёлся."
+text_en = "Old man by the well is raising a fuss."
+topic_key = &"boone_amos"
+next_node_id = &"amos_reply"
+
+[sub_resource type="Resource" id="Choice_c_boone_sterling"]
+script = ExtResource("Choice")
+choice_id = &"c_boone_sterling"
+text_ru = "Город держите вы или контора BC&W?"
+text_en = "Does the badge run town, or BC&W?"
+topic_key = &"boone_sterling"
+next_node_id = &"sterling_ear"
+
+[sub_resource type="Resource" id="Choice_c_boone_1885"]
+script = ExtResource("Choice")
+choice_id = &"c_boone_1885"
+text_ru = "Что осталось от дознания восемьдесят пятого?"
+text_en = "What came of the eighty-five inquest?"
+topic_key = &"boone_1885"
+next_node_id = &"inquest_1"
+
+[sub_resource type="Resource" id="Choice_c_boone_leave"]
+script = ExtResource("Choice")
+choice_id = &"c_boone_leave"
+text_ru = "[Кивнуть и пойти дальше]"
+text_en = "[Nod and move along]"
+is_silent_action = true
+on_select_cue = &"talk_nod"
+next_node_id = &""
+
+[sub_resource type="Resource" id="Choice_permission_courage"]
+script = ExtResource("Choice")
+choice_id = &"boone_permission_courage"
+topic_key = &"boone_permission_courage"
+text_ru = "(В правое ухо) С ветки MJ ответили вне графика. Чья подпись в приказе 1885-го?"
+text_en = "(Into his right ear) MJ answered out of turn. Whose signature is on the 1885 order?"
+require_knowledge = Array[StringName]([&"saloon_found_courage"])
+require_any_knowledge = Array[StringName]([&"heard_mj_wire_call", &"committed_water_core_hook", &"amendment_entered_core_hook", &"heard_boone_signature_doubt"])
+forbid_knowledge = Array[StringName]([&"boone_inquest_authorized"])
+next_node_id = &"inquest_permission"
+
+[sub_resource type="Resource" id="Choice_permission_gate"]
+script = ExtResource("Choice")
+choice_id = &"boone_permission_gate"
+topic_key = &"boone_permission_gate"
+text_ru = "(В правое ухо) На MJ новая цепь. Чья подпись в приказе 1885-го?"
+text_en = "(Into his right ear) MJ has a fresh chain. Whose signature is on the 1885 order?"
+require_knowledge = Array[StringName]([&"inspected_mj_gate"])
+require_any_knowledge = Array[StringName]([&"heard_mj_wire_call", &"committed_water_core_hook", &"amendment_entered_core_hook", &"heard_boone_signature_doubt"])
+forbid_knowledge = Array[StringName]([&"saloon_found_courage", &"boone_inquest_authorized"])
+next_node_id = &"inquest_permission"
+
+[sub_resource type="Resource" id="Node_inquest_permission"]
+script = ExtResource("Node")
+node_id = &"inquest_permission"
+actor_cue = &"talk_nod"
+text_ru = "Чёрт с конторой. Иди в управу. Верхний ящик я не запирал — сам взгляни на инициалы под приказом."
+text_en = "To hell with the company. Go to my office. I left the top drawer unlocked. See the initials for yourself."
+grant_knowledge = Array[StringName]([&"boone_inquest_authorized"])
+next_node_id = &"hub_prompt"
+
+[sub_resource type="Resource" id="Node_greet_watcher"]
+script = ExtResource("Node")
+node_id = &"greet_watcher"
+actor_cue = &"react_tell"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_boone_day1"])
+next_node_id = &"hub_prompt"
+text_ru = "Утро доброе, оператор. Стерлинг за завтраком чуть кофе не пролил — бормотал про какое-то лишнее слово в твоём бланке."
+text_en = "Morning, operator. Sterling nearly spilled his coffee at breakfast—muttering about some queer word inked on your sheet."
+
+[sub_resource type="Resource" id="Node_greet_fault"]
+script = ExtResource("Node")
+node_id = &"greet_fault"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_boone_day1"])
+next_node_id = &"hub_prompt"
+text_ru = "Жив, значит. Хэнк Миллер с рассвета гремел по настилу про твою смену. Слава богу, колёса все на рельсах остались."
+text_en = "Still standing, good. Hank Miller rattled half the boardwalk over your watch. Thank heaven every axle stayed on iron."
+
+[sub_resource type="Resource" id="Node_greet_default"]
+script = ExtResource("Node")
+node_id = &"greet_default"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_boone_day1"])
+next_node_id = &"hub_prompt"
+text_ru = "Доброго дня, парень. Маршал Гарри Бун. Осматривайся в Блэк-Крике — пока солнце высоко, город у нас почти смирный."
+text_en = "Good day, son. Marshal Harry Boone. Get your bearings in Black Creek—long as the sun's up, town keeps mostly civil."
+
+[sub_resource type="Resource" id="Node_greet_repeat"]
+script = ExtResource("Node")
+node_id = &"greet_repeat"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_boone_amos"), SubResource("Choice_c_boone_sterling"), SubResource("Choice_c_boone_1885"), SubResource("Choice_permission_courage"), SubResource("Choice_permission_gate"), SubResource("Choice_c_boone_leave")])
+text_ru = "Порядок на улице, оператор? Если что-то не по закону — ты знаешь, у какой стены меня искать."
+text_en = "Street staying quiet, operator? Anything smells crooked, you know which stone wall keeps my back straight."
+
+[sub_resource type="Resource" id="Node_hub_prompt"]
+script = ExtResource("Node")
+node_id = &"hub_prompt"
+actor_cue = &"idle_prop"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_boone_amos"), SubResource("Choice_c_boone_sterling"), SubResource("Choice_c_boone_1885"), SubResource("Choice_permission_courage"), SubResource("Choice_permission_gate"), SubResource("Choice_c_boone_leave")])
+text_ru = "Слушаю тебя. Только говори в правое ухо — левое у меня к весне совсем капризное стало."
+text_en = "I'm listening. Speak toward my right ear, though—my left one's grown mighty stubborn this spring."
+
+[sub_resource type="Resource" id="Node_amos_reply"]
+script = ExtResource("Node")
+node_id = &"amos_reply"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+next_node_id = &"hub_prompt"
+text_ru = "Старый Амос безобидный, хоть и орёт на весь перекрёсток. Завтра заберу его в камеру просохнуть — заодно супа Клары поест."
+text_en = "Old Amos is harmless, loud as he crows. Tomorrow I'll walk him inside to dry out—gets him a hot bowl of Clara's soup."
+
+[sub_resource type="Resource" id="Node_sterling_ear"]
+script = ExtResource("Node")
+node_id = &"sterling_ear"
+actor_cue = &"talk_nod"
+rapport_delta = 1
+next_node_id = &"hub_prompt"
+text_ru = "У конторы кирпичная касса, а у меня — окружная звезда. Как Стерлинг ордер требует, у меня левое ухо разом глохнет."
+text_en = "Company owns the brick vault; I wear the county star. Funny how my left ear goes stone deaf whenever Sterling asks favors."
+
+[sub_resource type="Resource" id="Node_inquest_1"]
+script = ExtResource("Node")
+node_id = &"inquest_1"
+actor_cue = &"react_tell"
+pause_before = 0.40
+cinematic_bars = true
+grant_knowledge = Array[StringName]([&"heard_boone_1885_inquest"])
+next_node_id = &"inquest_2"
+text_ru = "Окружной акт октября восемьдесят пятого до сих пор лежит у меня в столе. Правление списало одиннадцать душ на сырой порох."
+text_en = "County inquest from October eighty-five still sits locked in my drawer. Directors chalked eleven dead up to damp powder."
+
+[sub_resource type="Resource" id="Node_inquest_2"]
+script = ExtResource("Node")
+node_id = &"inquest_2"
+grant_knowledge = Array[StringName]([&"heard_boone_signature_doubt"])
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+cinematic_bars = true
+next_node_id = &"hub_prompt"
+text_ru = "Только одна мелочь мне покоя не даёт: в той копии приказа внизу стояла вовсе не подпись старого Джозефа Коула."
+text_en = "One detail still sits sideways with me: the Form 19 slip pinned to that file didn't carry old Joseph Cole's name at all."
+
+[sub_resource type="Resource" id="Node_stage_c_freight"]
+script = ExtResource("Node")
+node_id = &"greet_stage_c_freight"
+actor_cue = &"talk_nod"
+next_node_id = &"hub_prompt"
+text_ru = "Семьдесят первый ушёл на закрытую ветку. Пока его возвращали, почта лежала у Джеда под лавкой."
+text_en = "Seventy-one went onto a closed spur. Jed had the mail under his bench till they brought it back."
+[sub_resource type="Resource" id="Node_stage_c_passenger"]
+script = ExtResource("Node")
+node_id = &"greet_stage_c_passenger"
+actor_cue = &"talk_nod"
+next_node_id = &"hub_prompt"
+text_ru = "Зачем держал семнадцатый, Крейн? Его почта не попала в утреннюю развозку."
+text_en = "Why hold Seventeen, Crane? Its mail missed the morning delivery."
+[sub_resource type="Resource" id="Node_stage_c_clean"]
+script = ExtResource("Node")
+node_id = &"greet_stage_c_clean"
+actor_cue = &"talk_nod"
+next_node_id = &"hub_prompt"
+text_ru = "Семнадцатый по графику, семьдесят первый у разъезда. Отработал чисто, Крейн."
+text_en = "Seventeen on time, Seventy-one at the siding. Clean watch, Crane."
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"boone_day1"
+npc_id = &"sheriff_boone"
+default_speaker_ru = "ШЕРИФ ГАРРИ БУН"
+default_speaker_en = "SHERIFF HARRY BOONE"
+entry_rules = Array[ExtResource("Rule")]([SubResource("Rule_repeat"), SubResource("Rule_watcher"), SubResource("Rule_stage_c_freight"), SubResource("Rule_stage_c_passenger"), SubResource("Rule_fault"), SubResource("Rule_stage_c_clean")])
+default_entry_node_id = &"greet_default"
+nodes = Array[ExtResource("Node")]([SubResource("Node_stage_c_freight"), SubResource("Node_stage_c_passenger"), SubResource("Node_stage_c_clean"), SubResource("Node_greet_watcher"), SubResource("Node_greet_fault"), SubResource("Node_greet_default"), SubResource("Node_greet_repeat"), SubResource("Node_hub_prompt"), SubResource("Node_amos_reply"), SubResource("Node_sterling_ear"), SubResource("Node_inquest_1"), SubResource("Node_inquest_2"), SubResource("Node_inquest_permission")])

@@ -9,8 +9,7 @@ extends Node
 ## uncomfortable to turn away from the window when the sounder begins a
 ## transmission?" — cannot even be asked under that flow.
 ##
-## Here the wire calls first. Black Creek's call sign rattles out of the sounder
-## while the player may be at the routing board, at the ledger, or at the window.
+## The wire calls while the player may be at the routing board, ledger or window.
 ## Answering means getting back to the key. Not answering has a cost.
 ##
 ## Every deadline in this file is generous enough to cross the room twice. The
@@ -53,51 +52,31 @@ signal foreign_traffic_heard(text: String)
 ## Quiet stretch before each message: the line as weather. The first is long
 ## enough to learn the room; the silences then GROW toward the core hook, so the
 ## empty tape crawling is itself the pressure (horror layer §5).
-@export var wait_seconds_before_call: PackedFloat32Array = PackedFloat32Array([10.0, 34.0, 44.0])
+@export var wait_seconds_before_call: PackedFloat32Array = PackedFloat32Array([6.5, 24.0, 30.0])
 
 ## Party line traffic: neighbouring stations talking over the shared wire in
 ## the silences between Black Creek's own calls. Played on the sounder and
 ## inked honestly onto the tape register, never copied or filed by Elias.
-## Only plays if it fits cleanly before the next call with a 3 s margin.
-@export var foreign_traffic_text: String = "DN TO RS 17 ON TIME AUDITOR"
+## Production calls wait until a booked bulletin finishes.
+@export var foreign_traffic_text: String = "DN RS 17 TIME AUD"
 @export var foreign_traffic_slot: int = 1
-@export var foreign_traffic_after_seconds: float = 2.0
-@export var foreign_traffic_after_by_slot: Dictionary = {1: 11.0, 2: 15.0}
+@export var foreign_traffic_after_seconds: float = 8.0
+@export var foreign_traffic_after_by_slot: Dictionary = {1: 8.0, 2: 11.0}
 @export var party_line_by_slot: Dictionary = {
-	1: "DN TO RS 17 ON TIME AUDITOR",
-	2: "RS TO DN 4 DEAD WHO KEYED MJ",
+	1: "DN RS 17 TIME AUD",
+	2: "RS DN 4 DEAD WHO MJ",
 }
 var foreign_traffic_played: bool = false
 var _party_line_played_slots: Dictionary = {}
 
-## The station's call. Restricted to the 18 characters M1 supports.
-##
-## WHAT THIS IS, AND WHAT IT IS NOT
-## --------------------------------
-## "CR" is not a decorative noise; it is the divisional call sign of the station
-## being rung, and Churchill (Theory and Practice of the Electric Telegraph, 1875,
-## pp. 69–70) describes the real shape of the exchange: a station hears its own
-## call sign, answers, the caller repeats and signs its own call, and the message
-## begins only once the receiving operator has answered. The M1 wire carries only
-## eighteen characters, so the call is this office's own sign and the repeat is
-## the caller insisting; nothing here invents a procedure the wire cannot spell.
-##
-## The office answers with a signal of its own (see answer_sign) rather than with
-## silence. The player's key press is what sends it — the answering is his act,
-## not an animation. There is no telephone bell in this fiction: the line is a
-## wire and the sounder is the only thing that speaks on it.
+## CR is the depot call sign; the operator acknowledges before copying.
 @export var call_sign: String = "CR CR"
-## The receiving operator's acknowledgement: what this office sends back when it
-## takes the call. Restricted to the M1 alphabet and validated by test.
-##
-## "GO" rather than the landline "OK": K is not one of the eighteen characters
-## this wire carries, and a service signal that cannot be encoded is silence. It
-## is also what the exchange means — the office is here, send it.
+## Service signals use the same encoder and sounder as traffic.
 @export var answer_sign: String = "GO"
-@export var call_repeat_gap_seconds: float = 3.5
+@export var call_repeat_gap_seconds: float = 2.8
 @export var max_calls_per_message: int = 3
 ## The sender's short surrender, inked on the tape when traffic is missed
-## (ROADMAP 2.5). Restricted to the same 18 characters; validated by test.
+## (ROADMAP 2.5). Restricted to the same 25 characters; validated by test.
 @export var missed_call_sign: String = "LINE CLOSED"
 ## A critical slot cannot be missed: its sender keeps calling, and the gap
 ## between calls tightens by this factor per call down to the floor.
@@ -105,9 +84,9 @@ var _party_line_played_slots: Dictionary = {}
 @export var critical_call_gap_floor_seconds: float = 1.5
 
 ## Time the operator still has to answer after the final call dies away.
-@export var answer_grace_seconds: float = 4.0
+@export var answer_grace_seconds: float = 3.2
 
-@export var route_deadline_seconds: float = 45.0
+@export var route_deadline_seconds: float = 65.0
 @export var route_nag_interval_seconds: float = 15.0
 @export var default_route_action: String = "NO ORDER"
 
@@ -169,6 +148,8 @@ const PROMPT_STAND_BY: String = "Stand By"
 const PROMPT_CLOSING: String = "Line Closing"
 const PROMPT_SHIFT_OVER: String = "Line Closed. The Watch Is Over"
 const PROMPT_NOT_SEATED: String = "Sit to Work the Key"
+
+@onready var dispatch := get_node_or_null("../WireDispatchRules") as WireDispatchRules
 
 var _phase: Phase = Phase.PRE_SHIFT
 var _slot_index: int = -1
@@ -329,6 +310,8 @@ func advance(delta: float) -> void:
 
 func _advance_step(delta: float) -> void:
 	_advance_station_clock(delta)
+	if dispatch != null and dispatch.advance(delta):
+		return
 	if _reply_hold >= 0.0:
 		_reply_hold -= delta
 		if _reply_hold <= 0.0:
@@ -340,7 +323,7 @@ func _advance_step(delta: float) -> void:
 	if _pending_warning != &"":
 		if not _warning_still_relevant():
 			_pending_warning = &""
-		elif _wire_idle():
+		elif _wire_idle() and (dispatch == null or not dispatch.is_keying()):
 			_play_on_wire(call_sign)
 			if session != null:
 				_last_warning_elapsed = session.get_post_signal_elapsed()
@@ -352,7 +335,9 @@ func _advance_step(delta: float) -> void:
 			_phase_timer += delta
 			_maybe_foreign_traffic()
 			_maybe_misroute_signal()
-			if _phase_timer >= _current_wait_seconds():
+			var bulletin_pending := party_line_by_slot.has(_slot_index) and not _party_line_played_slots.has(_slot_index)
+			if _phase_timer >= _current_wait_seconds() and (dispatch == null or not dispatch.is_active()
+					or (_wire_idle() and not bulletin_pending)):
 				_begin_call_cycle()
 		Phase.CALLING:
 			_phase_timer += delta
@@ -369,7 +354,8 @@ func _advance_step(delta: float) -> void:
 			_phase_timer += delta
 			# Once the order is out the copy is being filed: no more asking for
 			# a route the operator already gave (plan 4.4).
-			if not _route_given():
+			if not _route_given() and (session == null
+					or session.get_state() != TelegraphSessionController.State.COMPLETE):
 				_maybe_nag()
 				if _route_elapsed() >= route_deadline_seconds:
 					_default_route()
@@ -398,7 +384,8 @@ func _maybe_foreign_traffic() -> void:
 	if sequence == null or playback_profile == null:
 		return
 	var schedule := _compiler.compile(sequence, playback_profile)
-	if schedule == null or schedule.total_duration_seconds > remaining - 3.0:
+	if schedule == null or ((dispatch == null or not dispatch.is_active())
+			and schedule.total_duration_seconds > remaining - 3.0):
 		return
 	var played := _play_on_wire(text) > 0.0
 	if played:
@@ -413,7 +400,7 @@ func _maybe_foreign_traffic() -> void:
 ## survives into a later slot.
 func _arm_misroute_signal(index: int) -> void:
 	_misroute_signal_text = ""
-	if office == null or index <= 0:
+	if office == null or index <= 0 or (dispatch != null and dispatch.is_active()):
 		return
 	var list := office.get_scenario_list()
 	if index - 1 >= list.size():
@@ -717,11 +704,13 @@ func _on_copy_finished(scenario_id: String) -> void:
 func _on_session_completed(_scenario: TelegraphScenarioData) -> void:
 	if not enabled:
 		return
-	# A copy filed with a correction mid-night is answered on the wire before
-	# the next traffic; the last slot's answer rides out with the closing sign.
-	if _slot_index + 1 < _scenario_count():
-		var reply := _wire_reply_text()
-		var seconds := _play_on_wire(reply) if not reply.is_empty() else 0.0
+	var reply := _wire_reply_text()
+	if dispatch == null or not dispatch.hold_completed_slot(reply):
+		finish_booked_slot(reply)
+
+func finish_booked_slot(reply: String) -> void:
+	if _slot_index + 1 < _scenario_count() and not reply.is_empty():
+		var seconds := _play_on_wire(reply)
 		if seconds > 0.0:
 			_reply_hold = seconds + answer_beat_seconds
 			return
@@ -765,15 +754,16 @@ func _maybe_nag() -> void:
 		return
 	var due := int(_route_elapsed() / route_nag_interval_seconds)
 	if due > _nags_sent and _route_elapsed() < route_deadline_seconds:
-		_nags_sent = due
-		_last_nag_elapsed = _route_elapsed()
 		# A warning that just played in the same breath already told the
 		# operator the sender is waiting; count this nag as delivered.
 		if _last_warning_elapsed >= 0.0 \
 				and absf(_route_elapsed() - _last_warning_elapsed) <= warning_nag_merge_seconds:
+			_nags_sent = due
 			return
-		# The sender asks again on the wire rather than through an on-screen timer.
-		_play_on_wire(call_sign)
+		if _wire_idle() and (dispatch == null or not dispatch.is_keying()):
+			_nags_sent = due
+			_last_nag_elapsed = _route_elapsed()
+			_play_on_wire(call_sign)
 
 ## The deadline warning rides the same sounder the sender already uses. It never
 ## talks over an active telegram; if the line is busy it waits for a gap
@@ -788,7 +778,7 @@ func _on_deadline_warning(kind: StringName) -> void:
 	if _nags_sent > 0 and _last_nag_elapsed >= 0.0 and session != null \
 			and absf(session.get_post_signal_elapsed() - _last_nag_elapsed) <= warning_nag_merge_seconds:
 		return
-	if _wire_idle():
+	if _wire_idle() and (dispatch == null or not dispatch.is_keying()):
 		_play_on_wire(call_sign)
 		if session != null:
 			_last_warning_elapsed = session.get_post_signal_elapsed()
@@ -853,7 +843,7 @@ func _closing_wire_text() -> String:
 	return reply + " " + sign
 
 ## The authored reply for the outcome that just resolved. A "{word}" template
-## quoting a word the M1 wire cannot carry (letters outside the 18-character
+## quoting a word the M1 wire cannot carry (letters outside the 25-character
 ## alphabet) falls back to the scenario's authored plain text.
 func _wire_reply_text() -> String:
 	if session == null:
@@ -909,6 +899,12 @@ func _apply_key_state() -> void:
 		_apply_urgency()
 		return
 
+	var manual := dispatch.manual_prompt() if dispatch != null else ""
+	if not manual.is_empty():
+		key.set_prompt_message(manual)
+		key.set_enabled(false)
+		key.get_interactable().is_actionable = true
+		return
 	match _phase:
 		Phase.PRE_SHIFT:
 			key.set_prompt_message(GameLocale.pick("Открыть линию", PROMPT_OPEN_LINE))

@@ -1,0 +1,173 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_entry_rule.gd" id="Rule"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[sub_resource type="Resource" id="Rule_repeat_bought"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"met_flint_day1", &"bought_flint_tonic"])
+target_node_id = &"greet_repeat_bought"
+
+[sub_resource type="Resource" id="Rule_repeat"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"met_flint_day1"])
+target_node_id = &"greet_repeat"
+
+[sub_resource type="Resource" id="Choice_c_buy_tonic"]
+script = ExtResource("Choice")
+choice_id = &"c_buy_tonic"
+text_ru = "Купить эликсир — 25¢"
+text_en = "Buy Golden Elixir — 25¢"
+action_id = &"buy_flint_tonic"
+forbid_knowledge = Array[StringName]([&"bought_flint_tonic"])
+next_node_id = &"tonic_bought"
+
+[sub_resource type="Resource" id="Choice_c_flint_amos"]
+script = ExtResource("Choice")
+choice_id = &"c_flint_amos"
+text_ru = "Старик у колодца зовёт тебя ворюгой."
+text_en = "Old man at the well calls you a thief."
+topic_key = &"flint_amos"
+next_node_id = &"amos_joke"
+
+[sub_resource type="Resource" id="Choice_c_flint_contents"]
+script = ExtResource("Choice")
+choice_id = &"c_flint_contents"
+text_ru = "Из чего на деле твоё варево?"
+text_en = "What is actually in those blue bottles?"
+topic_key = &"flint_contents"
+next_node_id = &"contents_reply"
+
+[sub_resource type="Resource" id="Choice_c_flint_press"]
+script = ExtResource("Choice")
+choice_id = &"c_flint_press"
+text_ru = "Под прилавком привозная вода. Место дал Стерлинг?"
+text_en = "Spring jugs underneath. Sterling signed your permit?"
+topic_key = &"flint_permit"
+require_any_knowledge = Array[StringName]([&"inspected_flint_wagon", &"heard_silas_sterling_flint_hint"])
+next_node_id = &"permit_confess_1"
+
+[sub_resource type="Resource" id="Choice_c_flint_leave"]
+script = ExtResource("Choice")
+choice_id = &"c_flint_leave"
+text_ru = "[Отойти от повозки]"
+text_en = "[Step away from the wagon]"
+is_silent_action = true
+on_select_cue = &"talk_nod"
+next_node_id = &""
+
+[sub_resource type="Resource" id="Node_greet_default"]
+script = ExtResource("Node")
+node_id = &"greet_default"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+grant_knowledge = Array[StringName]([&"met_flint_day1"])
+next_node_id = &"pitch_offer"
+text_ru = "Эликсир Профессора Флинта! Двадцать пять центов! Унимает ночную дрожь, гонит чертей из колодца и правит руку!"
+text_en = "Prof. Flint's Golden Elixir! Two bits! Calms night tremors, banishes well-spirits, and steadies a working hand!"
+
+[sub_resource type="Resource" id="Node_greet_repeat"]
+script = ExtResource("Node")
+node_id = &"greet_repeat"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"pitch_offer"
+text_ru = "А, ночной джентльмен телеграфа! Пора запастись синей склянкой, пока судорога не схватила на ключе."
+text_en = "Ah, our nocturnal gentleman of the key! High time for a cobalt bottle before cramp locks your wrist tonight."
+
+[sub_resource type="Resource" id="Node_greet_repeat_bought"]
+script = ExtResource("Node")
+node_id = &"greet_repeat_bought"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"pitch_offer"
+text_ru = "Отрада для глаз — синий пузырёк при себе! Глоток перед сменой, и рука пойдёт ровнее денверского экспресса."
+text_en = "A sight for sore eyes—cobalt glass safe in your coat! One sip before watch and your hand runs smooth as rails."
+
+[sub_resource type="Resource" id="Node_pitch_offer"]
+script = ExtResource("Node")
+node_id = &"pitch_offer"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_buy_tonic"), SubResource("Choice_c_flint_amos"), SubResource("Choice_c_flint_contents"), SubResource("Choice_c_flint_press"), SubResource("Choice_c_flint_leave")])
+text_ru = "Четвертак — сущая мелочь за спокойный сон в Блэк-Крике. Берём склянку или желаете светской беседы?"
+text_en = "Two bits is pocket dust for steady nerves in Black Creek. Shall we wrap a bottle, or trade pleasantries?"
+
+[sub_resource type="Resource" id="Node_tonic_bought"]
+script = ExtResource("Node")
+node_id = &"tonic_bought"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"pitch_offer"
+text_ru = "Превосходный выбор! Держите при себе — капля мяты и горного духа утихомирит любую дрожь после полуночи."
+text_en = "Capital judgment! Keep it buttoned close—peppermint and mountain vigor quiet any tremor past midnight."
+
+[sub_resource type="Resource" id="Node_tonic_no_credit"]
+script = ExtResource("Node")
+node_id = &"tonic_no_credit"
+actor_cue = &"react_tell"
+sfx_cue = &"cloth_wipe"
+next_node_id = &"pitch_offer"
+text_ru = "Увы, друг мой, науке нужны звонкие центы! Наберёте четвертак — повозка Флинта открыта до заката."
+text_en = "Alas, my friend, science requires hard silver! Scrape up twenty-five cents and Flint's wagon stays open till dusk."
+
+[sub_resource type="Resource" id="Node_tonic_already_owned"]
+script = ExtResource("Node")
+node_id = &"tonic_already_owned"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"pitch_offer"
+text_ru = "Не торопитесь, коллега! Одна склянка уже в вашем кармане — берегите меру, как учит медицина."
+text_en = "Easy there, colleague! One honest bottle already rides in your coat—moderation is the soul of medicine."
+
+[sub_resource type="Resource" id="Node_amos_joke"]
+script = ExtResource("Node")
+node_id = &"amos_joke"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+next_node_id = &"pitch_offer"
+text_ru = "Золотой человек — лучшая реклама в округе! Зову его чикагским банкиром, что поскупился на мой тоник. Толпа в восторге!"
+text_en = "Pure gold—best free billboard in the county! I bill him as a Chicago banker who skipped my tonic. Crowds love it!"
+
+[sub_resource type="Resource" id="Node_contents_reply"]
+script = ExtResource("Node")
+node_id = &"contents_reply"
+actor_cue = &"talk_nod"
+sfx_cue = &"glass_clink"
+next_node_id = &"pitch_offer"
+text_ru = "Секрет фирмы: чистая мята, добрый хлебный спирт, капля покоя — и, боже упаси, ни глотка из здешнего колодца."
+text_en = "Trade secret: crisp peppermint, honest grain spirits, a whisper of calm—and heaven forbid, zero town-well water."
+
+[sub_resource type="Resource" id="Node_permit_confess_1"]
+script = ExtResource("Node")
+node_id = &"permit_confess_1"
+actor_cue = &"react_tell"
+pause_before = 0.35
+cinematic_bars = true
+grant_knowledge = Array[StringName]([&"heard_flint_sterling_permit"])
+rapport_delta = 1
+next_node_id = &"permit_confess_2"
+text_ru = "Ха! Глаз у тебя острый, ключник. Да, место номер два отмерил лично ревизор Артур Стерлинг — с печатью."
+text_en = "Ha! Sharp eyes on you, tapper. Aye, Stand Two was signed personally by auditor Arthur Sterling—wax seal and all."
+
+[sub_resource type="Resource" id="Node_permit_confess_2"]
+script = ExtResource("Node")
+node_id = &"permit_confess_2"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+cinematic_bars = true
+next_node_id = &"pitch_offer"
+text_ru = "Пока город верит в чертей и лечится мятой за четвертак, конторе куда дешевле держать меня, чем чинить шахту."
+text_en = "Long as town blames ghosts and buys peppermint for two bits, brass finds me far cheaper than fixing a flooded mine."
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"flint_day1"
+npc_id = &"barnaby_flint"
+default_speaker_ru = "«ПРОФЕССОР» ФЛИНТ"
+default_speaker_en = "PROF. BARNABY FLINT"
+entry_rules = Array[ExtResource("Rule")]([SubResource("Rule_repeat_bought"), SubResource("Rule_repeat")])
+default_entry_node_id = &"greet_default"
+nodes = Array[ExtResource("Node")]([SubResource("Node_greet_default"), SubResource("Node_greet_repeat"), SubResource("Node_greet_repeat_bought"), SubResource("Node_pitch_offer"), SubResource("Node_tonic_bought"), SubResource("Node_tonic_no_credit"), SubResource("Node_tonic_already_owned"), SubResource("Node_amos_joke"), SubResource("Node_contents_reply"), SubResource("Node_permit_confess_1"), SubResource("Node_permit_confess_2")])

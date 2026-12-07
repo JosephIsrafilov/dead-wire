@@ -51,14 +51,14 @@ func _run() -> void:
 	campaign.reset_for_new_game()
 	world.set_fact(&"train_17_routed_clear", true)
 	world.set_fact(&"freight_held_correctly", true)
-	_check(campaign.compute_shift_wage(world) == 250, "Clean shift earns $2.50 (base $2.00 + $0.50 bonus)")
+	_check(campaign.compute_shift_wage(world) == 200, "Clean shift earns $2.00 (base $1.75 + $0.25 bonus)")
 	_check(CampaignStateStore.format_cents(250) == "$2.50", "format_cents renders dollars & cents")
 	_check(CampaignStateStore.format_cents(25) == "25¢", "format_cents renders sub-dollar cents")
 
 	world.reset_for_new_game()
 	world.set_fact(&"train_17_held_in_error", true)
 	world.set_fact(&"freight_copy_unfiled", true)
-	_check(campaign.compute_shift_wage(world) == 150, "Two citations deduct $0.50 from $2.00 base")
+	_check(campaign.compute_shift_wage(world) == 125, "Two citations deduct $0.50 from $1.75 base")
 
 	# 2. begin_dawn_from_shift preserves WorldState/KnowledgeState and writes JSON round-trip
 	world.reset_for_new_game()
@@ -72,7 +72,7 @@ func _run() -> void:
 	knowledge.remember_value(&"signed_on_at", "11:42 PM")
 
 	var earned := campaign.begin_dawn_from_shift(world, knowledge, test_save)
-	_check(earned == 200 and campaign.wallet_cents == 450, "Standard shift adds $2.00 to starting $2.50")
+	_check(earned == 175 and campaign.wallet_cents == 325, "Standard shift adds $1.75 to starting $1.50")
 	_check(campaign.phase == CampaignStateStore.PHASE_DAWN_WALK, "Phase advances to DAWN_WALK")
 	_check(campaign.pending_spawn_point == &"depot_south", "Dawn spawn defaults to depot_south")
 
@@ -80,7 +80,7 @@ func _run() -> void:
 	knowledge.reset_for_new_game()
 	campaign.reset_for_new_game()
 	_check(campaign.load_from_disk(world, knowledge, test_save), "CampaignState loads saved JSON cleanly")
-	_check(campaign.wallet_cents == 450 and world.get_fact(&"train_17_routed_clear", false) == true,
+	_check(campaign.wallet_cents == 325 and world.get_fact(&"train_17_routed_clear", false) == true,
 		"JSON round-trip restores wallet and WorldState facts")
 	_check(knowledge.recall_value(&"filed_word_core_hook", "") == "WATER",
 		"JSON round-trip restores KnowledgeState remembered values")
@@ -156,7 +156,7 @@ func _run() -> void:
 
 	_check(day_town.time_of_day.current_preset == TownTimeOfDay.PRESET_DAY_CLEAR,
 		"BlackCreekExterior switches to bright DAY_CLEAR preset after sleep")
-	_check(day_town.player.global_position.distance_to(Vector3(29.54, 0.46, 35.3)) < 0.25,
+	_check(day_town.player.global_position.distance_to(BlackCreekLayout.BOARDING_PORCH) < 0.25,
 		"Player steps out onto boarding_house_porch in DAY_TOWN")
 	var sun := day_town.get_node_or_null("SunLight") as DirectionalLight3D
 	_check(sun != null and sun.light_energy > 1.2,
@@ -166,7 +166,7 @@ func _run() -> void:
 
 	# 7. MainMenu.clear_state resets all three stores cleanly
 	MainMenu.clear_state()
-	_check(campaign.phase == CampaignStateStore.PHASE_NIGHT and campaign.wallet_cents == 250
+	_check(campaign.phase == CampaignStateStore.PHASE_NIGHT and campaign.wallet_cents == 150
 		and world.snapshot().is_empty() and knowledge.snapshot().is_empty(),
 		"MainMenu.clear_state resets WorldState, KnowledgeState, and CampaignState together")
 

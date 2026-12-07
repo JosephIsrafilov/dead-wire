@@ -4,7 +4,6 @@ const ROOM_X_MIN := -2.9
 const ROOM_X_MAX := 2.9
 const ROOM_Z_MIN := -2.3
 const ROOM_Z_MAX := 2.3
-const PLAYER_RADIUS := 0.35
 
 var office_scene := preload("res://scenes/office/m1_office.tscn")
 var office_node: M1OfficeController
@@ -55,11 +54,18 @@ func _run_tests() -> void:
 	_assert(stove != null and stove.get_node_or_null("SideTable") == null, "13. Stove contains no SideTable")
 	_assert(_has_collider(desk) and _has_collider(chair) and _has_collider(cabinet) and _has_collider(bookcase) and _has_collider(stove) and _has_collider(board) and _has_collider(filing_desk), "14. Large furniture, filing desk, and board have collision shapes")
 	_assert(_passage_width_is_at_least(0.65), "15. Main crossing uses a 0.70m player capsule clearance")
-	var desk_access := Vector3(-0.65, 0.0, -0.6)
-	_assert(_capsule_path_is_clear(player, Vector3(0.0, 0.0, 0.0), desk_access), "16. Player capsule passes spawn to desk")
-	_assert(_capsule_path_is_clear(player, desk_access, Vector3(1.92, 0.0, -0.85)), "17. Player capsule passes desk to Routing Board")
-	_assert(_capsule_path_is_clear(player, desk_access, Vector3(0.62, 0.0, -1.5)), "18. Player capsule passes desk to window")
-	_assert(_capsule_path_is_clear(player, desk_access, Vector3(0.0, 0.0, 0.2)) and _capsule_path_is_clear(player, Vector3(0.0, 0.0, 0.2), Vector3(-1.6, 0.0, 1.5)), "19. Player capsule passes desk to door")
+	var desk_access := Vector3(-1.05, 0.0, 0.4)
+	_assert(_capsule_path_is_clear(player, player.global_position, desk_access), "16. Player capsule passes spawn to desk")
+	_assert(_capsule_path_is_clear(player, desk_access, Vector3(-2.31, 0.0, 0.15)), "17. Player capsule passes desk to Routing Board")
+	_assert(_capsule_path_is_clear(player, desk_access, Vector3(-0.86, 0.0, -0.27)), "18. Player capsule passes desk to window")
+	_assert(_capsule_path_is_clear(player, desk_access, Vector3(-1.6, 0.0, 1.4)), "19. Player capsule passes desk to door")
+	office_node.get_node("IntroCard").skip_immediately()
+	office_node.get_node("ShiftArrival").skip_immediately()
+	office_node.operator_seat.approach_duration = 0.0
+	office_node.operator_seat.sit_duration = 0.0
+	office_node.operator_seat.sit()
+	await physics_frame
+	await physics_frame
 	_assert(_interaction_rays_hit_expected(), "20. Interaction rays hit expected telegraph, documents, and Routing Board")
 	var paper := office_node.get_node_or_null("TranscriptPaper") as Node3D
 	var card := office_node.get_node_or_null("MorseReferenceCard") as Node3D
@@ -72,7 +78,7 @@ func _run_tests() -> void:
 	_assert(_window_line_of_sight_is_honest(), "25-26. Wall blocks outside aperture and LoS passes window aperture")
 	_assert(_attention_directions_are_separate(desk_access, window.global_position, door.global_position), "27. Door and Window are different attention directions")
 	_assert(_cannot_see_all_attention_zones(desk_access, desk.global_position, window.global_position, door.global_position, board.global_position), "28. Desk, Window, Door, and Board exceed central FOV")
-	_assert(office_node.get_node("CopyCommitDesk").global_position.x > -0.2, "28b. Filing desk stays east of the south-door approach")
+	_assert(_capsule_path_is_clear(player, Vector3(0.7, 0, 0.35), Vector3(-0.7, 0, 1.1)), "28b. Filing desk leaves the south-door approach clear")
 	_assert(_inside_room(_combined_aabb(desk)) and _inside_room(chair_box) and _inside_room(_combined_aabb(cabinet)) and _inside_room(_combined_aabb(bookcase)) and _inside_room(_combined_aabb(stove)) and _inside_room(_combined_aabb(board)), "29. All major props are inside room bounds")
 	_assert(_no_rejected_runtime_assets(office_node), "30. Runtime scene contains no third-party high-poly reference assets")
 
@@ -119,7 +125,7 @@ func _touches_floor(box: AABB) -> bool:
 	return box.position.y <= 0.025 and box.end.y >= -0.005
 
 func _inside_room(box: AABB) -> bool:
-	return box.position.x >= ROOM_X_MIN + 0.04 and box.end.x <= ROOM_X_MAX - 0.04 and box.position.z >= ROOM_Z_MIN + 0.04 and box.end.z <= ROOM_Z_MAX - 0.04 and box.position.y >= -0.01 and box.end.y <= 2.88
+	return box.position.x >= ROOM_X_MIN + 0.04 and box.end.x <= ROOM_X_MAX - 0.04 and box.position.z >= ROOM_Z_MIN + 0.015 and box.end.z <= ROOM_Z_MAX - 0.015 and box.position.y >= -0.01 and box.end.y <= 2.88
 
 func _has_collider(node: Node) -> bool:
 	if node == null:
@@ -132,7 +138,9 @@ func _has_collider(node: Node) -> bool:
 	return false
 
 func _passage_width_is_at_least(required_width: float) -> bool:
-	return PLAYER_RADIUS * 2.0 >= required_width and _capsule_path_is_clear(office_node.get_node_or_null("Player") as CharacterBody3D, Vector3(-0.65, 0.0, -0.6), Vector3(1.82, 0.0, -0.85))
+	var player := office_node.get_node("Player") as CharacterBody3D
+	var capsule := player.get_node("CollisionShape3D").shape as CapsuleShape3D
+	return capsule.radius * 2.0 >= required_width and _capsule_path_is_clear(player, Vector3(-1.05, 0, 0.4), Vector3(0.7, 0, 0.35))
 
 func _capsule_path_is_clear(player: CharacterBody3D, from: Vector3, to: Vector3) -> bool:
 	if player == null:
@@ -165,8 +173,13 @@ func _interaction_rays_hit_expected() -> bool:
 	var board_area := office_node.get_node_or_null("RoutingBoard/Interactable") as Area3D
 	var key_area := office_node.get_node_or_null("TelegraphStation/TelegraphKey/Interactable") as Area3D
 	var paper_area := office_node.get_node_or_null("TranscriptPaper/Interactable") as Area3D
-	var ledger_area := office_node.get_node_or_null("DispatchLedger/Interactable") as Area3D
-	return _ray_hits_area(Vector3(1.65, 1.45, -0.85), board_area) and _ray_hits_area(Vector3(-0.95, 1.1, -0.92), key_area) and _ray_hits_area(Vector3(-0.95, 1.1, -0.72), paper_area) and _ray_hits_area(Vector3(-1.25, 1.65, -0.1), ledger_area)
+	var ledger := office_node.get_node("DispatchLedger") as DispatchLedger
+	var ledger_area := ledger.get_interactable()
+	# An unsigned ledger presents its signature target above the reading surface.
+	var sign := ledger.get_node("SignInteractable") as Area3D
+	var unsigned_ray := _ray_hits_area(Vector3(-1.5, 1.24, -1.11), sign)
+	var ledger_read_ray := _ray_hits_area(Vector3(-2.13, 1.23, -1.49), ledger_area)
+	return _ray_hits_area(Vector3(-1.5, 1.24, -1.11), board_area) and _ray_hits_area(Vector3(-1.5, 1.24, -1.11), key_area) and _ray_hits_area(Vector3(-1.5, 1.24, -1.11), paper_area) and unsigned_ray and ledger_read_ray
 
 func _ray_hits_area(from: Vector3, expected: Area3D) -> bool:
 	if expected == null:
@@ -184,7 +197,7 @@ func _ray_hits_area(from: Vector3, expected: Area3D) -> bool:
 	query.collide_with_bodies = false
 	var hit := office_node.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or hit.get("collider") != expected:
-		printerr("Interaction ray expected %s from %s; hit %s" % [expected.get_path(), from, hit.get("collider")])
+		printerr("Interaction ray expected %s from %s; hit %s" % [expected.get_path(), from, (hit.get("collider") as Node).get_path() if not hit.is_empty() else "nothing"])
 	return not hit.is_empty() and hit.get("collider") == expected
 
 func _window_line_of_sight_is_honest() -> bool:

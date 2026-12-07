@@ -1,0 +1,26 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "ЗАПИСКА НА АНАЛОЕ"
+title_en = "A NOTE ON THE LECTERN"
+body_ru = "Мы с Сестрой Агнессой были у дождевой цистерны на южном склоне. Она ещё там; я вернулся к службе.
+
+Одиннадцать свечей горят за горняков. Не гасите их, пожалуйста.
+
+Дверь не заперта. Если вам нужна тишина, побудьте здесь сколько нужно.
+
+Отец Маттео Валенти
+
+На полях:  2 · 3 · 5 · 7 · 11 · 13 · 17 · 19"
+body_en = "Sister Agnes and I went down to the rain cistern on the south slope. She is still there; I have returned for the service.
+
+Eleven candles burn for the miners. Please leave them burning.
+
+The door is not locked. If you need some quiet, stay as long as you need.
+
+Father Matteo Valenti
+
+In the margin:  2 · 3 · 5 · 7 · 11 · 13 · 17 · 19"

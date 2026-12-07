@@ -44,14 +44,21 @@ def cached(url, path):
     return path
 
 
+def read_cc0_1k(slug, source):
+    """Read a published Poly Haven map, keeping raw copies outside the runtime tree."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    meta = json.loads(cached('https://api.polyhaven.com/files/'+slug, CACHE/(slug+'.json')).read_text())
+    record = meta[source]['1k']
+    spec = record.get('jpg') or record.get('png') or next(iter(record.values()))
+    file = cached(spec['url'], CACHE/(slug+'_'+source+'.img'))
+    with Image.open(file) as im:
+        return im.convert('L' if source == 'Rough' else 'RGB')
+
+
 def bake(item):
     stem, (slug, size, saturation, rough, contrast) = item
-    meta = json.loads(cached('https://api.polyhaven.com/files/'+slug, CACHE/(slug+'.json')).read_text())
     for source, target in [('Diffuse', 'albedo'), ('nor_gl', 'normal'), ('Rough', 'roughness')]:
-        record = meta[source]['1k']
-        spec = record.get('jpg') or record.get('png') or next(iter(record.values()))
-        file = cached(spec['url'], CACHE/(slug+'_'+source+'.img'))
-        im = Image.open(file).convert('L' if target == 'roughness' else 'RGB')
+        im = read_cc0_1k(slug, source)
         im = im.filter(ImageFilter.GaussianBlur(.7)).resize((size, size), Image.Resampling.LANCZOS)
         if target == 'albedo':
             im = ImageEnhance.Color(im).enhance(saturation)

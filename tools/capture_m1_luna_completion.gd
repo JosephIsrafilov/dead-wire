@@ -123,7 +123,7 @@ func _run() -> void:
 	quit(0)
 
 func _load_core_hook_and_start() -> bool:
-	if not office.load_scenario_by_index(2):
+	if not office.load_scenario_by_index(office.get_scenario_list().size() - 1):
 		_fail("Could not load scenario 3")
 		return false
 	office.session_controller.allow_key_start = true

@@ -56,12 +56,12 @@ func _run() -> void:
 	if not assert_condition(min_y >= board.global_position.y + board.size.y / 2.0 - 0.0005, "The sheet is on the pad, not inside the board"): return
 	if not assert_condition(office.get_node_or_null("PaperSlopeSupport") == null, "No slope wedge is left behind"): return
 
-	# The reference card is pinned upright to the wall above the desk, facing
+	# The reference card stands upright by the far edge of the desk, facing
 	# the operator, clear of the desk's working surface.
 	var card := office.get_node("MorseReferenceCard") as Node3D
 	var card_normal := card.global_transform.basis.y.normalized()
-	if not assert_condition(card_normal.dot(Vector3.RIGHT) > 0.99, "The reference card faces the operator from the wall"): return
-	if not assert_condition(card.global_position.x < -2.84 and card.global_position.y > desk_y + 0.25, "The card hangs on the wall above the desk"): return
+	if not assert_condition(card_normal.dot(card.global_position.direction_to((office.get_node("Chair") as Node3D).global_position + Vector3.UP * 1.24)) > 0.65, "The reference card faces the seated operator"): return
+	if not assert_condition(card.global_position.x < -2.0 and card.global_position.y > desk_y, "The card sits above the far edge of the desk"): return
 	if not assert_condition(office.get_node_or_null("CardSlopeSupport") == null, "No card wedge is left behind"): return
 
 	# --- the desk is laid out, not piled: nothing intrudes on anything -------

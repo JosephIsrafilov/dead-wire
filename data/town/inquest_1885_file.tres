@@ -1,0 +1,20 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "ОКРУЖНОЙ АКТ ДОЗНАНИЯ · 1885"
+title_en = "COUNTY INQUEST · 1885"
+body_ru = "Черновой экземпляр. Блэк-Крик, 14–16 октября 1885 г.
+
+Из штрека № 4 подняты тела одиннадцати рабочих. По заявлению правления BC&W, причиной обвала послужил отсыревший порох. Окружной врач удостоверил число погибших; причины взрыва он не удостоверял.
+
+На нижнем поле, карандашом:
+На подшитом листке Form 19 стоят E.C., не J.C. Коула. Ревизор компании забрал оригиналы телеграфных лент прежде, чем я успел снять копию. — Г. Бун"
+body_en = "Working copy. Black Creek, October 14–16, 1885.
+
+Eleven workmen were brought up from No. 4 drift. The board of the BC&W attributes the fall to damp powder. The county physician attests to the number of dead, not to the cause of the blast.
+
+In pencil at the foot of the page:
+The filed Form 19 bears E.C., not Cole's J.C. The company auditor took the original wire strips before I could make a copy. — H. Boone"

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "Почтовое отделение США — Блэк-Крик"
+title_en = "U.S. Post Office — Black Creek"
+body_ru = "Почту из Денвера разбирают к полудню.\nМешок на Пайнкрест опечатывают в четыре часа пополудни.\nПосылки выдаются лично, по предъявлении квитанции.\n\nУ. Миллер, почтмейстер"
+body_en = "Denver mail sorted by noon.\nPinecrest bag sealed at four in the afternoon.\nParcels delivered in person, on production of the receipt.\n\nW. Miller, Postmaster"

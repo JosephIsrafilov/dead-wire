@@ -186,7 +186,7 @@ func _rail_band(rail: Array[FootstepSurfaceZone]) -> bool:
 func _wet_ground_is_voiced() -> bool:
 	if not _a(_resolve(Vector3(-6.0, 0.10, 24.0)) == &"wet_mud", "A wet wagon rut plays the mud bank"):
 		return false
-	if not _a(_resolve(Vector3(-6.0, 0.10, 26.5)) == &"dirt", "The ground between ruts plays packed dirt"):
+	if not _a(_resolve(Vector3(-6.0, 0.10, BlackCreekLayout.AVENUE_Z)) == &"dirt", "The ground between ruts plays packed dirt"):
 		return false
 	var mud := _resolver.bank_for(&"wet_mud")
 	return _a(mud != null and mud.streams.size() >= 5, "The wet rut has distinct recorded contacts")

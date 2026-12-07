@@ -18,10 +18,12 @@ func _run() -> void:
 		var grade := host._grade_rect
 		var preset := host._active_preset
 		_check(grade.visible, path + " starts with the READABLE grade")
-		widget._on_mode(1)
+		widget._on_mode(2)
 		_check(not grade.visible and host._presentation_mode == ReadabilityPolicy.Mode.CLEAN,
 			path + " switches to CLEAN through the pause menu")
 		widget._on_mode(0)
+		_check(grade.visible and host._presentation_mode == ReadabilityPolicy.Mode.CLASSIC, path + " switches to CLASSIC")
+		widget._on_mode(1)
 		_check(grade.visible and host._presentation_mode == ReadabilityPolicy.Mode.READABLE
 			and host._active_preset == preset, path + " restores READABLE and keeps its lighting preset")
 		place.queue_free()

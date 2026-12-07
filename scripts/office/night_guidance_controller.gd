@@ -12,12 +12,11 @@ var enabled: bool = true:
 var current_text: String = ""
 var timetable_read := false
 var ledger_read := false
-var tape_read := false
 var _context: StringName = &""
 ## A thought the room produced rather than the procedure: what just happened.
 ## It waits for a quiet moment (no wire, no document, no board) so it can never
 ## talk over Morse or a page the operator is reading.
-var _pending_thought: String = ""
+var _pending_reaction: Dictionary = {}
 var _pending_seconds: float = 6.0
 ## A reaction goes stale. It describes something that just happened, so it is
 ## only worth saying while it is still the last thing that happened.
@@ -31,6 +30,7 @@ var _remaining: float = 0.0
 var _since_auto: float = 100.0
 var _shown: Dictionary = {}
 var _label: Label
+var _active_entry: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -95,14 +95,14 @@ func advance_guidance(delta: float) -> void:
 		return
 	# A reaction to what just happened outranks a procedural reminder: the
 	# player is asking "what was that", and the procedure can wait a beat.
-	if not _pending_thought.is_empty():
+	if not _pending_reaction.is_empty():
 		_pending_age += delta
 		if _pending_age > REACTION_STALE_SECONDS:
 			_drop_reaction()
 		elif current_text.is_empty():
 			_show_reaction()
 			return
-	if data == null or not current_text.is_empty():
+	if data == null or not current_text.is_empty() or _duty_strip_guides():
 		return
 	var entry := data.entry_for(_context)
 	if entry.is_empty() or (_shown.has(_context) and entry.get("once", true)):
@@ -122,19 +122,22 @@ func advance_guidance(delta: float) -> void:
 func react(kind: StringName, delay: float = 0.0) -> void:
 	if data == null or not enabled:
 		return
-	var entry := data.reaction_for(kind)
-	if entry.is_empty():
+	if _duty_strip_guides() and kind in [&"call", &"answered", &"signal_end", &"copy_done", &"routed"]:
 		return
-	_pending_thought = entry.get("text", "")
+	var entry := data.reaction_for(kind)
+	if entry.is_empty() or String(entry.get("text", "")).is_empty():
+		return
+	_pending_reaction = entry.duplicate()
 	_pending_seconds = maxf(0.0, delay if delay > 0.0 else float(entry.get("duration", 6.0)))
 	_pending_age = 0.0
 
 func _show_reaction() -> void:
-	if _pending_thought.is_empty():
+	if _pending_reaction.is_empty():
 		return
-	var text := _pending_thought
-	_pending_thought = ""
-	_show({"text": text, "duration": _pending_seconds})
+	var entry := _pending_reaction.duplicate()
+	entry["duration"] = _pending_seconds
+	_pending_reaction = {}
+	_show(entry)
 	_since_auto = 0.0
 
 func repeat_current() -> void:
@@ -145,19 +148,30 @@ func repeat_current() -> void:
 		_show(entry)
 
 func _show(entry: Dictionary) -> void:
-	var english: String = entry.get("text", "")
-	current_text = GameLocale.pick(String(entry.get("text_ru", english)), english)
+	_active_entry = entry
 	_remaining = float(entry.get("duration", 6.0))
+	refresh_locale()
+	if _label != null:
+		_label.visible = true
+		_label.modulate.a = 0.0
+
+func refresh_locale() -> void:
+	if _active_entry.is_empty():
+		return
+	var english: String = _active_entry.get("text", "")
+	current_text = GameLocale.pick(String(_active_entry.get("text_ru", english)), english)
 	if _label != null:
 		_label.text = current_text
 		var line_height := _label.get_theme_font("font").get_height(_label.get_theme_font_size("font_size"))
 		var half_height := clampf(_label.get_line_count() * (line_height + 2.0) * 0.5 + 8.0, 18.0, 36.0)
 		_label.offset_top = -157.0 - half_height
 		_label.offset_bottom = -157.0 + half_height
-		_label.visible = true
-		_label.modulate.a = 0.0
+
+func suspend_visible_thought() -> void:
+	_clear()
 
 func _clear() -> void:
+	_active_entry = {}
 	current_text = ""
 	_remaining = 0.0
 	if _label != null:
@@ -167,7 +181,7 @@ func _clear() -> void:
 ## document, the wire or a modal, and a thought the player never saw must not
 ## arrive late describing something that is already over.
 func _drop_reaction() -> void:
-	_pending_thought = ""
+	_pending_reaction = {}
 
 func _process(delta: float) -> void:
 	if office != null:
@@ -182,12 +196,22 @@ static func wire_busy(session: TelegraphSessionController) -> bool:
 func _refresh_visible_context() -> void:
 	var session := office.session_controller
 	var director := office.shift_director
-	if session == null or director == null:
+	var hank := office.get_node_or_null("HankPrologueBriefing")
+	if session == null or director == null or (hank != null and hank.is_active()):
 		set_context(&"", true)
 		return
 	var blocked := office.is_world_view_blocked() or get_tree().paused or wire_busy(session)
-	blocked = blocked or not session.get_deadline_warning_text().is_empty()
+	var murmur := office.get_node_or_null("MurmurCaption") as MurmurCaption
+	blocked = blocked or not session.get_deadline_warning_text().is_empty() \
+		or (murmur != null and murmur.is_visible_on_screen())
 	set_context(_work_context(session, director), blocked)
+
+func _duty_strip_guides() -> bool:
+	if office == null or office.player == null or not office.player.seated_station_mode:
+		return false
+	var director := office.shift_director
+	return director != null and SeatedHudCopy.is_night_one(office) and (
+		director.get_phase() == ShiftDirector.Phase.PRE_SHIFT or director.get_slot_index() in [0, 1, 2])
 
 func _work_context(session: TelegraphSessionController, director: ShiftDirector) -> StringName:
 	var seated := office.operator_seat != null and office.operator_seat.is_seated
@@ -197,26 +221,20 @@ func _work_context(session: TelegraphSessionController, director: ShiftDirector)
 		return &"" if office.dawn_evidence != null and office.dawn_evidence.is_inspected() else &"dawn"
 	var phase := director.get_phase()
 	if phase == ShiftDirector.Phase.PRE_SHIFT:
+		if not SeatedHudCopy.is_night_one(office):
+			return &""
 		return &"open_line" if seated else &"entry"
-	var slot := director.get_slot_index()
+	if not OfficeSurvivalPressure.teaches_copy(office):
+		return &""
 	if phase == ShiftDirector.Phase.CALLING:
-		if slot == 0:
-			return &"answer"
-		return &"answer_late" if slot == 1 else &""
+		return &"answer"
 	var register := session.get_tape_register()
 	if register != null and register.needs_winding():
-		return &"wind"
-	var state := session.get_state()
-	if slot == 0:
-		match state:
-			TelegraphSessionController.State.VERIFYING: return &"read_copy"
-			TelegraphSessionController.State.AWAITING_ROUTE: return &"route"
-			TelegraphSessionController.State.AWAITING_COMMIT: return &"filing"
-	if slot == 1 and phase == ShiftDirector.Phase.WAITING and not ledger_read:
-		return &"ledger"
-	if slot == 2 and not tape_read and state in [
-			TelegraphSessionController.State.AWAITING_ROUTE, TelegraphSessionController.State.AWAITING_COMMIT]:
-		return &"compare"
+		return &"" if _duty_strip_guides() else &"wind"
+	match session.get_state():
+		TelegraphSessionController.State.VERIFYING: return &"read_copy"
+		TelegraphSessionController.State.AWAITING_ROUTE: return &"route"
+		TelegraphSessionController.State.AWAITING_COMMIT: return &"filing"
 	return &""
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -282,7 +300,7 @@ func _on_creaked(_position: Vector3) -> void:
 	_creaks_explained = true
 	react(&"creak")
 
-func _on_work_state_changed(_new: int, _old: int) -> void:
+func _on_work_state_changed(_next: int, _previous: int) -> void:
 	_refresh_visible_context()
 
 func _on_wire_started(_schedule: MorsePlaybackScheduleData) -> void:
@@ -292,11 +310,6 @@ func _on_document_opened(document_id: String) -> void:
 	match document_id:
 		"timetable_card": timetable_read = true
 		"dispatch_ledger": ledger_read = true
-		TapeRegisterController.TAPE_DOC_ID:
-			if office.shift_director.get_slot_index() == 2 and office.session_controller.get_state() in [
-					TelegraphSessionController.State.VERIFYING, TelegraphSessionController.State.AWAITING_ROUTE,
-					TelegraphSessionController.State.AWAITING_COMMIT]:
-				tape_read = true
 	set_context(_context, true)
 
 static func refresh_interaction_hint(office: M1OfficeController) -> void:
@@ -308,12 +321,19 @@ static func refresh_interaction_hint(office: M1OfficeController) -> void:
 	var interaction := office.player.get_node_or_null("InteractionController") as InteractionController
 	if interaction == null:
 		return
+	var phase := office.shift_director.get_phase()
+	if phase not in [ShiftDirector.Phase.PRE_SHIFT, ShiftDirector.Phase.SHIFT_OVER] \
+			and not OfficeSurvivalPressure.teaches_copy(office):
+		var deadline := office.session_controller.get_deadline_warning_text()
+		if interaction.persistent_hint != deadline:
+			interaction.set_persistent_hint(deadline)
+		return
 	# How to rise is told until the operator has done it once, then never again.
 	var seat := office.operator_seat
 	var seated := seat != null and seat.is_seated
 	var cursor_station := office.player.seated_station_mode
 	var seated_hint := seated and not seat.has_stood_once and not cursor_station
-	var hint := GameLocale.pick("Встать со стула  ·  W A S D", OperatorSeat.HINT_SEATED) if seated_hint else ""
+	var hint := GameLocale.pick("Встать со стула  ·  [Tab]", OperatorSeat.HINT_SEATED) if seated_hint else ""
 	match office.session_controller.get_state():
 		TelegraphSessionController.State.VERIFYING:
 			hint = GameLocale.pick("Прочтите готовую запись на столе", "Read the finished copy on the desk")

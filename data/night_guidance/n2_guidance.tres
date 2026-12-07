@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="NightGuidanceData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/office/night_guidance_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+entries = Array[Dictionary]([{"id": &"entry", "text": "Back at the desk. The night orders have changed.", "text_ru": "Снова за стол. Ночной наряд сегодня другой.", "delay": 0.80, "duration": 8.0, "paced_step": true},
+{"id": &"open_line", "text": "Signal board and Morse on the left, timetable on the right, ledger on the desk. When ready, tap the brass key to open the line.", "text_ru": "Слева доска путей и азбука, справа расписание, журнал на столе. Когда будешь готов — коснись ключа, чтобы открыть линию.", "delay": 0.55, "duration": 7.5, "paced_step": true},
+{"id": &"answer", "text": "Wire's calling. Answer on the key.", "text_ru": "Вызывают. Ответь ключом.", "delay": 0.25, "duration": 5.0, "paced_step": true},
+{"id": &"read_copy", "text": "Copy's down. Lift the sheet and check the order against the timetable on the right.", "text_ru": "Копия готова. Подними лист и сверь приказ с расписанием справа.", "delay": 0.60, "duration": 6.0, "paced_step": true},
+{"id": &"route", "text": "Signal board on the left [A] — set the lever to CLEAR or HOLD per the order.", "text_ru": "Доска путей слева [A] — переведи рычаг по приказу: ПРОПУСТИТЬ или ДЕРЖАТЬ.", "delay": 0.55, "duration": 6.0, "paced_step": true},
+{"id": &"filing", "text": "Signal set. Turn right [D] and file the copy into the clip.", "text_ru": "Рычаг выставлен. Повернись направо [D] и подшей копию в стопку.", "delay": 0.55, "duration": 6.0, "paced_step": true},
+{"id": &"answer_late", "text": "They're still calling. Answer on the key.", "text_ru": "Всё ещё вызывают. Ответь ключом.", "delay": 7.00, "duration": 5.0, "paced_step": true},
+{"id": &"ledger", "text": "The ledger lists who can issue orders. Check the call sign against the night timetable.", "text_ru": "В журнале сказано, от кого принимать приказы. Сверь позывной с ночным расписанием.", "delay": 2.50, "duration": 6.0, "paced_step": true},
+{"id": &"wind", "text": "Register spring is running down — wind the brass key on its side.", "text_ru": "Пружина регистра ослабла — подзаведи латунный ключик сбоку.", "delay": 0.75, "duration": 6.0, "paced_step": true},
+{"id": &"compare", "text": "Compare the groups of marks on the paper tape beside the key with the copy. Use the Morse ruler [Space] on the tape if you need it.", "text_ru": "Сверь группы знаков на ленте у ключа с копией. Если нужно, сверь знаки по линейке Морзе [Пробел].", "delay": 0.90, "duration": 7.0, "paced_step": true},
+{"id": &"dawn_seated", "text": "Shift's closed. Stand up [Tab], read the handover sheet, and step out.", "text_ru": "Смена закрыта. Встань из-за стола [Tab], забери передачу смены и выходи.", "delay": 0.60, "duration": 7.0, "paced_step": true},
+{"id": &"dawn", "text": "The line's quiet. The handover's by the south door.", "text_ru": "Линия замолчала. Сводка у южной двери.", "delay": 1.00, "duration": 6.0, "paced_step": true}])
+reactions = Array[Dictionary]([{
+"id": &"tape_cadence_read",
+"text": "Four mark groups on the strip. Five letters on the sheet. The amendment pen sits at the foot of the sheet.",
+"text_ru": "На ленте четыре группы. На листе пять букв. Перо для правки внизу бланка.",
+"duration": 6.0
+}])
+automatic_interval = 12.0

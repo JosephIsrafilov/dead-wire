@@ -99,7 +99,7 @@ func _run() -> void:
 	director._phase = ShiftDirector.Phase.ANSWERING
 	if not _a(not yard.is_quiet_allowed(), "The yard waits through the answer, before the copy starts"): return
 	director._phase = phase_before
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	if not _a(session.start_transmission(), "A critical copy goes on the wire"): return
 	var played := yard.sounds_played
 	yard.advance(1000.0)
@@ -119,7 +119,9 @@ func _run() -> void:
 	director._phase_timer = director.get_current_wait_seconds() - 3.0
 	if not _a(not yard.is_quiet_allowed(), "The yard does not start when the call is seconds away"): return
 	director._phase_timer = 0.0
-	if not _a(yard.is_quiet_allowed(), "Early in the wait, the yard may speak"): return
+	if not _a(not yard.is_quiet_allowed(), "The shorter opening wait cannot fit a whole yard cue plus clearance"): return
+	director._slot_index = 1
+	if not _a(yard.is_quiet_allowed(), "Early in the longer second wait, the yard may speak"): return
 	director._slot_index = slot_before
 	director._phase = phase_before
 	director._phase_timer = 0.0

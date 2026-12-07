@@ -24,7 +24,7 @@ func _run() -> void:
 	await process_frame
 	var session := office.session_controller
 	session.set_process(false)
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session._state = TelegraphSessionController.State.VERIFYING
 	session.mark_transcript_verified()
 	check(office.copy_commit_desk.select_option(0), "AMEND opens through the real desk")
@@ -50,7 +50,7 @@ func _run() -> void:
 	Input.action_press("move_forward")
 	check(_walk_input_held(), "Walk input is held after modal release")
 	check(not office.is_world_view_blocked(), "World view is unblocked after modal release")
-	check(seat._player_wants_to_walk(), "World walk becomes available after modal release")
+	check(not seat._player_wants_to_walk() and seat.is_seated, "After modal release, movement input belongs to seated navigation")
 	Input.action_release("move_forward")
 
 	# Pause menu blocks walking while walk input is held.
@@ -60,7 +60,8 @@ func _run() -> void:
 	check(_walk_input_held() and office.is_world_view_blocked(), "Paused shift blocks the world view with walk held")
 	check(not seat._player_wants_to_walk(), "Held walk input is ignored while paused")
 	check(pause_menu.resume(), "Pause menu resumes")
-	check(seat._player_wants_to_walk(), "Held walk input counts again after resume")
+	check(not office.is_world_view_blocked() and not seat._player_wants_to_walk() and seat.is_seated,
+		"Resume restores the seated controls without allowing WASD to stand")
 	Input.action_release("move_forward")
 
 	# Running shift end card blocks walking while walk input is held.

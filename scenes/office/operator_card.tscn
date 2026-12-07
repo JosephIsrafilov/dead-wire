@@ -44,18 +44,27 @@ sides = 8
 material = ExtResource("6_brass")
 
 [node name="Heading" type="Label3D" parent="."]
-outline_modulate = Color(0.055, 0.038, 0.025, 1)
-texture_filter = 3
-position = Vector3(0, 0.0044, 0.002)
+position = Vector3(0, 0.0044, -0.054)
 rotation = Vector3(-1.5707963, 0, 0)
 font = ExtResource("4_font")
-pixel_size = 0.00102
+font_size = 21
+pixel_size = 0.00085
+outline_size = 0
+texture_filter = 3
 shaded = true
 modulate = Color(0.055, 0.038, 0.025, 1)
-text = "STANDING ORDERS\n\n1. ANSWER ON KEY\n2. READ THE COPY\n3. CHECK LEDGER / TAPE\n4. SIGNAL LEFT [A]\n5. FILE RIGHT [D]"
+
+[node name="Orders" type="Label3D" parent="."]
+position = Vector3(0, 0.0044, 0.016)
+rotation = Vector3(-1.5707963, 0, 0)
+font = ExtResource("4_font")
 font_size = 19
-outline_size = 1
-line_spacing = 2.0
+pixel_size = 0.00083
+line_spacing = 0.0
+outline_size = 0
+texture_filter = 3
+shaded = true
+modulate = Color(0.055, 0.038, 0.025, 1)
 
 [node name="Interactable" type="Area3D" parent="."]
 collision_layer = 2

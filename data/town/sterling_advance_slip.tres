@@ -1,0 +1,24 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "РАСПИСКА BC&W · ПЯТЬ ДОЛЛАРОВ"
+title_en = "BC&W ADVANCE · FIVE DOLLARS"
+body_ru = "16 апреля 1890 г. · Контора BC&W, Блэк-Крик.
+
+Получаю из кассы компании пять долларов ($5.00) в счёт будущего жалованья. Обязуюсь в воскресенье дать показания на сверке, исходя из книг и разъяснений компании.
+
+Подпись оператора: __________________
+А. Стерлинг, ревизор BC&W
+
+Чтение ни к чему не обязывает. Подпись ставится отдельно на бланке."
+body_en = "April 16, 1890 · BC&W office, Black Creek.
+
+Received from the company cashier five dollars ($5.00) against future wages. At Sunday's hearing I undertake to give evidence in accordance with the company's books and explanations.
+
+Operator's signature: __________________
+A. Sterling, BC&W auditor
+
+Reading the slip does not bind you. Sign separately at the form."

@@ -23,12 +23,13 @@ signal scenario_cycle_completed()
 @export var dawn_evidence: DawnEvidence = null
 var amendment_editor: AmendmentEditor = null
 
-@export var scenario_1: TelegraphScenarioData = preload("res://data/scenarios/m1_scenario_1_baseline.tres")
-@export var scenario_2: TelegraphScenarioData = preload("res://data/scenarios/m1_scenario_2_attention.tres")
-@export var scenario_3: TelegraphScenarioData = preload("res://data/scenarios/m1_scenario_3_core_hook.tres")
+var watch: DispatchWatchData = preload("res://data/scenarios/a2_night_one.tres")
+var scenario_1: TelegraphScenarioData:
+	get: return watch.scenarios.front()
+var scenario_3: TelegraphScenarioData:
+	get: return watch.scenarios.back()
 
 var _scenario_index: int = 0
-var _scenario_list: Array[TelegraphScenarioData] = []
 var _cycle_completed: bool = false
 var _telegram_strips := PackedInt32Array()
 var _exit_body_present: bool = false
@@ -45,8 +46,9 @@ func _ready() -> void:
 		_create_presentation_viewport.call_deferred()
 	_apply_embedded_body_font()
 
-	_scenario_list = [scenario_1, scenario_2, scenario_3]
 	_bind_signals()
+	if shift_director != null:
+		watch.apply(shift_director)
 	load_scenario_by_index(0)
 	_bind_room_fade_in.call_deferred()
 	refresh_locale.call_deferred()
@@ -57,7 +59,6 @@ func refresh_locale() -> void:
 
 ## The room is heard faintly behind the intro's black card and comes up with
 ## the picture; at the end of the watch it leaves with the picture.
-const KEY_HINTS := "[W A S D] Move   [E] Inspect   [F1] Thought   [Esc] Pause"
 const ROOM_UNDER_CARD_DB: float = -18.0
 const ROOM_GONE_DB: float = -40.0
 const ROOM_FADE_IN_SECONDS: float = 1.2
@@ -105,12 +106,7 @@ func apply_psx_settings() -> void:
 	var window := get_window()
 	if window != null and not window.size_changed.is_connected(_apply_psx_scale):
 		window.size_changed.connect(_apply_psx_scale)
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
-	vp.msaa_3d = Viewport.MSAA_DISABLED
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-	vp.use_taa = false
-	vp.use_debanding = false
-	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	ReadabilityPolicy.configure_viewport(vp)
 
 func apply_presentation_mode(mode: int) -> void:
 	_presentation_mode = clampi(mode, 0, 2)
@@ -125,7 +121,9 @@ func _apply_psx_scale() -> void:
 	var profile := ReadabilityPolicy.profile(height, _presentation_mode)
 	if _presentation_container != null:
 		_presentation_container.configure(window.size, profile)
-	vp.scaling_3d_scale = profile.scale
+	else:
+		ReadabilityPolicy.apply_viewport_profile(vp, profile)
+		vp.scaling_3d_scale = profile.scale
 	var grade := get_node_or_null("PSXDither/Grade") as CanvasItem
 	if grade != null:
 		grade.visible = enable_psx_rendering and profile.grade_enabled
@@ -145,9 +143,6 @@ func _create_presentation_viewport() -> void:
 	container.name = "OfficePresentation"
 	container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	container.mouse_filter = Control.MOUSE_FILTER_PASS
-	var output_material := ShaderMaterial.new()
-	output_material.shader = load("res://materials/shaders/sharp_bilinear.gdshader")
-	container.material = output_material
 	var source := SubViewport.new()
 	source.name = "OfficeFrame"
 	source.own_world_3d = true
@@ -169,14 +164,16 @@ func _create_presentation_viewport() -> void:
 func _exit_tree() -> void:
 	if _presentation_reparenting:
 		return
+	var container := _presentation_container
+	_presentation_container = null
 	var window := get_window()
 	if window != null:
 		if window.size_changed.is_connected(_apply_psx_scale):
 			window.size_changed.disconnect(_apply_psx_scale)
-		if _presentation_container != null:
-			_presentation_container.queue_free()
 		for property in _presentation_window_state:
 			window.set(property, _presentation_window_state[property])
+	if is_instance_valid(container) and not container.is_queued_for_deletion():
+		container.queue_free()
 
 func _bind_signals() -> void:
 	amendment_editor = get_node_or_null("AmendmentEditor") as AmendmentEditor
@@ -333,9 +330,7 @@ func _bind_signals() -> void:
 			operator_seat.sit_completed.connect(_on_operator_sit_completed)
 
 func _get_scenario_list() -> Array[TelegraphScenarioData]:
-	if _scenario_list.is_empty():
-		_scenario_list = [scenario_1, scenario_2, scenario_3]
-	return _scenario_list
+	return watch.scenarios
 
 func get_scenario_list() -> Array[TelegraphScenarioData]:
 	return _get_scenario_list()
@@ -640,17 +635,14 @@ func _on_session_state_changed(
 		if copy_commit_desk != null:
 			copy_commit_desk.reset_for_new_transmission()
 	if routing_board != null:
-		if new_state != TelegraphSessionController.State.AWAITING_ROUTE and routing_board.is_open:
+		if not session_controller.can_submit_route() and routing_board.is_open:
 			routing_board.close_board()
-		routing_board.set_awaiting_route(new_state == TelegraphSessionController.State.AWAITING_ROUTE)
+		routing_board.set_awaiting_route(session_controller.can_submit_route())
 	if copy_commit_desk != null:
 		copy_commit_desk.set_enabled(new_state == TelegraphSessionController.State.AWAITING_COMMIT)
 	_update_key_feedback()
 
 func _on_transcript_inspected(text: String) -> void:
-	# A half-written sheet is not a document yet: opening the viewer would freeze
-	# mid-sentence ink and invite inspection of a copy that is not done. The
-	# transcript prompt states the status instead.
 	if _is_transcript_copy_in_progress():
 		return
 	if document_viewer == null:
@@ -673,19 +665,20 @@ func _on_transcript_inspected(text: String) -> void:
 		return
 	var footer := GameLocale.pick("[E / Esc / ПКМ] Отложить", "[E / Esc] Put Down")
 	var scenario := session_controller.get_current_scenario() if session_controller != null else null
-	if (is_shift_directed() and scenario != null and paper != null
-			and paper.get_paper_scenario_id() == scenario.scenario_id):
+	if (scenario != null and paper != null
+			and paper.get_paper_scenario_id() == scenario.scenario_id and (OfficeSurvivalPressure.teaches_copy(self)
+			or session_controller.get_state() == TelegraphSessionController.State.AWAITING_COMMIT)):
 		if (session_controller.get_state() == TelegraphSessionController.State.AWAITING_COMMIT
 				and not get_pending_correction().is_empty()):
-			footer += GameLocale.pick("  ·  Подшейте правку справа [D]", "  ·  File the correction at the desk [D]")
+			footer += GameLocale.pick("  ·  Подшейте правку справа [D]", "  ·  File the correction on the right [D]")
+		elif session_controller.get_state() == TelegraphSessionController.State.AWAITING_COMMIT:
+			footer += GameLocale.pick("  ·  Подшейте копию справа [D]", "  ·  File copy on the right [D]")
 		elif scenario.requires_routing and session_controller.get_state() in [
 			TelegraphSessionController.State.VERIFYING, TelegraphSessionController.State.AWAITING_ROUTE
 		]:
 			footer += GameLocale.pick("  ·  Рычаг сигнала слева [A]", "  ·  Set the route at the lever [A]")
-		elif not scenario.requires_routing and session_controller.get_state() in [
-			TelegraphSessionController.State.VERIFYING, TelegraphSessionController.State.AWAITING_COMMIT
-		]:
-			footer += GameLocale.pick("  ·  Сверьте с лентой у ключа", "  ·  Check the tape beside the key")
+		elif not scenario.requires_routing and session_controller.get_state() == TelegraphSessionController.State.VERIFYING:
+			footer += GameLocale.pick("  ·  Сверьте с лентой [T]", "  ·  Check tape [T]")
 	GameLocale.open_doc(document_viewer, "transcript_paper", text, footer)
 
 func _get_transcript_paper() -> TranscriptPaper:
@@ -716,15 +709,11 @@ func _on_tape_inspected(text: String) -> void:
 		for number in _telegram_strips:
 			if lines[index].begins_with("%s%d ·" % [strip_pfx, number]):
 				lines[index] += GameLocale.pick(" ТЕЛЕГРАММА", " TELEGRAM")
+	var reg := session_controller.get_tape_register() if session_controller != null else null
 	document_viewer.open_document(TapeRegisterController.TAPE_DOC_ID,
 		GameLocale.pick("ТЕЛЕГРАФНАЯ ЛЕНТА", TapeRegisterController.TAPE_TITLE), _wrap_tape_text("\n".join(lines)),
-		GameLocale.pick("[E / Esc / ПКМ] Отложить · На ленте все вызовы · ? — обрыв",
-			"[E / Esc] Put Down · Calls and replies share the tape · ? marks a cut signal"))
+		reg.get_viewer_footer() if reg != null else "")
 
-## Paper layout inserts line breaks only: every timing column survives.
-## This helper never treats a GAP as disposable prose whitespace.
-## A break lands on a letter gap of 3+ spaces; only a group wider than the
-## strip is cut mid-letter, exactly as before.
 static func _wrap_tape_text(text: String, columns: int = 40) -> String:
 	var width := maxi(columns, 1)
 	var lines: PackedStringArray = []
@@ -809,7 +798,7 @@ func _update_transcript_prompt() -> void:
 
 ## Any full-screen surface that hides the world also blocks observation through
 ## it. This is computed centrally so every caller shares one definition.
-func is_world_view_blocked() -> bool:
+func is_world_view_blocked(allow_open_viewer: bool = false) -> bool:
 	var arrival := get_node_or_null("ShiftArrival")
 	if arrival != null and arrival.has_method("is_running") and arrival.is_running():
 		return true
@@ -818,7 +807,7 @@ func is_world_view_blocked() -> bool:
 		return true
 	if amendment_editor != null and (amendment_editor.is_open() or amendment_editor.owns_transition_frame()):
 		return true
-	if document_viewer != null and document_viewer.is_open():
+	if not allow_open_viewer and document_viewer != null and document_viewer.is_open():
 		return true
 	if routing_board != null and routing_board.is_open:
 		return true

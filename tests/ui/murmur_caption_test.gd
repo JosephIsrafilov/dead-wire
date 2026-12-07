@@ -51,22 +51,24 @@ func _run() -> void:
 	controller.load_scenario(scen3)
 	key.press()
 	if not _a(controller.get_state() == TelegraphSessionController.State.RECEIVING, "The hook transmission is receiving"): return
+	var total := scheduler.get_total_duration_seconds()
+	var heard := scen3.transmission_data.elias_perception
+	var ends := MorseLetterTiming.letter_end_fractions(heard, alphabet)
+	var cut := (ends[2] + ends[3]) * 0.5 * total
 	var step := 0.05
-	while scheduler.get_elapsed_seconds() < 3.5:
+	while scheduler.get_elapsed_seconds() < total - 0.10:
 		scheduler.advance_time(step)
 	# Land inside the scheduler's completion epsilon so the last letter can
 	# only arrive through the pre-t0 flush, not through a time tick.
-	scheduler.advance_time(3.6 - 0.000005 - scheduler.get_elapsed_seconds())
+	scheduler.advance_time(total - 0.000005 - scheduler.get_elapsed_seconds())
 	if not _a(scheduler.get_playback_state() == MorseRuntimeScheduler.State.COMPLETED, "The hook signal ended"): return
-	if not _a(glyphs.size() == 5 and indices == [0, 1, 2, 3, 4],
-		"The hook whisper carries exactly the five heard letters, not the sheet's seven"): return
-	if not _a(glyphs[0] == "W" and glyphs[1] == "A" and glyphs[2] == "T" and glyphs[3] == "E" and glyphs[4] == "R",
+	if not _a(glyphs.size() == 7 and indices == [0, 1, 2, 3, 4, 5, 6],
+		"The hook whisper carries exactly the seven heard letters, not the sheet's nine"): return
+	if not _a("".join(glyphs) == "MJWATER",
 		"The heard letters spell WATER"): return
-	var water_ends := MorseLetterTiming.letter_end_fractions("WATER", alphabet)
-	var total := 3.6
 	var monotone := true
 	for i in range(times.size()):
-		if times[i] < water_ends[i] * total - 0.0001:
+		if times[i] < ends[i] * total - 0.0001:
 			monotone = false
 		if i > 0 and times[i] < times[i - 1]:
 			monotone = false
@@ -78,9 +80,8 @@ func _run() -> void:
 		cancelled_glyphs.append(glyph))
 	controller.load_scenario(scen3)
 	key.press()
-	while scheduler.get_elapsed_seconds() < 2.5:
-		scheduler.advance_time(step)
-	if not _a(cancelled_glyphs.size() == 3 and cancelled_glyphs[2] == "T",
+	scheduler.advance_time(cut)
+	if not _a(cancelled_glyphs.size() == 3 and cancelled_glyphs[2] == "W",
 		"A cancelled hook whisper stops at the last crossed letter"): return
 	scheduler.cancel()
 	scheduler.advance_time(5.0)
@@ -89,12 +90,12 @@ func _run() -> void:
 	# --- 3. Every message gets its whisper: the fair copy is heard in full ---
 	controller.load_scenario(scen1)
 	key.press()
-	scheduler.advance_time(14.0)
-	if not _a(glyphs.size() == 5 + 3 + 16, "The fair copy whisper restarts on its own scenario"): return
-	var fair_first := glyphs.size() - 16
-	if not _a(indices[fair_first] == 0 and indices[indices.size() - 1] == 15,
-		"The fair copy whispers all sixteen of its letters, once each"): return
-	if not _a(glyphs[fair_first] == "T" and glyphs[fair_first + 4] == "N" and glyphs[glyphs.size() - 1] == "T",
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
+	if not _a(glyphs.size() == 7 + 3 + 19, "The fair copy whisper restarts on its own scenario"): return
+	var fair_first := glyphs.size() - 19
+	if not _a(indices[fair_first] == 0 and indices[indices.size() - 1] == 18,
+		"The fair copy whispers all nineteen of its letters, once each"): return
+	if not _a(glyphs[fair_first] == "B" and glyphs[fair_first + 1] == "C" and glyphs[glyphs.size() - 1] == "T",
 		"The fair whisper follows its own message, not the sheet"): return
 
 	# --- 4. The caption node shows the whisper and holds it past the wire ---
@@ -104,19 +105,19 @@ func _run() -> void:
 	controller.load_scenario(scen3)
 	key.press()
 	if not _a(caption.get_display_text().is_empty(), "A fresh scenario starts the whisper blank"): return
-	scheduler.advance_time(2.35)
-	if not _a(caption.get_display_text() == "w · a · t", "The whisper builds letter by letter, lowercase and spaced"): return
+	scheduler.advance_time(cut)
+	if not _a(caption.get_display_text() == "m · j     w", "The whisper builds letter by letter, lowercase and spaced"): return
 	var surfacing := caption.get_newest_letter_alpha()
 	caption._process(caption.letter_fade_seconds)
-	if not _a(surfacing < 1.0 and caption.get_newest_letter_alpha() == 1.0 and caption.get_display_text() == "w · a · t",
+	if not _a(surfacing < 1.0 and caption.get_newest_letter_alpha() == 1.0 and caption.get_display_text() == "m · j     w",
 		"A newly heard letter surfaces instead of popping in (%.2f -> 1.0)" % surfacing): return
-	scheduler.advance_time(3.6 - scheduler.get_elapsed_seconds() + 1.0)
+	scheduler.advance_time(total - scheduler.get_elapsed_seconds() + 1.0)
 	_drain_paper(paper)
-	if not _a(paper.get_display_text() == "WATCHER", "The sheet holds the written word WATCHER"): return
-	if not _a(caption.get_display_text() == "w · a · t · e · r", "The finished whisper says water while the sheet says WATCHER"): return
+	if not _a(paper.get_display_text() == "MJ WATCHER", "The sheet holds the written word WATCHER"): return
+	if not _a(caption.get_display_text() == "m · j     w · a · t · e · r", "The finished whisper says water while the sheet says WATCHER"): return
 	if not _a(caption.is_holding(), "The whisper holds after the wire falls silent"): return
-	caption._process(3.9)
-	if not _a(caption.is_holding() and caption.get_display_text() == "w · a · t · e · r",
+	caption._process(8.9)
+	if not _a(caption.is_holding() and caption.get_display_text() == "m · j     w · a · t · e · r",
 		"The whisper is still readable at the end of its hold"): return
 	caption._process(0.2)
 	if not _a(caption.is_fading() and not caption.get_display_text().is_empty(),
@@ -128,11 +129,12 @@ func _run() -> void:
 	controller.load_scenario(scen1)
 	key.press()
 	if not _a(caption.get_display_text().is_empty(), "The next scenario clears the whisper"): return
-	scheduler.advance_time(6.6)
+	var fair_ends := MorseLetterTiming.letter_end_fractions(scen1.transmission_data.elias_perception, alphabet)
+	scheduler.advance_time((fair_ends[6] + fair_ends[7]) * 0.5 * scheduler.get_total_duration_seconds())
 	var shown := caption.get_display_text()
-	if not _a(shown.begins_with("t · r · a · i · n"), "The fair whisper spells its first word"): return
-	if not _a(shown.contains("1 · 7"), "The fair whisper spells its second word"): return
-	var between := shown.trim_prefix("t · r · a · i · n").trim_suffix("1 · 7")
+	if not _a(shown.begins_with("b · c"), "The fair whisper spells its first word"): return
+	if not _a(shown.contains("t · r · a · i · n"), "The fair whisper spells its second word"): return
+	var between := shown.trim_prefix("b · c").trim_suffix("t · r · a · i · n")
 	if not _a(between.length() > 3, "A word gap is wider than a letter gap, got '%s'" % between): return
 	if not _a(not between.contains("·") and between.strip_edges(false, true).is_empty(),
 		"A word gap is pure space without a dot, got '%s'" % between): return
@@ -146,37 +148,37 @@ func _run() -> void:
 	if not _a(caption.process_mode == Node.PROCESS_MODE_INHERIT,
 		"The whisper keeps the default process mode, so pausing the night pauses it"): return
 
-	# --- 7. The whisper is no cheat sheet: reading the sheet dismisses it fast ---
+	# --- 7. Reading does not truncate a completed caption ---
 	scheduler.cancel()
 	controller.load_scenario(scen3)
 	key.press()
-	scheduler.advance_time(3.7)
-	if not _a(caption.get_display_text() == "w · a · t · e · r",
+	scheduler.advance_time(total + 0.1)
+	_drain_paper(paper)
+	if not _a(caption.get_display_text() == "m · j     w · a · t · e · r",
 		"The finished hook whisper is holding before the sheet is read"): return
 	paper._on_interacted()
-	if not _a(caption.is_dismissing(), "Reading the sheet starts the dismissal"): return
-	caption._process(0.3)
-	if not _a(not caption.get_display_text().is_empty(),
-		"Halfway through the dismissal the whisper is still legible"): return
-	caption._process(0.35)
-	if not _a(caption.get_display_text().is_empty(),
-		"Reading the sheet empties the whisper within 0.6 s"): return
+	if not _a(caption.is_holding(), "Reading the sheet does not start dismissal"): return
+	caption._process(8.9)
+	if not _a(caption.is_holding() and not caption.get_display_text().is_empty(),
+		"The completed caption is still legible at 8.9 seconds"): return
+	caption._process(0.11)
+	if not _a(caption.is_fading(), "The caption fades at the end of its ordinary hold"): return
 
 	# --- 8. Standing up mid-copy silences the whisper too ---
 	var stood_events: Array[int] = []
 	controller.operator_stood.connect(func() -> void: stood_events.append(1))
 	controller.load_scenario(scen3)
 	key.press()
-	scheduler.advance_time(2.35)
-	if not _a(caption.get_display_text() == "w · a · t",
+	scheduler.advance_time(cut)
+	if not _a(caption.get_display_text() == "m · j     w",
 		"The whisper is mid-copy before the operator stands"): return
 	controller.notify_operator_stood()
 	if not _a(stood_events.size() == 1,
 		"Standing up is announced on the session's operator_stood signal"): return
 	if not _a(caption.is_dismissing(), "Standing up starts the dismissal"): return
-	caption._process(0.65)
+	caption._process(1.21)
 	if not _a(caption.get_display_text().is_empty(),
-		"Standing up empties the whisper within 0.6 s"): return
+		"Standing up empties the whisper within 1.2 s"): return
 
 	controller.queue_free()
 	caption.queue_free()

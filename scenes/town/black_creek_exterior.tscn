@@ -80,7 +80,7 @@ transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 0.3
 script = ExtResource("8_thoughts")
 
 [node name="TownHudLayer" type="CanvasLayer" parent="."]
-layer = 4
+layer = 5
 
 [node name="TopStripLabel" type="Label" parent="TownHudLayer"]
 offset_left = 20.0

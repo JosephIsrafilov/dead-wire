@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/shift_end_card.gd" id="1_endcard"]
 
 [node name="ShiftEndCard" type="CanvasLayer"]
-layer = 20
+layer = 50
 visible = false
 script = ExtResource("1_endcard")
 
@@ -57,6 +57,11 @@ custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 text = "Выйти на рассвет"
+
+[node name="RestToDayButton" type="Button" parent="CenterContainer/VBoxContainer/ButtonRow"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
 
 [node name="AgainButton" type="Button" parent="CenterContainer/VBoxContainer/ButtonRow"]
 custom_minimum_size = Vector2(200, 0)

@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="TelegraphScenarioData" format=3]
+
+[ext_resource type="Script" path="res://scripts/telegraph/session/telegraph_scenario_data.gd" id="1_scen"]
+[ext_resource type="Script" path="res://scripts/telegraph/transmission_data.gd" id="2_trans"]
+[ext_resource type="Script" path="res://scripts/telegraph/session/telegraph_commit_option.gd" id="3_commit"]
+
+[sub_resource type="Resource" id="Transmission"]
+script = ExtResource("2_trans")
+transmission_id = &"trans_n2_03_dead_heard"
+true_message = "DN LINE 4 DEAD"
+elias_perception = "DN LINE 4 DEAD"
+written_transcript = "DN LINE 4 HEARD"
+
+[sub_resource type="Resource" id="Amend"]
+script = ExtResource("3_commit")
+action_id = &"amend_copy"
+display_label = "AMEND COPY"
+requires_correction = true
+world_fact = "n2_hook_filed_dead"
+knowledge_fact = "committed_dead_n2_hook"
+result_text = "CORRECTION FILED"
+
+[sub_resource type="Resource" id="File"]
+script = ExtResource("3_commit")
+action_id = &"file_heard"
+display_label = "FILE AS COPIED"
+world_fact = "n2_hook_filed_heard"
+knowledge_fact = "committed_heard_n2_hook"
+result_text = "COPY FILED"
+
+[resource]
+script = ExtResource("1_scen")
+scenario_id = "n2_hook_dead_heard"
+transmission_data = SubResource("Transmission")
+requires_routing = false
+expected_routing_action = ""
+attention_event_id = ""
+requires_transcript_verification = true
+critical_copy = true
+transcript_reveal_cues = PackedFloat32Array(0.07216495, 0.15463918, 0.27835052, 0.34020619, 0.42268041, 0.46391753, 0.63917526, 0.76082474, 0.82061856, 0.88041237, 0.94020619, 1.00000000)
+commit_options = [SubResource("Amend"), SubResource("File")]
+completion_fact = "n2_dead_heard_received"
+commit_deadline_seconds = 105.0
+commit_lapsed_world_fact = "n2_hook_commit_lapsed"
+commit_lapsed_knowledge_fact = "n2_hook_commit_lapsed"
+consequence_event_id = "moon_cloud"
+consequence_delay_seconds = 1.0
+consequence_hold_seconds = 6.0
+consequence_events_by_outcome = {
+"amended_other": "moon_cloud",
+"amended_true": "moon_cloud",
+"filed_as_copied": "moon_cloud",
+"lapsed": "moon_cloud"
+}
+wire_reply_by_outcome = {
+"amended_other": "SAID WHAT",
+"amended_true": "NOTED STAY BY",
+"filed_as_copied": "LINE 4 IS DEAD",
+"lapsed": "LINE CLOSED"
+}
+amendment_wrong_world_fact = "n2_hook_amended_wrong"
+amendment_knowledge_fact = "amendment_entered_n2_hook"
+filed_word_world_fact = "n2_hook_filed_word"
+filed_word_knowledge_key = "filed_word_n2_hook"
+amendment_result_text = "CORRECTION FILED"

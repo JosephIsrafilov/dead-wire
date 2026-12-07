@@ -172,7 +172,7 @@ func _armed_office() -> M1OfficeController:
 	office.operator_seat.sit_duration = 0.0
 	office.operator_seat.approach_duration = 0.0
 	office.operator_seat.sit()
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session.start_transmission()
 	session.scheduler.auto_process = false
 	session.scheduler.advance_time(60.0)

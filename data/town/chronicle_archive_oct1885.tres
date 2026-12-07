@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "Блэк-Крик Кроникл — Октябрь 1885 г."
+title_en = "The Black Creek Chronicle — October 1885"
+body_ru = "15 октября. Вчера к вечеру у штрека № 4 произошёл обвал. Управляющий не сообщил числа людей под землёй.\n\n17 октября. Погребения проходили три дня. Списки переданы причту; редакция ждёт официального извещения.\n\nВ позднем выпуске последняя строка вымарана."
+body_en = "October 15. A fall occurred at Drift No. 4 toward evening yesterday. The superintendent gave no count of the men below.\n\nOctober 17. Burials took place over three days. The lists have gone to the parish; this office awaits official notice.\n\nThe last line is struck out in the late edition."

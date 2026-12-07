@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DispatchWatchData" format=3]
+
+[ext_resource type="Script" path="res://scripts/office/dispatch_watch_data.gd" id="watch"]
+[ext_resource type="Resource" path="res://data/scenarios/n2_scenario_1_train_14.tres" id="traffic1"]
+[ext_resource type="Resource" path="res://data/scenarios/a2_n2_work_block.tres" id="traffic2"]
+[ext_resource type="Resource" path="res://data/scenarios/a2_n2_mail.tres" id="traffic3"]
+[ext_resource type="Resource" path="res://data/scenarios/n2_scenario_2_bogus_mj.tres" id="traffic4"]
+[ext_resource type="Resource" path="res://data/scenarios/n2_scenario_3_dead_heard.tres" id="traffic5"]
+
+[resource]
+script = ExtResource("watch")
+scenarios = [ExtResource("traffic1"), ExtResource("traffic2"), ExtResource("traffic3"), ExtResource("traffic4"), ExtResource("traffic5")]
+wait_seconds = PackedFloat32Array(6, 14, 16, 15, 18)
+party_line_by_slot = {1: "RS DN WORK 14 WEST", 2: "DN RS 14 IN"}
+party_time_by_slot = {1: 0.25, 2: 1.0}

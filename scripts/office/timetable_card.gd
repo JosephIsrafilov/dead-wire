@@ -31,22 +31,7 @@ const TIMETABLE_TEXT_RU: String = """ПОЕЗД 17    | ПАССАЖИРСКИЙ
   TRAIN = поезд        FREIGHT = товарный
   CLEAR EAST = путь на восток    HOLD = держать"""
 
-const WALL_CARD_TEXT_EN: String = """NIGHT TIMETABLE
-
-No.      TIME     DIRECTION
-17         01:15      EAST
-71         02:00      EAST
-
-MJ SPUR CLOSED"""
-
-const WALL_CARD_TEXT_RU: String = """НОЧНОЕ РАСПИСАНИЕ
-
-№       ВРЕМЯ      ПУТЬ
-17        01:15      ВОСТОК
-71        02:00      ВОСТОК
-
-ВЕТКА MJ ЗАКРЫТА"""
-
+var night_two := false
 var interactable: Interactable = null
 var label_3d: Label3D = null
 
@@ -60,8 +45,15 @@ func _ready() -> void:
 func refresh_locale() -> void:
 	if interactable != null:
 		interactable.prompt_text = GameLocale.pick("Расписание и коды", "Read Night Timetable")
-	if label_3d != null:
-		label_3d.text = GameLocale.pick(WALL_CARD_TEXT_RU, WALL_CARD_TEXT_EN)
+	if label_3d == null:
+		return
+	label_3d.text = GameLocale.pick("НОЧНОЕ РАСПИСАНИЕ", "NIGHT TIMETABLE")
+	$TrainColumn.text = "№\n%d\n71" % (14 if night_two else 17)
+	$TimeColumn.text = GameLocale.pick("ВРЕМЯ", "TIME") + "\n01:15\n02:00"
+	$OrderColumn.text = GameLocale.pick("ПУТЬ\nВОСТОК\nДЕРЖАТЬ", "ORDER\nEAST\nHOLD")
+	$MailOrder.visible = night_two
+	$MailOrder.text = GameLocale.pick("П1 · ПУТЬ СВОБ.", "MAIL 1 · IF CLEAR")
+	$SpurOrder.text = GameLocale.pick("MJ · ЗАКРЫТА", "MJ · CLOSED")
 
 func get_interactable() -> Interactable:
 	if interactable == null:
@@ -71,6 +63,18 @@ func get_interactable() -> Interactable:
 	return interactable
 
 func get_timetable_text() -> String:
+	if night_two:
+		return GameLocale.pick(
+			"15 АПРЕЛЯ · НОЧНОЕ РАСПИСАНИЕ\n\n14 — ПАССАЖИРСКИЙ НА ВОСТОК · 01:15\n"
+			+ "71 — ТОВАРНЫЙ · 02:00 · ПРИКАЗ 44: ДЕРЖАТЬ ДО ПОДТВЕРЖДЕНИЯ\nПОЧТОВЫЙ 1 — НА ВОСТОК ПРИ СВОБОДНОМ ПУТИ.\n\n"
+			+ "BC — Блэк-Крик. DN — Данмор. RS — Редстоун.\n"
+			+ "MJ — Рудничная развязка (линия 4). Закрыта 14 октября 1885 г.\n"
+			+ "Позывной MJ исключён из списка действующих станций.",
+			"APRIL 15 · NIGHT TIMETABLE\n\n14 — PASSENGER EAST · 1:15 A.M.\n"
+			+ "71 — FREIGHT · 2:00 A.M. · RULE 44: HOLD UNTIL CONFIRMED\nMAIL 1 — CLEAR EAST WHEN THE BLOCK IS FREE.\n\n"
+			+ "BC — Black Creek. DN — Dunmore. RS — Redstone.\n"
+			+ "MJ — Mine Junction (Line 4). Closed October 14, 1885.\n"
+			+ "MJ is struck from the list of authorized stations.")
 	return GameLocale.pick(TIMETABLE_TEXT_RU, TIMETABLE_TEXT_EN)
 
 func _on_interacted() -> void:

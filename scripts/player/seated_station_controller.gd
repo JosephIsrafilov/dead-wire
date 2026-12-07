@@ -38,6 +38,7 @@ const DEBUG_SEATED_LOGS: bool = false
 var current_view: View = View.DESK
 ## Additive micro-tremor applied by external physical events (e.g. Train 17 rumble).
 var tremor_offset_deg: Vector2 = Vector2.ZERO
+var desk_impact_deg: float = 0.0
 
 var _activated: bool = false
 var _player: PlayerController = null
@@ -68,12 +69,11 @@ var _style_attention: StyleBoxFlat = null
 var _hovering_nav: bool = false
 var quiet_silence_dim_enabled: bool = true
 var _standing_fov: float = 0.0
-var _post_lock_notice_timer: float = 0.0
-var _post_lock_notice_kind: int = 0
 
 var _duty_panel: PanelContainer = null
 var _duty_primary: Label = null
 var _duty_sub: Label = null
+var _duty_rail: Label = null
 var _controls_label: Label = null
 
 var _tooltip_panel: PanelContainer = null
@@ -135,7 +135,13 @@ func _bind_intro() -> void:
 	_set_nav_visible(false)
 	if _seat != null and not _seat.sit_completed.is_connected(_on_seat_sit_completed):
 		_seat.sit_completed.connect(_on_seat_sit_completed)
-	_connect_director_signals()
+	SeatedHudCopy.bind_desk_impacts(self, office)
+	var viewer := office.document_viewer if office != null else null
+	if viewer != null:
+		if not viewer.document_opened.is_connected(_on_document_visibility_changed):
+			viewer.document_opened.connect(_on_document_visibility_changed)
+		if not viewer.document_closed.is_connected(_on_document_visibility_changed):
+			viewer.document_closed.connect(_on_document_visibility_changed)
 	# Ensure the chair stays interactable while Elias walks around before sitting.
 	var chair := office.get_node_or_null("Chair") as Node3D if office != null else null
 	if chair != null:
@@ -148,6 +154,11 @@ func _bind_intro() -> void:
 		_duty_panel.visible = false
 	if _controls_label != null:
 		_controls_label.visible = false
+
+func _on_document_visibility_changed(_doc_id: String) -> void:
+	if _activated:
+		_refresh_nav_buttons()
+		_refresh_overlay_hud()
 
 func _on_seat_sit_completed() -> void:
 	if not _activated and enabled:
@@ -188,8 +199,6 @@ func _activate_station(emit_seat_signals: bool = true) -> void:
 
 	if _standing_fov <= 0.0 and _player != null:
 		_standing_fov = _player.base_fov
-	_post_lock_notice_timer = 0.0
-	_post_lock_notice_kind = 0
 
 	current_view = View.DESK
 	_current_yaw_rad = deg_to_rad(float(VIEW_PARAMS[View.DESK].yaw))
@@ -200,8 +209,6 @@ func _activate_station(emit_seat_signals: bool = true) -> void:
 	if _interaction != null:
 		_interaction.cursor_mode = true
 		_interaction.refresh_reticle()
-
-	_connect_director_signals()
 	if office != null and office.shift_director != null:
 		office.shift_director.refresh_key_state()
 	if emit_seat_signals:
@@ -217,45 +224,17 @@ func _activate_station(emit_seat_signals: bool = true) -> void:
 	_refresh_nav_buttons()
 	_refresh_overlay_hud()
 
-func _connect_director_signals() -> void:
-	if office != null and office.shift_director != null \
-			and not office.shift_director.shift_opened.is_connected(_on_shift_opened):
-		office.shift_director.shift_opened.connect(_on_shift_opened)
-
 func can_stand_up() -> bool:
-	if office == null or office.shift_director == null:
-		return true
-	var phase := office.shift_director.get_phase()
-	return phase == ShiftDirector.Phase.PRE_SHIFT or office.shift_director.is_shift_over()
-
-func get_post_lock_notice_text() -> String:
-	if _post_lock_notice_timer <= 0.0:
-		return ""
-	return SeatedHudCopy.post_lock_notice_text(_post_lock_notice_kind)
-
-func _on_shift_opened() -> void:
-	if _activated:
-		_set_post_lock_notice(SeatedHudCopy.NOTICE_LINE_OPENED, 4.5)
-
-func _trigger_post_lock_warning() -> void:
-	_set_post_lock_notice(SeatedHudCopy.NOTICE_POST_LOCKED, 3.5)
-
-func _set_post_lock_notice(kind: int, duration: float) -> void:
-	_post_lock_notice_kind = kind
-	_post_lock_notice_timer = duration
-	_refresh_nav_buttons()
-	_refresh_overlay_hud()
+	return not _is_blocked() and (_seat == null or _seat.is_settled())
 
 func deactivate_for_dawn() -> bool:
 	return stand_up_from_station()
 
 func stand_up_from_station() -> bool:
-	if not _activated or _player == null:
+	if _player == null or not can_stand_up():
 		return false
 	_clear_cursor_target()
 	_activated = false
-	_post_lock_notice_timer = 0.0
-	_post_lock_notice_kind = 0
 	if DEBUG_SEATED_LOGS and DisplayServer.get_name() != "headless":
 		print("[SeatedStation] stood_up_from_station")
 	_hovering_nav = false
@@ -344,11 +323,12 @@ func _build_nav_ui() -> void:
 	add_child(_btn_up)
 
 	_btn_stand = _make_nav_button("⌃ Встать [Tab]", _on_stand_pressed)
-	_btn_stand.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_btn_stand.offset_left = -105.0
-	_btn_stand.offset_right = 105.0
-	_btn_stand.offset_top = -108.0
-	_btn_stand.offset_bottom = -64.0
+	# Keep the middle of the blotter clear for clickable paperwork.
+	_btn_stand.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_btn_stand.offset_left = 12.0
+	_btn_stand.offset_right = 152.0
+	_btn_stand.offset_top = -54.0
+	_btn_stand.offset_bottom = -14.0
 	add_child(_btn_stand)
 
 	_set_nav_visible(false)
@@ -366,7 +346,6 @@ func _build_hud_overlays() -> void:
 	duty_style.bg_color = Color(0.04, 0.03, 0.025, 0.62)
 	duty_style.border_color = Color(0.48, 0.39, 0.27, 0.42)
 	duty_style.set_border_width_all(1)
-	duty_style.set_corner_radius_all(3)
 	duty_style.content_margin_left = 12.0
 	duty_style.content_margin_right = 14.0
 	duty_style.content_margin_top = 7.0
@@ -385,6 +364,7 @@ func _build_hud_overlays() -> void:
 	_duty_primary.add_theme_font_override("font", FONT_LETTERPRESS)
 	_duty_primary.add_theme_font_size_override("font_size", 16)
 	_duty_primary.add_theme_color_override("font_color", Color(0.92, 0.85, 0.70, 0.94))
+	_duty_rail = SeatedHudCopy.add_step_rail(vbox, FONT_LETTERPRESS)
 	vbox.add_child(_duty_primary)
 
 	_duty_sub = Label.new()
@@ -398,11 +378,14 @@ func _build_hud_overlays() -> void:
 
 	_controls_label = Label.new()
 	_controls_label.name = "ControlsStrip"
-	_controls_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_controls_label.offset_left = -430.0
+	_controls_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_controls_label.anchor_left = 0.5
+	_controls_label.offset_left = 82.0
+	_controls_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_controls_label.offset_right = -16.0
-	_controls_label.offset_top = -34.0
-	_controls_label.offset_bottom = -12.0
+	_controls_label.offset_top = 14.0
+	_controls_label.offset_bottom = 40.0
+	_controls_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_controls_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_controls_label.visible = false
@@ -444,8 +427,8 @@ func _build_hud_overlays() -> void:
 func _apply_controls_text() -> void:
 	if _controls_label != null:
 		_controls_label.text = GameLocale.pick(
-			"[A/W/D/S] Обзор  ·  [Колесо] Лампа  ·  [ПКМ] Прильнуть / Закрыть",
-			"[A/W/D/S] Look  ·  [Wheel] Lamp  ·  [RMB] Lean / Close"
+			"[WASD] Обзор · [Колесо] Лампа · [ПКМ] Прильнуть",
+			"[WASD] Look · [Wheel] Lamp · [RMB] Lean"
 		)
 
 func refresh_locale() -> void:
@@ -481,12 +464,7 @@ func _set_nav_visible(show_nav: bool) -> void:
 			btn.visible = show_nav
 
 func _on_stand_pressed() -> void:
-	if _is_blocked():
-		return
-	if can_stand_up():
-		stand_up_from_station()
-	else:
-		_trigger_post_lock_warning()
+	stand_up_from_station()
 
 func is_activated() -> bool:
 	return _activated
@@ -502,7 +480,7 @@ func _is_fullscreen_modal_open() -> bool:
 	if office.amendment_editor != null \
 			and (office.amendment_editor.is_open() or office.amendment_editor.owns_transition_frame()):
 		return true
-	if office.document_viewer != null and office.document_viewer.is_open():
+	if office.document_viewer != null and (office.document_viewer.is_open() or office.document_viewer.is_putting_down()):
 		return true
 	if office.routing_board != null and office.routing_board.is_open:
 		return true
@@ -598,15 +576,18 @@ func _attention_flags() -> Dictionary:
 	if office == null:
 		return flags
 	var director := office.shift_director
+	flags.door = director != null and director.is_shift_over()
+	if not OfficeSurvivalPressure.teaches_copy(office):
+		return flags
 	var session := office.session_controller
 	if director != null and director.get_phase() == ShiftDirector.Phase.CALLING:
 		flags.desk = true
 	if session != null:
 		var st := session.get_state()
-		if st == TelegraphSessionController.State.VERIFYING:
-			flags.desk = true
-		elif st == TelegraphSessionController.State.AWAITING_ROUTE:
+		if session.can_submit_route():
 			flags.signal = true
+		elif st == TelegraphSessionController.State.VERIFYING:
+			flags.desk = true
 		elif st == TelegraphSessionController.State.AWAITING_COMMIT:
 			flags.filing = true
 	var shutter := office.get_node_or_null("ServiceShutterEvent")
@@ -625,12 +606,13 @@ func _refresh_overlay_hud() -> void:
 	var modal := _is_fullscreen_modal_open()
 	_duty_panel.visible = not modal
 	if _controls_label != null:
-		_controls_label.visible = not modal
+		_controls_label.visible = not modal and current_view == View.DESK
 	if modal:
 		_hide_tooltip()
 		return
 
 	var texts := _duty_texts()
+	SeatedHudCopy.refresh_step_rail(_duty_panel, _duty_rail, texts)
 	_duty_primary.text = texts.primary
 	var sub: String = texts.sub
 	_duty_sub.text = sub
@@ -638,7 +620,7 @@ func _refresh_overlay_hud() -> void:
 	_update_tooltip_visual()
 
 func _duty_texts() -> Dictionary:
-	return SeatedHudCopy.duty_texts(office, current_view, View, get_post_lock_notice_text())
+	return SeatedHudCopy.duty_texts(office, current_view, View)
 
 func _on_nav_left_pressed() -> void:
 	if _is_blocked():
@@ -685,17 +667,20 @@ func _process(delta: float) -> void:
 	_update_camera(delta, blocked)
 	if not blocked:
 		_update_mouse_raycast()
-	_post_lock_notice_timer = maxf(0.0, _post_lock_notice_timer - maxf(delta, 0.0))
 	_refresh_overlay_hud()
 	advance_hud_fade(delta)
 	_update_cramp_feedback(delta, blocked)
 
 func _is_quiet_silence() -> bool:
-	if _post_lock_notice_timer > 0.0:
-		return false
 	if office == null or office.shift_director == null:
 		return false
 	if office.shift_director.get_phase() != ShiftDirector.Phase.WAITING:
+		return false
+	var dispatch := office.get_node_or_null("WireDispatchRules") as WireDispatchRules
+	if dispatch != null and dispatch.ack_remaining >= 0.0:
+		return false
+	var meter := office.get_node_or_null("StationGalvanometer") as StationGalvanometer
+	if meter != null and meter.potential < StationGalvanometer.LOW:
 		return false
 	var session := office.session_controller
 	if session != null and not session.get_deadline_warning_text().is_empty():
@@ -753,7 +738,7 @@ func _update_camera(delta: float, blocked: bool) -> void:
 	_current_yaw_rad = lerp_angle(_current_yaw_rad, target_yaw, weight)
 	_current_pitch_rad = lerpf(_current_pitch_rad, target_pitch, weight)
 	_current_fov = lerpf(_current_fov, target_fov, weight)
-	_apply_camera_pose(_current_yaw_rad, _current_pitch_rad, _current_fov)
+	_apply_camera_pose(_current_yaw_rad, _current_pitch_rad + deg_to_rad(desk_impact_deg), _current_fov)
 
 func _apply_camera_pose(yaw_rad: float, pitch_rad: float, fov_deg: float) -> void:
 	if _player == null:
@@ -847,7 +832,7 @@ func _update_tooltip_visual() -> void:
 	var tip_size := _tooltip_panel.get_combined_minimum_size()
 	var pos := _mouse_pos + Vector2(18.0, 20.0)
 	pos.x = clampf(pos.x, 8.0, maxf(rect.size.x - tip_size.x - 8.0, 8.0))
-	pos.y = clampf(pos.y, 8.0, maxf(rect.size.y - tip_size.y - 8.0, 8.0))
+	pos.y = clampf(pos.y, 8.0, maxf(rect.size.y - tip_size.y - (116.0 if _btn_stand.visible else 62.0), 8.0))
 	_tooltip_panel.position = pos
 
 func _hide_tooltip() -> void:
@@ -906,10 +891,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		if (event as InputEventKey).keycode == KEY_TAB:
-			if can_stand_up():
-				stand_up_from_station()
-			else:
-				_trigger_post_lock_warning()
+			stand_up_from_station()
 			get_viewport().set_input_as_handled()
 			return
 		if event.is_action_pressed("move_left"):

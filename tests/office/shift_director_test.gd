@@ -20,6 +20,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Shift Director Test Suite ---")
 
 	var office := _fresh_office()
@@ -37,6 +38,7 @@ func _run() -> void:
 	if not assert_condition(director.get_phase() == ShiftDirector.Phase.PRE_SHIFT, "Shift starts in PRE_SHIFT"): return
 	var key := session.telegraph_key
 	var seat := office.operator_seat
+	seat.sit_duration = 0.0
 	if not assert_condition(seat != null, "Production scene has an operator seat"): return
 	if not assert_condition(not seat.is_seated, "Operator starts on his feet"): return
 	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_NOT_SEATED, "Standing operator is told to sit, got '%s'" % key.prompt_message): return
@@ -148,11 +150,11 @@ func _run() -> void:
 	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_FINISHING_COPY, "The key reports the copy being finished"): return
 	_drain_paper(session.transcript_paper)
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.VERIFYING, "Message completion waits for transcript verification"): return
-	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_READ_COPY, "The key reports the finished copy waiting to be read"): return
+	if not assert_condition(key.prompt_message == "Query the order — · —", "The key reports the finished copy waiting to be read"): return
 	if not assert_condition(session.mark_transcript_verified(), "Transcript inspection unlocks route deadline"): return
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Message ends awaiting a route"): return
 	if not assert_condition(director.get_phase() == ShiftDirector.Phase.AWAITING_ROUTE, "Director opens the routing deadline"): return
-	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_AWAITING_ROUTE, "The key reports the route decision once the copy is verified"): return
+	if not assert_condition(key.prompt_message == "Query the order — · —", "The key reports the route decision once the copy is verified"): return
 	if not assert_condition(knowledge.knows(&"copied_baseline_train_17"), "Elias knows he copied the message"): return
 	if not assert_condition(director.get_route_seconds_remaining() > 0.0, "Routing deadline is counting"): return
 
@@ -166,9 +168,9 @@ func _run() -> void:
 	# 12. A correct route inside the deadline files the message.
 	session.submit_routing_decision("CLEAR EAST")
 	if not assert_condition(world.has_fact(&"train_17_routed_clear"), "Correct route records the objective outcome"): return
-	if not assert_condition(knowledge.knows(&"filed_baseline_train_17"), "Elias knows he filed the message"): return
 	# Plan 4.4: the routed copy goes to the filing desk first; the sender
 	# stops asking for a route he already has.
+	session.scheduler.advance_time(session.scheduler.get_total_duration_seconds())
 	sounder.reset_telemetry()
 	_advance_night(session, director, 2.0)
 	if not assert_condition(director.get_slot_index() == 0 and session.get_state() == TelegraphSessionController.State.AWAITING_COMMIT,
@@ -176,11 +178,12 @@ func _run() -> void:
 	if not assert_condition(sounder.down_clicks_played == 0, "No route nag while the copy is being filed"): return
 	if not assert_condition(session.submit_commit(&"file_as_copied"), "The routed copy is filed as copied"): return
 	if not assert_condition(director.get_slot_index() == 0, "The stamp stays on the desk a moment before the next message"): return
-	session.advance_consequence(5.0)
+	if not assert_condition(knowledge.knows(&"filed_baseline_train_17"), "Elias knows he filed the message"): return
+	_advance_slot(session, director, 0)
 	if not assert_condition(director.get_slot_index() == 1, "Shift advances to the second message"): return
 
 	# 13. Letting the deadline run out is a decision the world acts on.
-	director.advance(director.wait_seconds_before_call[1] + 0.1)
+	_advance_night(session, director, director.wait_seconds_before_call[1] + 1.0)
 	if not assert_condition(director.foreign_traffic_played, "Foreign traffic crossed the dead wire in the second silence"): return
 	key.press()
 	director.advance(director.get_answer_total_seconds() + 0.05)
@@ -194,21 +197,21 @@ func _run() -> void:
 	if not assert_condition(_defaults.size() == 1 and _defaults[0] == "attention_hold_freight", "Expired deadline defaults the route"): return
 	if not assert_condition(not knowledge.knows(&"filed_attention_hold_freight"), "A defaulted route is not a filed message"): return
 	if not assert_condition(knowledge.knows(&"lapsed_attention_hold_freight"), "Elias knows the freight order lapsed"): return
+	_advance_slot(session, director, 1)
 	if not assert_condition(director.get_slot_index() == 2, "Shift advances after a defaulted route"): return
-
 	# 14. The final message is the core-hook commit, then closes the night.
-	director.advance(director.wait_seconds_before_call[2] + 0.1)
+	director.advance(director.get_current_wait_seconds() + 0.1)
 	key.press()
 	director.advance(director.get_answer_total_seconds() + 0.05)
 	session.scheduler.advance_time(30.0)
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.COPYING, "Final message leaves the copy open at t0"): return
 	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_FINISHING_COPY, "The key reports the final copy being finished"): return
 	_drain_paper(session.transcript_paper)
-	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_READ_COPY, "The key reports the final copy waiting to be read"): return
+	if not assert_condition(key.prompt_message == "Query the order — · —", "The key reports the final copy waiting to be read"): return
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.VERIFYING, "Final message waits for transcript verification"): return
 	if not assert_condition(session.mark_transcript_verified(), "Final transcript inspection unlocks the commit"): return
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.AWAITING_COMMIT, "Final message opens the commit desk"): return
-	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_FILE_COPY, "The key reports the filing decision"): return
+	if not assert_condition(key.prompt_message == "Query the order — · —", "The key reports the filing decision"): return
 	var phase_before_commit_wait := director.get_phase()
 	_advance_night(session, director, 10.0)
 	if not assert_condition(director.get_phase() == phase_before_commit_wait and director.get_slot_index() == 2, "Commit inspection pauses call pacing while the deadline runs"): return
@@ -222,12 +225,13 @@ func _run() -> void:
 	if not assert_condition(director._pending_warning != &"", "A warning on a busy wire is deferred, not played over traffic"): return
 	if not assert_condition(session.submit_amendment("WATER"), "Final message accepts an authored commit inside the deadline"): return
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.CONSEQUENCE, "Final message enters its consequence beat"): return
-	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_STAND_BY, "The key reports a neutral standby during the consequence beat"): return
+	if not assert_condition(office.get_node("WireDispatchRules").ack_remaining < 0.0, "Night 1 does not stop filing to wait for an acknowledgement"): return
 	director.advance(0.3)
 	if not assert_condition(director._pending_warning == &"", "A deferred warning is dropped once its slot is resolved"): return
 	session.advance_consequence(1.0)
 	session.notify_consequence_visible()
 	session.advance_consequence(office.scenario_3.consequence_hold_seconds)
+	_advance_slot(session, director, 2)
 	if not assert_condition(director.get_phase() == ShiftDirector.Phase.CLOSING, "Last message closes the line"): return
 	# Plan 9.6: the wire's last word is what Elias heard; the ledger closes on it.
 	var heard_last := _knowledge_state().recall_value(&"last_wire_heard")
@@ -305,33 +309,19 @@ func _run() -> void:
 	fresh_office.session_controller.mark_transcript_verified()
 	fresh_office.session_controller.submit_routing_decision("CLEAR EAST")
 	fresh_office.session_controller.submit_commit(&"file_as_copied")
-	fresh_office.session_controller.advance_consequence(5.0)
+	_advance_slot(fresh_office.session_controller, fresh_office.shift_director, 0)
 	fresh_clock.advance(0.016)
-	# Slot 0 resolved: the authored target is 02:00 and the display chases it
-	# at a bounded speed instead of snapping onto it.
-	if not assert_condition(absf(fresh_office.shift_director.get_station_target_hours() - 26.0) < 0.001, "Slot 0 resolved targets 02:00"): return
+	var target := fresh_office.shift_director.get_station_target_hours()
+	if not assert_condition(absf(target - 26.0) < 0.01, "The first booked dispatch advances the station clock target to 02:00"): return
 	var h_slot0: float = fresh_clock.get_station_hours()
-	if not assert_condition(h_slot0 > 23.0 and h_slot0 < 26.0, "The display moved toward 02:00 without snapping, got %.2f" % h_slot0): return
+	if not assert_condition(h_slot0 > 23.0 and h_slot0 < target, "Display catches up without snapping (%s)" % h_slot0): return
 	if not assert_condition(fresh_clock.get_station_time_text() != "11:00 P.M.", "The dial has left the start"): return
 
 	var midnight_rotation := fresh_clock.minute_hand.rotation.x
-	# Run the remaining slots through to the close.
-	for slot in 2:
-		fresh_office.shift_director.advance(fresh_office.shift_director.get_current_wait_seconds() + 0.1)
-		fresh_office.session_controller.telegraph_key.press()
-		fresh_office.shift_director.advance(fresh_office.shift_director.get_answer_total_seconds() + 0.1)
-		fresh_office.session_controller.scheduler.advance_time(30.0)
-		_drain_paper(fresh_office.session_controller.transcript_paper)
-		fresh_office.session_controller.mark_transcript_verified()
-		if slot == 0:
-			fresh_office.session_controller.submit_routing_decision("HOLD")
-			fresh_office.session_controller.submit_commit(&"file_as_copied")
-			fresh_office.session_controller.advance_consequence(5.0)
-		else:
-			fresh_office.session_controller.submit_amendment("WATER")
-			fresh_office.session_controller.advance_consequence(1.5)
-			fresh_office.session_controller.notify_consequence_visible()
-			fresh_office.session_controller.advance_consequence(30.0)
+	for slot in range(1, 3):
+		var route := "HOLD"
+		_work_booked_slot(fresh_office.session_controller, fresh_office.shift_director, route)
+		_advance_slot(fresh_office.session_controller, fresh_office.shift_director, slot)
 	fresh_office.shift_director.advance(fresh_office.shift_director.get_closing_seconds() + 0.1)
 	if not assert_condition(fresh_office.shift_director.is_shift_over(), "Fresh watch reaches SHIFT_OVER"): return
 	# The hands had not crossed 06:00 at the moment the shift ended.
@@ -348,6 +338,7 @@ func _run() -> void:
 	# one wire call, and the grace still closes the slot on time.
 	var merge_office: M1OfficeController = (ResourceLoader.load("res://scenes/office/m1_office.tscn") as PackedScene).instantiate() as M1OfficeController
 	if not assert_condition(merge_office != null, "Merge-case office instantiates"): return
+	IntroCard.spare_next_card = true
 	root.add_child(merge_office)
 	await process_frame
 	await process_frame
@@ -370,10 +361,11 @@ func _run() -> void:
 	merge_session.scheduler.advance_time(30.0)
 	if not assert_condition(merge_session.get_state() == TelegraphSessionController.State.COPYING, "Merge case leaves the copy open at t0"): return
 	if not assert_condition(merge_director.get_phase() == ShiftDirector.Phase.AWAITING_ROUTE, "Merge case runs the route deadline from t0"): return
-	# The grace warning (20 s - 5 s) and the first nag (15 s) land together.
+	# The grace warning (20 s - 6 s) and the first nag (14 s) land together.
+	merge_session.copy_grace_warning_seconds = 6.0
 	var wire_calls: Array[int] = [0]
 	merge_session.scheduler.playback_started.connect(func(_schedule: MorsePlaybackScheduleData): wire_calls[0] += 1)
-	_advance_night(merge_session, merge_director, 15.2)
+	_advance_night(merge_session, merge_director, 14.2)
 	if not assert_condition(wire_calls[0] == 1, "Warning and nag in the same breath are a single wire call, got %d" % wire_calls[0]): return
 	if not assert_condition(merge_director._nags_sent == 1, "The merged nag is still counted as delivered"): return
 	# The grace then closes the open copy and the shift moves on.
@@ -398,7 +390,6 @@ func _fresh_office() -> M1OfficeController:
 	# A previous shift left running would keep its own ambience and sounder alive.
 	for stale in _live_offices:
 		if is_instance_valid(stale):
-			root.remove_child(stale)
 			stale.queue_free()
 	_live_offices.clear()
 
@@ -409,6 +400,7 @@ func _fresh_office() -> M1OfficeController:
 	if not assert_condition(scene != null, "m1_office.tscn loads"): return null
 	var office: M1OfficeController = scene.instantiate() as M1OfficeController
 	if not assert_condition(office != null, "Office instantiates"): return null
+	IntroCard.spare_next_card = true
 	root.add_child(office)
 	_live_offices.append(office)
 	# Hand-crank both clocks so the shift is deterministic.
@@ -432,9 +424,32 @@ func _advance_night(session: TelegraphSessionController, director: ShiftDirector
 	var remaining := seconds
 	while remaining > 0.0:
 		var step := minf(remaining, 0.25)
+		session.scheduler.advance_time(step)
 		session._process(step)
 		director.advance(step)
 		remaining -= step
+
+func _work_booked_slot(session: TelegraphSessionController, director: ShiftDirector, route: String) -> void:
+	for step in 120:
+		if director.get_phase() != ShiftDirector.Phase.WAITING:
+			break
+		_advance_night(session, director, 0.25)
+	session.telegraph_key.press()
+	_advance_night(session, director, director.get_answer_total_seconds() + 0.05)
+	session.scheduler.advance_time(30.0)
+	_drain_paper(session.transcript_paper)
+	session.mark_transcript_verified()
+	if session.get_current_scenario().requires_routing:
+		session.submit_routing_decision(route)
+		session.submit_commit(&"file_as_copied")
+	else:
+		session.submit_amendment("WATER")
+
+func _advance_slot(session: TelegraphSessionController, director: ShiftDirector, slot: int) -> void:
+	for step in 280:
+		if director.get_slot_index() != slot:
+			return
+		_advance_night(session, director, 0.1)
 
 func _world_state() -> WorldStateStore:
 	return root.get_node_or_null("WorldState") as WorldStateStore

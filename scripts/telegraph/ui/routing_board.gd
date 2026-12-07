@@ -45,6 +45,8 @@ var _watch_generation: int = 0
 var _pending_watch_generation: int = 0
 var _publishing_route_accept: bool = false
 
+var _memo_override_until := -1
+
 var _lever_rest_rotation: float = 0.0
 var _lever_rest_captured: bool = false
 var _lever_tween: Tween = null
@@ -71,7 +73,8 @@ func _ready() -> void:
 	refresh_locale()
 
 func refresh_locale() -> void:
-	prompt_message = GameLocale.pick("Поездной сигнал", "Train-Order Signal")
+	prompt_message = GameLocale.pick(
+		"Поездной сигнал — ждёт принятую телеграмму", "Train-Order Signal — awaits a received telegram")
 	var hdr := get_node_or_null("HeaderLabel3D") as Label3D
 	if hdr != null:
 		hdr.text = GameLocale.pick("ПОЕЗДНОЙ СИГНАЛ", "TRAIN-ORDER SIGNAL")
@@ -86,10 +89,12 @@ func refresh_locale() -> void:
 		hold_lbl.text = GameLocale.pick("ДЕРЖАТЬ", "HOLD")
 	var clear_act := get_node_or_null("ClearStopInteractable") as Interactable
 	if clear_act != null:
-		clear_act.prompt_text = GameLocale.pick("Рычаг: ПРОПУСТИТЬ (CLEAR EAST)", "Throw Lever: CLEAR EAST")
+		clear_act.prompt_text = GameLocale.pick(
+			"ПРОПУСТИТЬ поезд [ЛКМ / 1]", "CLEAR EAST — Let train pass [Click / 1]")
 	var hold_act := get_node_or_null("HoldStopInteractable") as Interactable
 	if hold_act != null:
-		hold_act.prompt_text = GameLocale.pick("Рычаг: ДЕРЖАТЬ (HOLD)", "Throw Lever: HOLD")
+		hold_act.prompt_text = GameLocale.pick(
+			"ДЕРЖАТЬ поезд на разъезде [ЛКМ / 2]", "HOLD — Stop train at siding [Click / 2]")
 	_refresh_track_schematic_locale()
 	_update_track_schematic_lamps(_last_route_action)
 	_bind_rules()
@@ -209,6 +214,9 @@ func get_interactable() -> Interactable:
 		if not interactable.interacted.is_connected(_on_interacted):
 			interactable.interacted.connect(_on_interacted)
 	return interactable
+
+func get_current_route_action() -> String:
+	return _last_route_action if has_submitted_this_session else ""
 
 func set_awaiting_route(awaiting: bool) -> void:
 	is_awaiting_route = awaiting
@@ -338,7 +346,7 @@ func _request_route(action: String) -> bool:
 	if has_submitted_this_session or not is_awaiting_route or _route_pending or _publishing_route_accept:
 		return false
 
-	if not RouteAction.is_valid(action):
+	if not RouteAction.is_valid(action) or _memo_stops(action):
 		return false
 
 	# Intent is not a record. Only the authority's acknowledgement can submit
@@ -354,6 +362,27 @@ func _request_route(action: String) -> bool:
 	_route_pending = false
 	_pending_route_action = ""
 	return accepted
+
+func _memo_stops(action: String) -> bool:
+	if action != "CLEAR EAST":
+		_memo_override_until = -1
+		return false
+	var office := get_parent() as M1OfficeController
+	var memo := office.get_node_or_null("TrackBlockBoard") as TrackBlockBoard if office != null else null
+	if memo == null or not memo.visible or not (memo.is_marked_occupied(0) or memo.is_marked_occupied(1)):
+		return false
+	var now := Time.get_ticks_msec()
+	if now <= _memo_override_until:
+		_memo_override_until = -1
+		return false
+	_memo_override_until = now + 3000
+	memo._latch()
+	var caption := office.get_node_or_null("MurmurCaption") as MurmurCaption
+	if caption != null and not office.session_controller.scheduler.is_playing():
+		caption.show_outside_line(GameLocale.pick(
+			"Памятка: ЗАНЯТ — повторите для пропуска или снимите штифт.",
+			"Block memo: OCCUPIED — press again to clear or remove the peg."), 3.0)
+	return true
 
 ## The session resolved the slot: an accepted route (correct or not — the order
 ## physically went out) throws the lever to its stop with the impact sound; a
@@ -432,6 +461,7 @@ func reset_for_new_transmission() -> void:
 	if is_open:
 		close_board()
 	_slot_generation += 1
+	_memo_override_until = -1
 	has_submitted_this_session = false
 	is_open = false
 	is_awaiting_route = false

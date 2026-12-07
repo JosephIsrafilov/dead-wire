@@ -20,7 +20,6 @@ const DAY_AMBIENCE_STREAM := preload("res://audio/sfx/town/day_town_ambience.wav
 @export var ambient_player: AudioStreamPlayer = null
 
 var current_preset: StringName = PRESET_DAY_CLEAR
-var _bell_rung_in: StringName = &""
 
 func apply_preset(preset: StringName, architecture_root: Node3D = null) -> void:
 	current_preset = preset
@@ -117,26 +116,24 @@ func _apply_environment(preset: StringName) -> void:
 				sky_mat.ground_bottom_color = Color(0.16, 0.14, 0.16)
 				sky_mat.ground_horizon_color = Color(0.44, 0.36, 0.34)
 		_:
-			env.ambient_light_color = Color(0.82, 0.86, 0.92)
-			env.ambient_light_energy = 0.36
+			env.ambient_light_color = Color(0.68, 0.72, 0.76)
+			env.ambient_light_energy = 0.27
 			env.tonemap_exposure = 1.04
 			env.fog_enabled = true
 			env.fog_mode = Environment.FOG_MODE_DEPTH
-			# Colorado's 1890 sky is high, thin and cold: the veil starts further
-			# out than a humid valley's and stays grey-blue instead of white.
-			env.fog_depth_begin = 78.0
-			env.fog_depth_end = 330.0
-			env.fog_light_color = Color(0.52, 0.63, 0.75)
-			env.fog_density = 0.30
-			env.fog_sky_affect = 0.0
+			env.fog_depth_begin = 32.0
+			env.fog_depth_end = 185.0
+			env.fog_light_color = Color(0.76, 0.71, 0.63)
+			env.fog_density = 0.44
+			env.fog_sky_affect = 0.14
 			if sky_mat != null:
-				sky_mat.sky_top_color = Color(0.043, 0.196, 0.470)
-				sky_mat.sky_horizon_color = Color(0.545, 0.678, 0.804)
-				sky_mat.sky_curve = 0.28
+				sky_mat.sky_top_color = Color(0.24, 0.33, 0.44)
+				sky_mat.sky_horizon_color = Color(0.79, 0.75, 0.68)
+				sky_mat.sky_curve = 0.19
 				sky_mat.ground_bottom_color = Color(0.26, 0.235, 0.196)
-				sky_mat.ground_horizon_color = Color(0.560, 0.652, 0.722)
-				sky_mat.sun_angle_max = 8.0
-				sky_mat.sun_curve = 0.30
+				sky_mat.ground_horizon_color = Color(0.78, 0.72, 0.64)
+				sky_mat.sun_angle_max = 4.5
+				sky_mat.sun_curve = 0.22
 
 func _apply_sun(preset: StringName) -> void:
 	if sun_light == null:
@@ -159,14 +156,22 @@ func _apply_sun(preset: StringName) -> void:
 			sun_light.light_energy = 0.48
 			sun_light.rotation_degrees = Vector3(-12.0, -70.0, 0.0)
 		_:
-			sun_light.light_color = Color(1.0, 0.92, 0.78)
-			sun_light.light_energy = 1.40
-			sun_light.rotation_degrees = Vector3(-40.0, 140.0, 0.0)
+			sun_light.light_color = Color(1.0, 0.87, 0.66)
+			sun_light.light_energy = 1.28
+			sun_light.rotation_degrees = Vector3(-19.0, 128.0, 0.0)
 
 func _apply_town_lights(preset: StringName, architecture_root: Node3D) -> void:
 	if architecture_root == null:
 		return
-	_ring_chapel_bell(preset, architecture_root)
+	var stream := architecture_root.get_node_or_null("CreekAndBridge/BlackCreekStream") as MeshInstance3D
+	if stream != null and world_env != null and world_env.environment != null:
+		var sky := world_env.environment.sky
+		if sky != null and sky.sky_material is ProceduralSkyMaterial:
+			var sky_mat := sky.sky_material as ProceduralSkyMaterial
+			(stream.material_override as ShaderMaterial).set_shader_parameter("horizon", sky_mat.sky_horizon_color)
+	var foundation := architecture_root.get_node_or_null("FoundationPolish")
+	if foundation != null:
+		foundation.apply_window_light(preset == PRESET_DUSK or preset == PRESET_DAWN)
 	var is_night := preset == PRESET_NIGHT_APPROACH
 	var lamps_lit := is_night or preset == PRESET_DAWN or preset == PRESET_DUSK
 	for node in architecture_root.find_children("*", "Node3D", true, false):
@@ -179,6 +184,7 @@ func _apply_town_lights(preset: StringName, architecture_root: Node3D) -> void:
 			(node as Light3D).visible = lamps_lit
 	var day_win := load("res://assets/textures/town_v1/window_panes_day_64.png") as Texture2D
 	var lit_win := load("res://assets/textures/town_v1/window_panes_lit_64.png") as Texture2D
+	var saloon_open := preset == PRESET_DAY_CLEAR or preset == PRESET_DAY_GOLDEN or preset == PRESET_DUSK
 	for node in architecture_root.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.is_in_group(&"town_operator_bay"):
@@ -186,6 +192,44 @@ func _apply_town_lights(preset: StringName, architecture_root: Node3D) -> void:
 			bay.emission_enabled = lamps_lit
 			bay.emission = Color(0.94, 0.57, 0.26)
 			bay.emission_energy_multiplier = 0.46
+		elif mi.is_in_group(&"town_saloon_interior"):
+			var interior_mat := mi.material_override as StandardMaterial3D
+			if interior_mat == null:
+				continue
+			if saloon_open:
+				interior_mat.albedo_color = Color(0.72, 0.65, 0.58) if preset == PRESET_DUSK else Color(0.42, 0.36, 0.30)
+				interior_mat.emission_enabled = true
+				interior_mat.emission = Color(1.0, 0.86, 0.64)
+				interior_mat.emission_texture = interior_mat.albedo_texture
+				interior_mat.emission_energy_multiplier = 0.68 if preset == PRESET_DUSK else 0.32
+			else:
+				interior_mat.albedo_color = Color(0.14, 0.13, 0.13)
+				interior_mat.emission_enabled = false
+		elif mi.is_in_group(&"town_saloon_glass"):
+			var glass_mat := mi.material_override as StandardMaterial3D
+			if glass_mat == null:
+				continue
+			glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			glass_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			glass_mat.emission_enabled = false
+			if preset == PRESET_DUSK or preset == PRESET_DAWN:
+				glass_mat.albedo_color = Color(0.36, 0.32, 0.26, 0.28)
+			elif saloon_open:
+				glass_mat.albedo_color = Color(0.28, 0.31, 0.30, 0.24)
+			else:
+				glass_mat.albedo_color = Color(0.14, 0.18, 0.22, 0.66)
+		elif mi.is_in_group(&"town_saloon_upper_window"):
+			var upper_mat := mi.material_override as StandardMaterial3D
+			if upper_mat == null:
+				continue
+			if preset == PRESET_DUSK or preset == PRESET_DAWN:
+				upper_mat.albedo_color = Color(0.45, 0.38, 0.30)
+				upper_mat.emission_enabled = true
+				upper_mat.emission = Color(0.82, 0.56, 0.26)
+				upper_mat.emission_energy_multiplier = 0.28
+			else:
+				upper_mat.albedo_color = Color(0.22, 0.28, 0.34)
+				upper_mat.emission_enabled = false
 		elif mi.is_in_group(&"town_saloon_window") or mi.is_in_group(&"town_porch_window"):
 			var mat := mi.material_override as StandardMaterial3D
 			if mat == null:
@@ -204,23 +248,6 @@ func _apply_town_lights(preset: StringName, architecture_root: Node3D) -> void:
 			else:
 				mat.emission = Color(0.90, 0.64, 0.26) if lamps_lit else Color(0.68, 0.46, 0.18)
 				mat.emission_energy_multiplier = 0.75 if lamps_lit else 0.30
-
-func _ring_chapel_bell(preset: StringName, architecture_root: Node3D) -> void:
-	# Noon and dusk only: a Colorado camp chapel rang the Angelus, not the hours.
-	# DUSK is the evening call, DAY_CLEAR stands in for the 11:30-noon beat the
-	# HUD clock shows, so a player who looks up from the street hears it once.
-	var should_ring := preset == PRESET_DUSK or preset == PRESET_DAY_CLEAR
-	if not should_ring or _bell_rung_in == preset:
-		return
-	var chapel := architecture_root.get_node_or_null("HillsideBackdrop/chapel_steeple/ChapelBell")
-	if chapel == null:
-		chapel = architecture_root.find_child("ChapelBell", true, false)
-	var bell := chapel as AudioStreamPlayer3D
-	if bell == null:
-		return
-	_bell_rung_in = preset
-	if DisplayServer.get_name() != "headless":
-		bell.play()
 
 func _apply_ambience(preset: StringName) -> void:
 	if ambient_player == null:

@@ -5,9 +5,14 @@ extends CanvasLayer
 ## scene transition overlay. Eliminates grey flashes between scenes while keeping
 ## synchronous instant behavior in headless regression suites.
 
+signal display_mode_changed(mode: int)
+
 const FONT_BOLD := preload("res://assets/fonts/oldstandard/OldStandardTT-Bold.ttf")
 const FONT_REG := preload("res://assets/fonts/oldstandard/OldStandardTT-Regular.ttf")
 const FILM_SHADER := preload("res://materials/shaders/vintage_film_overlay.gdshader")
+const GALLOP := preload("res://assets/ui/muybridge_horse_1878_strip.png")
+const GALLOP_FRAMES := 12
+const GALLOP_FPS := 14.0
 
 const BRASS := Color(0.80, 0.65, 0.38, 1.0)
 const BRASS_DARK := Color(0.46, 0.36, 0.21, 0.92)
@@ -23,6 +28,10 @@ const MORSE_RIBBON := [
 	[1, 1], [0, 1], [1, 1], [0, 1], [1, 1], [0, 3],
 	[1, 3], [0, 1], [1, 1], [0, 3],
 ]
+
+static func gallop_frame(time: float) -> int:
+	return int(time * GALLOP_FPS) % 11
+
 
 class RegisterArtCanvas:
 	extends Control
@@ -118,6 +127,18 @@ class RegisterArtCanvas:
 
 		_draw_stylus_arm(Vector2(nib_x, tape_top), nib_active)
 		_draw_progress_bar(Vector2(center.x, reg_y + 72.0), 340.0)
+		_draw_gallop(sz - Vector2(144, 110))
+
+	func _draw_gallop(origin: Vector2) -> void:
+		var frame_width := GALLOP.get_width() / float(GALLOP_FRAMES)
+		var frame := SceneTransitionManager.gallop_frame(anim_time)
+		var plate := Rect2(origin, Vector2(104, 70))
+		draw_rect(plate, Color("221912"), true)
+		draw_rect(plate, BRASS_DARK, false, 1.0)
+		draw_texture_rect_region(GALLOP, Rect2(origin + Vector2(4, 3), Vector2(96, 52)),
+			Rect2(frame_width * frame, 0, frame_width, GALLOP.get_height()))
+		draw_string(FONT_BOLD, origin + Vector2(0, 64), "PALO ALTO · 1878",
+			HORIZONTAL_ALIGNMENT_CENTER, 104, 9, BRASS)
 
 	func _draw_brass_spool(center: Vector2, radius: float, angle: float) -> void:
 		draw_circle(center, radius, Color(0.32, 0.25, 0.16, 0.96))
@@ -185,8 +206,32 @@ static func go(tree: SceneTree, scene_path: String, label_ru: String = "", label
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not GameSettings.is_forced_windowed():
+		get_window().title = "FORM 19"
+		GameSettings.load_settings().apply_display()
 	_build_ui()
 	visible = false
+
+func _input(event: InputEvent) -> void:
+	if GameSettings.is_forced_windowed() or not is_display_shortcut(event):
+		return
+	get_viewport().set_input_as_handled()
+	var settings := GameSettings.load_settings()
+	var mode := DisplayServer.window_get_mode()
+	settings.fullscreen = mode not in [DisplayServer.WINDOW_MODE_FULLSCREEN,
+		DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	if settings.fullscreen:
+		settings.display_mode = GameSettings.DisplayMode.EXCLUSIVE
+	settings.apply_display()
+	settings.save()
+	display_mode_changed.emit(settings.display_mode)
+
+static func is_display_shortcut(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or key.ctrl_pressed or key.meta_pressed or key.shift_pressed:
+		return false
+	var code := key.keycode if key.keycode != KEY_NONE else key.physical_keycode
+	return (code == KEY_F11 and not key.alt_pressed) or (key.alt_pressed and code in [KEY_ENTER, KEY_KP_ENTER])
 
 func _build_ui() -> void:
 	_root = Control.new()
@@ -197,6 +242,7 @@ func _build_ui() -> void:
 
 	_canvas = RegisterArtCanvas.new()
 	_canvas.name = "RegisterArt"
+	_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_canvas)
@@ -378,3 +424,22 @@ func _run_transition(scene_path: String, label_ru: String, label_en: String) -> 
 	visible = false
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_is_transitioning = false
+	_show_watch_stamp(scene_path)
+
+func _show_watch_stamp(scene_path: String) -> void:
+	var campaign := get_node("/root/CampaignState") as CampaignStateStore
+	if scene_path.ends_with("m1_office.tscn") and campaign.day_index == 2:
+		var card := get_tree().root.find_child("TelegramFlashCard", true, false) as TelegramFlashCard
+		if card != null:
+			card.request_card("15 АПРЕЛЯ 1890  ·  23:00  ·  СМЕНА II", "APRIL 15, 1890  ·  23:00  ·  WATCH II",
+				1.25, &"CHARCOAL", false)
+	elif scene_path.ends_with("black_creek_exterior.tscn") and campaign.day_index == 1 \
+			and campaign.phase == CampaignStateStore.PHASE_DAWN_WALK:
+		var card := TelegramFlashCard.new()
+		card.auto_free_on_finish = true
+		var town := get_tree().root.find_child("BlackCreekExterior", true, false)
+		if town == null:
+			town = get_tree().current_scene
+		town.add_child(card)
+		card.request_card("14 АПРЕЛЯ 1890  ·  06:00  ·  БЛЭК-КРИК", "APRIL 14, 1890  ·  06:00  ·  BLACK CREEK",
+			1.25, &"CHARCOAL", false)

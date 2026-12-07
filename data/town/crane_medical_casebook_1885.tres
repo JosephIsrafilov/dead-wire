@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "Д-р Артур Крейн — Медкнига 1885 г."
+title_en = "Dr. Arthur Crane — Casebook, 1885"
+body_ru = "18 октября. P01/W. Тяжёлый медный привкус после воды из-под отвала; судорога в кисти и голени. Спустя час дрожь вернулась. У двух горняков с того же участка отмечено то же.\n\nВоду из нижнего колодца не давать. Отослать запечатанные пробы.\n\nА. Крейн"
+body_en = "October 18. P01/W. Heavy copper taste after water drawn below the spoil; cramps in the hand and calf. Tremor returned within the hour. The same noted in two men from the same workings.\n\nWithhold water from the lower well. Send sealed samples.\n\nA. Crane"

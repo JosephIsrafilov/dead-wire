@@ -1,0 +1,146 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_entry_rule.gd" id="Rule"]
+
+[sub_resource type="Resource" id="Rule_watcher"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"committed_watcher_core_hook"])
+target_node_id = &"greet_watcher"
+
+[sub_resource type="Resource" id="Rule_stage_c_freight"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"freight_cleared_in_error"])
+target_node_id = &"greet_stage_c_freight"
+[sub_resource type="Resource" id="Rule_stage_c_passenger"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"train_17_held_in_error"])
+target_node_id = &"greet_stage_c_passenger"
+[sub_resource type="Resource" id="Rule_stage_c_clean"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"train_17_routed_clear", &"freight_held_correctly"])
+target_node_id = &"greet_stage_c_clean"
+
+[sub_resource type="Resource" id="Rule_fault"]
+script = ExtResource("Rule")
+require_any_world_facts = Array[StringName]([&"freight_cleared_in_error", &"train_17_held_in_error", &"train_17_no_order_sent", &"freight_no_order_sent", &"train_17_copy_unfiled", &"freight_copy_unfiled"])
+target_node_id = &"greet_fault"
+
+[sub_resource type="Resource" id="Choice_sterling_wages"]
+script = ExtResource("Choice")
+choice_id = &"choice_sterling_wages"
+text_ru = "Что нынче платят за смену?"
+text_en = "What is the rate for a watch?"
+topic_key = &"sterling_wages"
+next_node_id = &"sterling_wages"
+
+[sub_resource type="Resource" id="Node_sterling_wages"]
+script = ExtResource("Node")
+node_id = &"sterling_wages"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"heard_sterling_wage_rate"])
+next_node_id = &"greet"
+text_ru = "Доллар и семьдесят пять центов, если смена проведена в ведомости. Аванс проходит отдельной строкой, под расписку."
+text_en = "A dollar and seventy-five cents, provided the watch is entered. Any advance goes on a separate line, against a receipt."
+
+[sub_resource type="Resource" id="Choice_sterling_spur"]
+script = ExtResource("Choice")
+choice_id = &"choice_sterling_spur"
+text_ru = "Почему закрыта ветка MJ?"
+text_en = "Why is the MJ spur closed?"
+topic_key = &"sterling_spur"
+next_node_id = &"sterling_spur"
+
+[sub_resource type="Resource" id="Node_sterling_spur"]
+script = ExtResource("Node")
+node_id = &"sterling_spur"
+actor_cue = &"react_tell"
+grant_knowledge = Array[StringName]([&"heard_sterling_mj_closure"])
+next_node_id = &"greet"
+text_ru = "Движение прекращено. Мистер Крейн, это отметка в книге, а не приглашение осматривать ворота."
+text_en = "Traffic has ceased. That is an entry in the book, Mr. Crane, not an invitation to examine the gate."
+
+[sub_resource type="Resource" id="Choice_check_permit"]
+script = ExtResource("Choice")
+choice_id = &"sterling_check_permit"
+topic_key = &"sterling_check_permit"
+text_ru = "На MJ новая цепь. Это по пропуску № 2?"
+text_en = "There's a fresh chain on MJ. Is it under Permit No. 2?"
+require_any_knowledge = Array[StringName]([&"heard_flint_sterling_permit", &"inspected_mj_gate"])
+action_id = &"sterling_check_permit"
+next_node_id = &"sterling_check_permit"
+
+[sub_resource type="Resource" id="Node_check_permit"]
+script = ExtResource("Node")
+node_id = &"sterling_check_permit"
+actor_cue = &"react_tell"
+text_ru = "Номер два? Не трогайте бумаги. Сверю копию у сейфа. Это недолго."
+text_en = "Number Two? Leave the papers alone. I'll check our copy at the safe. This won't take long."
+
+[sub_resource type="Resource" id="Choice_leave"]
+script = ExtResource("Choice")
+choice_id = &"sterling_leave"
+text_ru = "[Кивнуть и уйти]"
+text_en = "[Nod and leave]"
+topic_key = &"sterling_leave"
+is_silent_action = true
+next_node_id = &""
+
+[sub_resource type="Resource" id="Node_greet"]
+script = ExtResource("Node")
+node_id = &"greet"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"met_sterling_day1"])
+choices = Array[ExtResource("Choice")]([SubResource("Choice_sterling_wages"), SubResource("Choice_sterling_spur"), SubResource("Choice_check_permit"), SubResource("Choice_leave")])
+text_ru = "Мистер Крейн. Книги у меня под рукой. Если дело касается оплаты, назовите дату смены."
+text_en = "Mr. Crane. I have the books at hand. If this concerns wages, name the date of the watch."
+
+[sub_resource type="Resource" id="Node_greet_watcher"]
+script = ExtResource("Node")
+node_id = &"greet_watcher"
+actor_cue = &"react_tell"
+next_node_id = &"greet"
+text_ru = "Одно лишнее слово в вашем бланке, мистер Крейн. Бун следил за моей чашкой. Ему бы так за бланками следить."
+text_en = "One word too many on your form, Mr. Crane. Boone kept his eye on my coffee. Pity he doesn't read forms that closely."
+
+[sub_resource type="Resource" id="Node_greet_fault"]
+script = ExtResource("Node")
+node_id = &"greet_fault"
+actor_cue = &"talk_nod"
+next_node_id = &"greet"
+text_ru = "В ведомости отмечены нарушения ночной смены, мистер Крейн. За каждое из оплаты удержат двадцать пять центов."
+text_en = "The pay roll records exceptions against your night watch, Mr. Crane. Twenty-five cents will be deducted for each."
+
+[sub_resource type="Resource" id="Node_stage_c_freight"]
+script = ExtResource("Node")
+node_id = &"greet_stage_c_freight"
+actor_cue = &"talk_nod"
+next_node_id = &"greet"
+text_ru = "Семьдесят первый вышел на закрытую ветку, Крейн. Из-за вашего приказа задержана и почта."
+text_en = "Seventy-one entered a closed spur, Crane. Your order held the mail as well."
+[sub_resource type="Resource" id="Node_stage_c_passenger"]
+script = ExtResource("Node")
+node_id = &"greet_stage_c_passenger"
+actor_cue = &"talk_nod"
+next_node_id = &"greet"
+text_ru = "Вы задержали семнадцатый. Опоздание почты внесено в ведомость. Среда — расчёт."
+text_en = "You held Seventeen. The late mail is in the ledger. We settle on Wednesday."
+[sub_resource type="Resource" id="Node_stage_c_clean"]
+script = ExtResource("Node")
+node_id = &"greet_stage_c_clean"
+actor_cue = &"talk_nod"
+next_node_id = &"greet"
+text_ru = "Семнадцатый прошёл, товарный вы удержали. Чистое дежурство. В среду сверим ведомость."
+text_en = "Seventeen ran; you held the freight. A clean watch. We will square the ledger Wednesday."
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"sterling_day1"
+npc_id = &"arthur_sterling"
+default_speaker_ru = "АРТУР СТЕРЛИНГ"
+default_speaker_en = "ARTHUR STERLING"
+entry_rules = Array[ExtResource("Rule")]([SubResource("Rule_watcher"), SubResource("Rule_stage_c_freight"), SubResource("Rule_stage_c_passenger"), SubResource("Rule_fault"), SubResource("Rule_stage_c_clean")])
+default_entry_node_id = &"greet"
+nodes = Array[ExtResource("Node")]([SubResource("Node_stage_c_freight"), SubResource("Node_stage_c_passenger"), SubResource("Node_stage_c_clean"), SubResource("Node_greet_watcher"), SubResource("Node_greet_fault"), SubResource("Node_sterling_wages"), SubResource("Node_sterling_spur"), SubResource("Node_greet"), SubResource("Node_check_permit")])

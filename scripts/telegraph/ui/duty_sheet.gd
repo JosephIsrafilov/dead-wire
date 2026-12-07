@@ -30,8 +30,16 @@ OPERATOR: E. CRANE
 STANDING ORDERS
   1. Open the line on the brass key; answer on the same key.
   2. Read each finished sheet, then set the signal lever (left).
-  3. Stamp & file every copy at the filing desk (right).
+     Check the Dispatch Ledger before setting CLEAR EAST or HOLD.
+     An occupied single track always means HOLD.
+     Pin the westbound report on the rack; clear the pin when the train reports in.
+  3. Stamp & file every copy (right); then key two dots within twelve seconds.
+     Key dash–dot–dash on an idle wire to query a doubtful order.
   4. Compare the wire tape register against your sheet when needed.
+     If amending an unscheduled copy, use the pen at the foot of the sheet.
+     Enter keeps it on the sheet. Esc discards changes since the last Enter.
+     Use FILE CORRECTION or FILE ORIGINAL at the filing desk.
+     The line clock keeps running while you read or edit. A line warning means the decision is nearly due.
   5. Read the night handover before leaving through the south door.
 
 ────────────────────────────────
@@ -45,8 +53,16 @@ const HEADER_RU: String = """СТАНЦИЯ БЛЭК-КРИК — НОЧНАЯ �
 ПОРЯДОК СЛУЖБЫ
   1. Откройте линию и отвечайте на вызов телеграфным ключом.
   2. Прочтите готовый лист и переведите рычаг сигнала (слева).
-  3. Поставьте печать и подшейте копию на столе подшивки (справа).
+     Сверьтесь с журналом: ПРОПУСТИТЬ НА ВОСТОК или ДЕРЖАТЬ по приказу.
+     Если перегон занят, держите поезд.
+     Отметьте штифтом выход встречного; снимите отметку после сводки о прибытии.
+  3. Подшейте копию (справа) и за двенадцать секунд отбейте две точки.
+     Сомнительную передачу уточняйте на свободном проводе: тире–точка–тире.
   4. При сомнении сверьте свою запись с телеграфной лентой у ключа.
+     Для правки внеплановой копии возьмите перо внизу бланка.
+     Enter оставляет правку на листе. Esc отменяет изменения после последнего Enter.
+     Подшейте исправленную копию или подлинник.
+     Пока вы читаете или пишете, срок идёт. Предупреждение на линии значит, что срок истекает.
   5. Перед уходом прочтите передачу смены у южной двери.
 
 ────────────────────────────────
@@ -134,17 +150,20 @@ func get_interactable() -> Interactable:
 		interactable.interacted.connect(_on_interacted)
 	return interactable
 
+var night_two := false
+
 func get_sheet_text() -> String:
 	var lines := PackedStringArray()
 	var scenarios := _scenarios()
 	var unscheduled := PackedStringArray()
+	var citations := PackedStringArray()
+	var knowledge := _knowledge_state()
 	var ru_labels: Array[String] = ["ПОЕЗД 17 — ПАССАЖИРСКИЙ", "НОЧНОЙ ТОВАРНЫЙ — БЕЗ РАЗРЕШ."]
 
 	for index in scenarios.size():
 		var status := get_status_for(scenarios[index])
-		if index < scheduled_labels.size():
-			var row_label: String = ru_labels[index] if (GameLocale.is_ru() and index < ru_labels.size()) \
-				else scheduled_labels[index]
+		if index < _booked_count():
+			var row_label := _booked_label(index, ru_labels)
 			lines.append("  %d. %s" % [index + 1, _pad_status(row_label, display_status(status))])
 		elif status != STATUS_AWAITING:
 			# Unbooked traffic only exists on paper once it has been heard.
@@ -152,6 +171,9 @@ func get_sheet_text() -> String:
 				GameLocale.pick("ВНЕПЛАНОВАЯ ПЕРЕДАЧА", "UNSCHEDULED TRAFFIC"),
 				display_status(status)
 			))
+
+		if knowledge != null and knowledge.knows(WireDispatchRules.citation_fact(scenarios[index].scenario_id)):
+			citations.append(GameLocale.pick("  ШТРАФ · СТРОКА %d · −25¢", "  CITATION · LINE %d · −25¢") % (index + 1))
 
 	if lines.is_empty():
 		lines.append(GameLocale.pick("  (передач не назначено)", "  (no traffic booked)"))
@@ -165,14 +187,35 @@ func get_sheet_text() -> String:
 			GameLocale.pick("ВНЕПЛАНОВАЯ КОПИЯ", CORE_HOOK_OUTCOME_LABEL),
 			display_status(core_hook_status)
 		)
-		var knowledge := _knowledge_state()
-		var word := knowledge.recall_value(&"filed_word_core_hook", "") if knowledge != null else ""
+		var key := &"filed_word_n2_hook" if night_two else &"filed_word_core_hook"
+		var word := knowledge.recall_value(key, "") if knowledge != null else ""
 		if not word.is_empty():
 			body += GameLocale.pick("\n  ПОДШИТОЕ СЛОВО: ", "\n  FILED WORD: ") + word
 	var hdr := HEADER_RU if GameLocale.is_ru() else HEADER
 	var ftr := (FOOTER_INCOMPLETE_RU if GameLocale.is_ru() else FOOTER_INCOMPLETE) if _has_open_items() \
 		else (FOOTER_RU if GameLocale.is_ru() else FOOTER)
+	if not citations.is_empty():
+		body += "\n\n" + "\n".join(citations)
 	return hdr + body + ftr
+
+func _booked_count() -> int:
+	return 4 if _scenarios().size() == 5 else scheduled_labels.size()
+
+func _booked_label(index: int, ru_labels: Array[String]) -> String:
+	match index:
+		0:
+			if night_two:
+				return GameLocale.pick("ПОЕЗД 14 — ПАССАЖИРСКИЙ", "TRAIN 14 — PASSENGER")
+		1:
+			if night_two and _scenarios().size() == 5:
+				return GameLocale.pick("РАБОЧИЙ 1 · ВОСТОК", "WORK 1 · EAST")
+			if night_two:
+				return GameLocale.pick("ТОВАРНЫЙ 71 — СВЕРИТЬ ПОЗЫВНОЙ", "FREIGHT 71 — VERIFY CALL SIGN")
+		2:
+			return GameLocale.pick("ПОЧТОВЫЙ 1 — ВОСТОК", "MAIL 1 — EAST")
+		3:
+			return GameLocale.pick("ВНЕПЛАНОВЫЙ ЗАПРОС", "EXTRA ORDER")
+	return ru_labels[index] if GameLocale.is_ru() and index < ru_labels.size() else scheduled_labels[index]
 
 func get_watch_record() -> String:
 	var title := GameLocale.pick(
@@ -187,7 +230,7 @@ func get_watch_record() -> String:
 func _has_open_items() -> bool:
 	var scenarios := _scenarios()
 	for index in scenarios.size():
-		if index >= scheduled_labels.size():
+		if index >= _booked_count():
 			continue
 		if get_status_for(scenarios[index]) != STATUS_FILED:
 			return true
@@ -224,10 +267,18 @@ static func knowledge_status(identifier: String, knowledge: KnowledgeStateStore)
 ## show a consequence after the corresponding KnowledgeState fact is learned.
 ## Shared with the dispatch ledger for the same reason.
 func get_core_hook_outcome_status() -> String:
-	return core_hook_outcome(_knowledge_state())
+	return core_hook_outcome(_knowledge_state(), night_two)
 
-static func core_hook_outcome(knowledge: KnowledgeStateStore) -> String:
+static func core_hook_outcome(knowledge: KnowledgeStateStore, night_two := false) -> String:
 	if knowledge == null:
+		return ""
+	if night_two:
+		for item in [[&"committed_dead_n2_hook", STATUS_CORE_HOOK_WATER],
+				[&"amendment_entered_n2_hook", STATUS_CORE_HOOK_AMENDED],
+				[&"committed_heard_n2_hook", STATUS_CORE_HOOK_WATCHER],
+				[&"n2_hook_commit_lapsed", STATUS_CORE_HOOK_LAPSED]]:
+			if knowledge.knows(item[0]):
+				return item[1]
 		return ""
 	for fact_id in CORE_HOOK_OUTCOME_BY_FACT:
 		if knowledge.knows(fact_id):

@@ -64,17 +64,31 @@ func _run() -> void:
 	register.spring_tension = 0.5
 	_targets(highlight, [&"winding_key"], "A slow register takes priority in the quiet")
 	register.wind()
+	register._advance_winding(2.0)
+	highlight._process(1.0)
+	_check(accent.visible, "Teaching filing still has an accent light")
+	director._slot_index = 1
+	_targets(highlight, [], "Second message leaves the operator to read the instruments")
+	highlight._process(0.0)
+	_check(not accent.visible and accent.light_energy == 0.0, "Leaving the teaching slot clears accent light immediately")
 	director._slot_index = 2
 	session._state = TelegraphSessionController.State.READY
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session._state = TelegraphSessionController.State.AWAITING_COMMIT
-	_targets(highlight, [&"tape", &"pen"], "Slot 3 offers tape and pen without selecting a filing result")
+	_targets(highlight, [], "The late hook does not offer highlighted targets")
 	office.document_viewer.open_document(TapeRegisterController.TAPE_DOC_ID, "Test", "Test")
 	office.document_viewer.close_document()
-	_targets(highlight, [&"pen", &"filing"], "After reading the tape the two filing affordances remain")
+	_targets(highlight, [], "Reading tape does not turn on late-slot hints")
+	var campaign := root.get_node("CampaignState") as CampaignStateStore
+	director._slot_index = 0
+	campaign.day_index = 2
+	_targets(highlight, [], "Even the first slot is unguided on Night 2")
+	campaign.day_index = 1
 	director._phase = ShiftDirector.Phase.SHIFT_OVER
 	office.player.seated_station_mode = false
 	office.operator_seat.is_seated = false
+	_targets(highlight, [&"door"], "No handover highlight before the sheet is revealed")
+	office.dawn_evidence.reveal()
 	_targets(highlight, [&"handover"], "Dawn sends the standing operator to the handover")
 	office.dawn_evidence._inspected = true
 	_targets(highlight, [&"door"], "Reading the handover points to the south door")

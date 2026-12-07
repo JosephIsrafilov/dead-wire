@@ -10,7 +10,8 @@ const BODY_RU := (
 )
 
 @onready var interactable: Interactable = $Interactable
-@onready var heading: Label3D = get_node_or_null("Heading") as Label3D
+@onready var heading: Label3D = $Heading
+@onready var orders: Label3D = $Orders
 
 func _ready() -> void:
 	refresh_locale()
@@ -20,11 +21,12 @@ func refresh_locale() -> void:
 	if interactable != null:
 		interactable.prompt_text = GameLocale.pick("Памятка оператора", "Read Operator's Reminder")
 	if heading != null:
-		var ru_text := "ПАМЯТКА ПОСТА\n\n1. КЛЮЧ — ВЫЗОВ\n2. ПРОЧЕСТЬ ЛИСТ\n" \
+		heading.text = GameLocale.pick("ПАМЯТКА ПОСТА", "STANDING ORDERS")
+		var ru_text := "1. КЛЮЧ — ВЫЗОВ\n2. ПРОЧЕСТЬ ЛИСТ\n" \
 			+ "3. ЖУРНАЛ И ЛЕНТА\n4. СИГНАЛ СЛЕВА [A]\n5. ПЕЧАТЬ СПРАВА [D]"
-		var en_text := "STANDING ORDERS\n\n1. ANSWER ON KEY\n2. READ THE COPY\n" \
+		var en_text := "1. ANSWER ON KEY\n2. READ THE COPY\n" \
 			+ "3. CHECK LEDGER / TAPE\n4. SIGNAL LEFT [A]\n5. FILE RIGHT [D]"
-		heading.text = GameLocale.pick(ru_text, en_text)
+		orders.text = GameLocale.pick(ru_text, en_text)
 
 func _on_interacted() -> void:
 	var viewer := get_parent().get_node_or_null("DocumentViewer") as DocumentViewer

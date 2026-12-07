@@ -5,6 +5,7 @@ extends Node
 ## Coal stove (stoke embers), North-wall Division Map, South-wall Noticeboard,
 ## and Hanging Wool Coat. Keeps physical causes honest (no Listener tricks).
 
+const STOVE_LATCH := preload("res://audio/sfx/foley/door_latch.wav")
 const STOVE_STREAM: AudioStream = preload("res://audio/sfx/ambience/stove_fire.wav")
 
 var _office: M1OfficeController = null
@@ -15,6 +16,7 @@ var _stove_act: Interactable = null
 var _map_act: Interactable = null
 var _notices_act: Interactable = null
 var _coat_act: Interactable = null
+var _stove_latch: AudioStreamPlayer3D
 var _stove_burst: AudioStreamPlayer3D = null
 var _coat_comment_shown: bool = false
 
@@ -69,6 +71,14 @@ func _build_stove_interact() -> void:
 		_stove_burst.bus = &"Foley" if AudioServer.get_bus_index(&"Foley") >= 0 else &"Master"
 		_stove_burst.position = Vector3(0.0, 0.62, -0.25)
 		stove.add_child(_stove_burst)
+		_stove_latch = AudioStreamPlayer3D.new()
+		_stove_latch.name = "CoalDoorLatch"
+		_stove_latch.stream = STOVE_LATCH
+		_stove_latch.volume_db = -17.0
+		_stove_latch.bus = _stove_burst.bus
+		_stove_latch.position = _stove_burst.position
+		stove.add_child(_stove_latch)
+		_office.session_controller.scheduler.playback_started.connect(_on_wire_started)
 
 func _build_map_interact() -> void:
 	var div_map := _office.get_node_or_null("DivisionMap") as Node3D
@@ -101,8 +111,7 @@ func _build_coat_interact() -> void:
 		_coat_act.interacted.connect(_on_coat_interacted)
 
 func refresh_locale() -> void:
-	if _stove_act != null:
-		_stove_act.prompt_text = GameLocale.pick("Подбросить угля в печь", "Stoke the Coal Stove")
+	_update_stove_action()
 	if _map_act != null:
 		_map_act.prompt_text = GameLocale.pick("Осмотреть карту участка", "Inspect Division Map")
 	if _notices_act != null:
@@ -143,10 +152,30 @@ func _refresh_wall_notice_labels() -> void:
 				lbl.font = font
 			lbl.text = String(entries[label_name])
 
+func _process(_delta: float) -> void:
+	_update_stove_action()
+
+func _update_stove_action() -> void:
+	if _stove_act != null and _lamp_life != null:
+		_stove_act.is_actionable = _lamp_life.stove_heat < OfficeSurvivalPressure.STOKE_BELOW
+		_stove_act.prompt_text = GameLocale.pick("Подбросить угля в печь", "Stoke the Coal Stove") \
+			if _stove_act.is_actionable else GameLocale.pick("В печи ещё есть жар", "The Coals Are Still Hot")
+
+func _on_wire_started(_schedule: MorsePlaybackScheduleData) -> void:
+	_stove_burst.stop()
+	_stove_latch.stop()
+
 func _on_stove_interacted() -> void:
-	if _lamp_life != null:
-		_lamp_life.stoke_stove()
-	if _stove_burst != null and is_inside_tree() and DisplayServer.get_name() != "headless":
+	if _lamp_life == null or _lamp_life.stove_heat >= OfficeSurvivalPressure.STOKE_BELOW:
+		return
+	_lamp_life.stoke_stove()
+	_update_stove_action()
+	var pressure := _office.get_node_or_null("OfficeSurvivalPressure") as OfficeSurvivalPressure
+	if pressure != null:
+		pressure.refresh_heat()
+	if _stove_burst != null and DisplayServer.get_name() != "headless" \
+			and not _office.session_controller.scheduler.is_playing():
+		_stove_latch.play()
 		_stove_burst.play()
 		get_tree().create_timer(1.6).timeout.connect(func() -> void:
 			if is_instance_valid(_stove_burst) and _stove_burst.playing:
@@ -154,8 +183,8 @@ func _on_stove_interacted() -> void:
 		)
 	_show_quiet_murmur(
 		GameLocale.pick(
-			"Кочерга в золе — хоть щели чуть согреет, пока с колорадских хребтов не замело.",
-			"Stirred the clinkers up. Won't stop the ridge draft, but at least my fingers won't stiffen at the key."
+			"Уголь занялся. Скоро отпустит пальцы.",
+			"The coal caught. My fingers should ease up soon."
 		),
 		4.0
 	)

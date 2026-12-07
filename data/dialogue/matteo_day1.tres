@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[sub_resource type="Resource" id="Choice_matteo_candles"]
+script = ExtResource("Choice")
+choice_id = &"choice_matteo_candles"
+text_ru = "За кого горят свечи?"
+text_en = "For whom are the candles?"
+topic_key = &"matteo_candles"
+next_node_id = &"matteo_candles"
+
+[sub_resource type="Resource" id="Node_matteo_candles"]
+script = ExtResource("Node")
+node_id = &"matteo_candles"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"heard_matteo_eleven_candles"])
+next_node_id = &"greet"
+text_ru = "За одиннадцать человек из четвёртого штрека. Я помню каждое имя — как помнил их старый доктор."
+text_en = "For eleven men from the fourth drift. I remember each name—just as the old doctor did."
+
+[sub_resource type="Resource" id="Choice_matteo_numbers"]
+script = ExtResource("Choice")
+choice_id = &"choice_matteo_numbers"
+text_ru = "Зачем эти числа на полях?"
+text_en = "Why those numbers in the margin?"
+topic_key = &"matteo_numbers"
+next_node_id = &"matteo_numbers"
+
+[sub_resource type="Resource" id="Node_matteo_numbers"]
+script = ExtResource("Node")
+node_id = &"matteo_numbers"
+actor_cue = &"react_tell"
+grant_knowledge = Array[StringName]([&"heard_matteo_prime_count"])
+next_node_id = &"greet"
+text_ru = "Два, три, пять, семь, одиннадцать. И дальше. Когда теряю строку, считаю сначала — пока не вспомню, где был."
+text_en = "Two, three, five, seven, eleven. And onward. When I lose the line, I count from the start till I remember my place."
+
+[sub_resource type="Resource" id="Choice_leave"]
+script = ExtResource("Choice")
+choice_id = &"matteo_leave"
+text_ru = "[Кивнуть и уйти]"
+text_en = "[Nod and leave]"
+topic_key = &"matteo_leave"
+is_silent_action = true
+next_node_id = &""
+
+[sub_resource type="Resource" id="Node_greet"]
+script = ExtResource("Node")
+node_id = &"greet"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"met_matteo_day1"])
+choices = Array[ExtResource("Choice")]([SubResource("Choice_matteo_candles"), SubResource("Choice_matteo_numbers"), SubResource("Choice_leave")])
+text_ru = "Входите, сын мой. Если пришли за тишиной, садитесь где угодно."
+text_en = "Come in, my son. If it is quiet you came for, sit wherever you like."
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"matteo_day1"
+npc_id = &"father_matteo"
+default_speaker_ru = "ОТЕЦ МАТТЕО ВАЛЕНТИ"
+default_speaker_en = "FATHER MATTEO VALENTI"
+default_entry_node_id = &"greet"
+nodes = Array[ExtResource("Node")]([SubResource("Node_matteo_candles"), SubResource("Node_matteo_numbers"), SubResource("Node_greet")])

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "План восточного участка — 1885 г."
+title_en = "East Division Survey — 1885"
+body_ru = "Ветка MJ от восточной стрелки до ворот и подъёмника.\nКрасной тушью: движение за воротами прекращено.\nСиним карандашом: сток ниже отвала уходит в ручей."
+body_en = "MJ spur from the east switch to the gate and hoist.\nIn red ink: no traffic beyond the gate.\nIn blue pencil: the tailings drain enters the creek below the dump."

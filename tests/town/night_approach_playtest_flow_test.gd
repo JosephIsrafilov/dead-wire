@@ -42,7 +42,7 @@ func _run() -> void:
 		"DepotPorchBeacon and NightMJSwitchLamp are built and visible during night approach")
 
 	var player := ext.get_node_or_null("Player") as PlayerController
-	_check(player != null and player.global_position.distance_to(Vector3(-10.5, 0.05, 22.0)) < 0.25,
+	_check(player != null and player.global_position.distance_to(BlackCreekLayout.NIGHT_ARRIVAL) < 0.25,
 		"Player spawns at night_arrival intersection on Main Street")
 
 	GameLocale.lock_language_for_test("ru")
@@ -62,10 +62,10 @@ func _run() -> void:
 	intro.seek_for_capture(2.5)
 	_check(intro._loc_label.modulate.a > 0.5 and intro._cam != null and intro._cam.current,
 		"Cold open Shot 1 renders date/place over street with active cinematic camera")
-	intro.seek_for_capture(6.5)
+	intro.seek_for_capture(10.0)
 	_check(intro._order_panel.modulate.a > 0.5,
 		"Cold open Shot 2 renders Order 41 card over fog")
-	intro.seek_for_capture(11.0)
+	intro.seek_for_capture(16.0)
 	_check(intro._title_box.modulate.a > 0.5 and intro._title_label.text == "FORM 19",
 		"Cold open Shot 3 renders FORM 19 title card over fog")
 

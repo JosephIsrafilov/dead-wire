@@ -85,11 +85,11 @@ func configure(options: Array) -> void:
 	_update_presentation()
 
 func set_enabled(value: bool) -> void:
-	enabled = value and not _committed and _options.size() >= 2
+	enabled = value and not _committed and not _options.is_empty()
 	_update_presentation()
 
 func is_enabled() -> bool:
-	return enabled and not _committed and _options.size() >= 2
+	return enabled and not _committed and not _options.is_empty()
 
 func has_committed() -> bool:
 	return _committed
@@ -289,6 +289,8 @@ func _can_file_correction() -> bool:
 
 func _option_label(index: int) -> String:
 	var office := get_parent() as M1OfficeController
+	if _options.size() == 1:
+		return GameLocale.pick("КАК ЗАПИСАНО", "AS COPIED") if index == 0 else ""
 	if index < _options.size() and (office == null or not office.is_shift_directed()):
 		return _string_property(_options[index], "display_label")
 	return PLATE_TITLES_RU[index] if GameLocale.is_ru() else PLATE_TITLES[index]
@@ -309,7 +311,7 @@ func _update_presentation() -> void:
 					"FILE CORRECTION — Correct at Desk First [A]"
 				)
 			else:
-				target.enabled = is_enabled() and (index >= _options.size() or not is_corr or _can_file_correction())
+				target.enabled = is_enabled() and index < _options.size() and (not is_corr or _can_file_correction())
 				target.is_actionable = target.enabled
 				if index < _options.size():
 					target.prompt_text = GameLocale.pick("Поставить печать: %s", "Stamp: %s") \
@@ -324,7 +326,7 @@ func _update_presentation() -> void:
 		var has_option := index < _options.size()
 		_set_text(label, _option_label(index))
 		if label != null:
-			label.visible = true
+			label.visible = has_option or _options.is_empty()
 		if stamp != null:
 			# A stamp exists only for a filed copy, and only once the press
 			# has physically landed. A lapse resolves the desk without filing

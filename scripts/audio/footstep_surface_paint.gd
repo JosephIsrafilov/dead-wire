@@ -103,14 +103,14 @@ static func rail_bands(main_track_z: float = MAIN_TRACK_Z, half_gauge: float = 0
 
 
 static func avenue_surface(point: Vector3) -> StringName:
-	if absf(point.y) > 0.35 or point.x < -58.0 or absf(point.z - 23.1) > 3.0:
+	if absf(point.y) > 0.35 or point.x < BlackCreekLayout.WEST_GATE or absf(point.z - BlackCreekLayout.AVENUE_Z) > 3.0:
 		return &""
 	var p := (Vector2(point.x, point.z) * 36.0).floor() / 36.0
 	var wear := _ground_noise(p * Vector2(0.26, 0.79))
 	var drift := (_value_noise(Vector2(p.x * 0.13, 3.7)) - 0.5) * 0.85
 	var rut := 0.0
 	for i in 4:
-		var groove := absf(p.y - 23.1 - (i * 1.46 - 2.19) - drift)
+		var groove := absf(p.y - BlackCreekLayout.AVENUE_Z - (i * 1.46 - 2.19) - drift)
 		rut = maxf(rut, (1.0 - smoothstep(0.09, 0.34, groove)) * (0.34 + 0.66 * wear))
 	var wet := smoothstep(0.44, 0.72, wear) * rut
 	var pool := smoothstep(0.68, 0.83, _value_noise(p * Vector2(0.34, 2.0))) * rut

@@ -26,11 +26,16 @@ func _run() -> void:
 			letter_intact = true
 	if not check(letter_intact and wrapped_letter.replace("\n", "") == letter_row,
 		"A letter straddling the strip width stays whole when a letter gap can carry the break"): return
+	# Headless Window dimensions vary; give the reading surface a real frame.
+	var frame := SubViewport.new()
+	frame.size = Vector2i(1280, 720)
+	root.add_child(frame)
 	var viewer := load("res://scenes/ui/document_viewer.tscn").instantiate() as DocumentViewer
-	root.add_child(viewer)
+	frame.add_child(viewer)
 	await process_frame
 	viewer.open_document("tape_register", "STATION REGISTER", "·  ———   ·")
-	if not check(viewer.body_label.get_theme_font("normal_font") == DocumentViewer.MORSE_FONT, "Tape and reference use the same mono timing font"): return
+	await process_frame
+	if not check(viewer.body_label.get_theme_font("normal_font") == DocumentViewer.tape_timing_font(), "Tape uses the localized mono timing font"): return
 	var timing_font: Font = DocumentViewer.MORSE_FONT
 	if not check(timing_font.has_char(63) and timing_font.has_char(183) and timing_font.has_char(8212), "Bundled font directly covers incomplete, dot and dash evidence symbols"): return
 	if not check(timing_font is FontFile, "Timing font is bundled instead of a machine-specific fallback"): return
@@ -40,10 +45,9 @@ func _run() -> void:
 	var strip_header := TapeRegisterController.TAKE_HEADER_FORMAT % [1, TapeRegisterController.STATUS_COMPLETE]
 	var displayed := M1OfficeController._wrap_tape_text(strip_header + "\n" + "·".repeat(70))
 	if not check(displayed.begins_with(strip_header + "\n"), "Presentation boundary labels are not split into fake ink lines"): return
-	root.size = Vector2i(1280, 720)
 	var wide_row := "·  —".repeat(10)
 	var sample := strip_header + "\n" + wide_row + "\n" + wide_row
-	var mono: Font = DocumentViewer.MORSE_FONT
+	var mono: Font = DocumentViewer.tape_timing_font()
 	for scale in [1.0, 1.2, 1.4, 1.5]:
 		viewer.open_document("tape_register", "STATION REGISTER", sample)
 		viewer.call("set_text_scale", scale)
@@ -82,7 +86,7 @@ func _run() -> void:
 	viewer.open_document("another", "OTHER", "not tape")
 	await process_frame
 	if not check(not viewer.body_label.fit_content and viewer.body_label.scroll_active and viewer.panel_container.size.y <= 520 and viewer.get_current_doc_id() == "another", "Tape-specific scrolling cannot leak into a later document; every printed body stays bounded"): return
-	viewer.queue_free()
+	frame.queue_free()
 	await process_frame
 	print("Tape layout assertions: ", assertions)
 	quit(0)

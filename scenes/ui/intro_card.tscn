@@ -10,7 +10,7 @@ color = Color(0.62, 0.50, 0.30, 0.65)
 thickness = 1
 
 [node name="IntroCard" type="CanvasLayer"]
-layer = 25
+layer = 50
 script = ExtResource("1_intro")
 
 [node name="Fade" type="ColorRect" parent="."]

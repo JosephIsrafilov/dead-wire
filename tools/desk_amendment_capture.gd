@@ -22,7 +22,7 @@ func _run() -> void:
 	var session := office.session_controller
 	session.set_process(false)
 	var paper := session.transcript_paper
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	paper.set_transcript_text("WATCHER")
 	paper.reveal_transcript()
 	session._state = TelegraphSessionController.State.VERIFYING

@@ -25,6 +25,32 @@ The following Poly Haven textures are adapted under [CC0 1.0](https://polyhaven.
 
 The prints in `assets/textures/town_v2/print/` are original fictional period artwork, rasterized with `tools/generate_black_creek_print.py`, not archive scans. The added [Rye font](https://github.com/google/fonts/tree/main/ofl/rye) is SIL OFL 1.1; its license ships in `assets/fonts/rye/OFL.txt`.
 
+### Interiors AAA Craft Overhaul — Phase 0
+
+`tools/build_interior_surface_textures.py` uses the shared 1K fetcher in
+`tools/generate_town_v2_textures.py`. Raw Poly Haven files are cached only in
+`.dream-loop/town_cc0_cache/`. All five new sources are [CC0](https://polyhaven.com/license).
+
+| Poly Haven source | Credit | Adaptation (`256×256` PBR) |
+|---|---|---|
+| [`hessian_230`](https://polyhaven.com/a/hessian_230) | colormass, Rico Cilliers | Actual jute weave for `burlap_cloth`. |
+| [`metal_plate_02`](https://polyhaven.com/a/metal_plate_02) | Rob Tuytel | Real corrosion and grain, recolored as `aged_brass`; metal grain for `pressed_tin`. The donor is steel, not brass. |
+| [`decrepit_wallpaper`](https://polyhaven.com/a/decrepit_wallpaper) | Rob Tuytel | Paper fibre/age for `aged_paper` and irregular losses/damp in `clinic_wallpaper`. |
+| [`blue_metal_plate`](https://polyhaven.com/a/blue_metal_plate) | Rob Tuytel | Scratched coated sheet, recolored as ivory `worn_enamel`. |
+| [`floral_jacquard`](https://polyhaven.com/a/floral_jacquard) | colormass, Rico Cilliers | Ornamental relief donor for `pressed_tin`, combined with `metal_plate_02`; not a scan of a tin ceiling. |
+
+`store_beadboard` and `painted_wood` derive from the office beadboard maps, which use the
+already registered `weathered_brown_planks` on individually ruled boards. `cast_iron` reuses the
+registered `rusty_metal_02` set. `clinic_wallpaper` combines the original in-project office stripe
+with scanned paper damage and the registered `worn_plaster_wall`. `print_*.png` are new original
+fictional period plates drawn by `tools/build_interior_craft_prints.py` with the existing fonts
+and scan grain. These new prints and `kit_*.glb` are not instanced in rooms in Phase 0.
+
+BC&W Phase 2 uses [Beige Wall 001](https://polyhaven.com/a/beige_wall_001) (Dimitrios Savva,
+photography; Rico Cilliers, processing; [CC0](https://polyhaven.com/license)) as the mineral-grain source
+for `surfaces/lime_plaster_{albedo,normal,roughness}.png`, graded and quantized at 256×256 by
+`tools/build_interior_surface_textures.py` and embedded in `bcw_assay_shell.glb`.
+
 ## Audio Provenance Record
 
 **Historical note (pre-2026-09-19):** at the time of writing, the ambience bed
@@ -122,10 +148,11 @@ Runtime paths below are relative to `audio/sfx/`. The earlier synthesis tables d
 | `town/dawn_mountain_wind.wav` | Park: open-field wind, stereo loop |
 | `town/creek_rush_loop.wav` | Park: river over a low step, mono loop |
 | `town/morning_birds_wake.wav` | TDC: Carolina Wren Chirping |
-| `town/boarding_room_tone.wav` | TDC: Quiet Nighttime, stereo loop; also used very quietly in the saloon |
+| `town/boarding_room_tone.wav` | TDC: Quiet Nighttime, stereo loop |
 | `town/water_splash_basin.wav` | TDC: Water Splash Small |
 | `town/bed_creak_sleep.wav` | Tree: wood friction substituted for the bed frame |
 | `town/saloon_through_wall.wav` | TDC: Restaurant or Bar Walla, filtered for playback through wood |
+| `town/saloon_hall_walla.wav` | TDC: Restaurant or Bar Walla (Nicholas A. Judy, CC0); stereo excerpt at 24–58.5 s, 140 Hz high-pass, 2.2 kHz low-pass, peak compression and 1.5 s loop seam. In-room glass accents reuse project `cup_clink` variants. |
 | `town/saloon_stove_fire.wav` | TDC: Campfire Crackling (`FIREBurn-Samsung Galaxy Smartphone, CU_Campfire Crackling_Nicholas Judy_TDC.wav`), 20–35 s, 100 Hz high-pass, 2.9 kHz low-pass, crossfaded mono |
 | `town/saloon_window_wind.wav` | Park: open-field wind, 113–130 s, 80 Hz high-pass, 920 Hz low-pass, crossfaded mono |
 | `train/train_whistle.wav` | TDC: Train Steam Whistle, Old Recording |
@@ -493,3 +520,49 @@ stays unreferenced and excluded from exports):
   (56 s stereo loop, bandstop-sculpted across 1.1–4.8 kHz for GDD §7 Morse clarity), and
   `audio/music/intro_drone.wav` (10 s mono one-shot): granular Paulstretch / dark-reverb weaves of
   `chapel_bell_toll.wav`, `clock_strike.wav`, `outside_headframe.wav`, `wire_sing.wav`, and `wind_window.wav`.
+
+## Shared Town NPC Humanoid Animation Library — 2026-12-01
+
+`assets/animations/town_npc_library.res` (16 clips, 15 fps stepped `SkeletonProfileHumanoid`,
+`Neck`/`Head` rotation tracks stripped for runtime `PSXNpcHeadLook`) is built offline by
+`tools/build_ual_signature_clips.py` and `tools/build_npc_anim_library.gd` from the CC0
+Quaternius Universal Animation Library (Godot Standard Rigify `DEF-*` export):
+
+- **Asset Name:** Universal Animation Library (Godot Standard)
+- **Author / Source:** Quaternius (`J-Ponzo/gltf-universal-animation-library`, `glTF/AnimationLibrary_Godot_Standard.gltf`)
+- **License:** Creative Commons Zero (CC0 1.0 Universal / Public Domain)
+- **Runtime-Instanced:** Yes (derived 15 fps `AnimationLibrary` at `res://assets/animations/town_npc_library.res`; raw `.gltf`/`.bin` cache stays in `.dream-loop/anim_sources/ual_cc0/`, excluded from export).
+- **Adaptation:** Standing clips grounded to a dignified 1890s upright stance with flat planted soles; layered signature beats (`amos_onion_bite`, `boone_holster_warn`, `ruby_card_idle`) added on top of `Idle_Loop` in Blender; resampled to 15 fps with `Neck` and `Head` cleared.
+
+### B.C.&W. block rack and key plate (A2)
+
+Original fictional B.C.&W. desk fittings. Franklin L. Pope, *Modern Practice of the Electric
+Telegraph* (1891 edition, public domain; railway telegraphy and siding analogy) informed
+the material language, not a claim that the fictional rack or two-code plate is a catalog copy.
+The rack reuses the established mahogany and aged-brass surfaces. Peg contact reuses the
+existing latch sample; the emergency stop reuses the train whistle and CC0 ink stamp listed above.
+
+### Operator's right hand — Godot XR Tools (CC0 1.0)
+
+- **Author:** Miodrag Sejic (DigitalN8m4r3), [GodotVR/godot-xr-tools](https://github.com/GodotVR/godot-xr-tools), [hand-model license](https://github.com/GodotVR/godot-xr-tools/blob/master/addons/godot-xr-tools/hands/License.md) (CC0 1.0 Universal; 7 November 2022). The glTF also declares `CC0 Public Domain`.
+- **Source:** [`Hand_Nails_low_R.gltf`](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/master/addons/godot-xr-tools/hands/model/Hand_Nails_low_R.gltf), 1006 triangles, SHA-256 `11E89498E13DF7AFBB6FBCBFB7C29D6C182CC814C22E0549C3334BC3D250DEEF`. The buffers are embedded.
+- **Nail reference only:** [`Hand_low_R.gltf`](https://raw.githubusercontent.com/GodotVR/godot-xr-tools/master/addons/godot-xr-tools/hands/model/Hand_low_R.gltf), 938 triangles, SHA-256 `19CBBF3C2FD3B8F0A1319056854975B99CDB6DFE3CAA9B09018BB865A3964DE1`. Keep these source files under `.dream-loop/phase2_operator_hand/source_cc0/`, not `assets/`.
+- **Adaptation:** `tools/build_operator_hand_psx_v2.py` retains the sculpt and folds the source weights onto the 21-bone production rig. Project-authored sizing, poses, collar, cuff button, wool sleeve, atlas and Cycles vertex AO. `assets/models/operator/operator_right_hand_v2.glb`: 1338 triangles total (1006 hand, 332 garments and button). The pen remains a separate runtime prop.
+
+## FORM 19 OST — Colab pack (2026-12-07)
+
+Source: owner-supplied `form19_music_pack.zip`, `manifest.json` verified against every source WAV.
+Model: `ACE-Step/acestep-v15-xl-turbo-diffusers` (MIT as declared in the source manifest).
+Musical key, BPM and meter are generation metadata, not independent musicological analysis.
+Masters: 44.1 kHz PCM16 stereo, prepared by `tools/ingest_colab_ost.py`; no bonus tracks imported.
+
+| Track | Seed | BPM / meter | Source SHA-256 |
+|---|---:|---|---|
+| `sbr_black_creek_day_quiet.wav` | 18911 | 92 / 4/4 | `8aaaa0073480c62b1143a73d19dc8270e88869c37505e09289c7c2395235fc0f` |
+| `sbr_black_creek_day_full.wav` | 18912 | 92 / 4/4 | `c827587874ad0a1c312dee7fc58a4642f1ad4ad244953fbdc07e1f85ddb0f0f4` |
+| `sbr_frontier_ride_theme.wav` | 18913 | 108 / 4/4 | `eeb3712c252b211440b1f1a813134a2232ed7c5398fd660c5227a18088f4ba7c` |
+| `nier_dawn_vocalise.wav` | 18914 | 72 / 3/4 | `492286eeb12ce8cd88ee491280428728c92c5aa39df53c02856cd27a4080baff` |
+| `saloon_parlor_waltz_nier.wav` | 18915 | 84 / 3/4 | `1d4d49d9957069cb6077fb086504b60eb4ad6faee6e6acbccbaec384b96ce631` |
+| `chapel_harmonium_choir.wav` | 18916 | 64 / 4/4 | `3120f6e91b3b44a016ffb1fbc8685373b075ddbef43d2f309ffbfb9fe71e815e` |
+| `night2_nier_wire_quiet.wav` | 18917 | 60 / 4/4 | `7d2c2cb4bf5224aaf98035fa8dca263d94f784628761fefb5576d75cefa50d3e` |
+| `night3_nier_elegy_pressure.wav` | 18918 | 60 / 4/4 | `a66d8a7943120aaa5435e430defc07f6cf5db14bb9e1f2b83f877699766540c3` |

@@ -44,18 +44,85 @@ sides = 8
 material = ExtResource("6_brass")
 
 [node name="Label3D" type="Label3D" parent="."]
-outline_modulate = Color(0.055, 0.038, 0.025, 1)
-texture_filter = 3
-position = Vector3(0, 0.0044, 0.001)
+position = Vector3(0, 0.0044, -0.097)
 rotation = Vector3(-1.5707963, 0, 0)
-font = ExtResource("4_font")
-pixel_size = 0.00102
 shaded = true
-modulate = Color(0.055, 0.038, 0.025, 1)
-text = "BLACK CREEK & WESTERN\nNIGHT TIMETABLE"
-font_size = 21
+modulate = Color(0.029, 0.015, 0.009, 1)
+texture_filter = 3
+font = ExtResource("4_font")
+pixel_size = 0.0009
+font_size = 24
+outline_modulate = Color(0.029, 0.015, 0.009, 1)
 outline_size = 1
-line_spacing = 3.0
+line_spacing = 0.0
+
+[node name="TrainColumn" type="Label3D" parent="."]
+position = Vector3(-0.105, 0.0044, -0.021)
+rotation = Vector3(-1.5707963, 0, 0)
+shaded = true
+modulate = Color(0.029, 0.015, 0.009, 1)
+texture_filter = 3
+font = ExtResource("4_font")
+pixel_size = 0.00094
+font_size = 23
+outline_modulate = Color(0.029, 0.015, 0.009, 1)
+outline_size = 1
+line_spacing = 7.0
+scale = Vector3(0.91, 1, 1)
+
+[node name="TimeColumn" type="Label3D" parent="."]
+position = Vector3(-0.03, 0.0044, -0.021)
+rotation = Vector3(-1.5707963, 0, 0)
+shaded = true
+modulate = Color(0.029, 0.015, 0.009, 1)
+texture_filter = 3
+font = ExtResource("4_font")
+pixel_size = 0.00094
+font_size = 23
+outline_modulate = Color(0.029, 0.015, 0.009, 1)
+outline_size = 1
+line_spacing = 7.0
+scale = Vector3(0.91, 1, 1)
+
+[node name="OrderColumn" type="Label3D" parent="."]
+position = Vector3(0.084, 0.0044, -0.021)
+rotation = Vector3(-1.5707963, 0, 0)
+shaded = true
+modulate = Color(0.029, 0.015, 0.009, 1)
+texture_filter = 3
+font = ExtResource("4_font")
+pixel_size = 0.00094
+font_size = 23
+outline_modulate = Color(0.029, 0.015, 0.009, 1)
+outline_size = 1
+line_spacing = 7.0
+scale = Vector3(0.91, 1, 1)
+
+[node name="MailOrder" type="Label3D" parent="."]
+position = Vector3(0, 0.0044, 0.053)
+rotation = Vector3(-1.5707963, 0, 0)
+shaded = true
+modulate = Color(0.029, 0.015, 0.009, 1)
+texture_filter = 3
+font = ExtResource("4_font")
+pixel_size = 0.00098
+font_size = 24
+outline_modulate = Color(0.029, 0.015, 0.009, 1)
+outline_size = 1
+line_spacing = 0.0
+
+[node name="SpurOrder" type="Label3D" parent="."]
+position = Vector3(0, 0.0044, 0.091)
+rotation = Vector3(-1.5707963, 0, 0)
+shaded = true
+modulate = Color(0.18, 0.032, 0.020, 1)
+texture_filter = 3
+font = ExtResource("4_font")
+pixel_size = 0.00098
+font_size = 24
+outline_modulate = Color(0.029, 0.015, 0.009, 1)
+outline_size = 1
+line_spacing = 0.0
 
 [node name="Interactable" type="Area3D" parent="."]
 collision_layer = 2

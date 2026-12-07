@@ -11,6 +11,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Routing Board Overlay Test Suite ---")
 	var scene: PackedScene = ResourceLoader.load("res://scenes/telegraph/routing_board.tscn")
 	if not _a(scene != null, "routing_board.tscn loads"): return
@@ -56,7 +57,7 @@ func _run() -> void:
 	if not _a(board.rules_text.contains("221.") and board.rules_text.contains("STOP"),
 		"The signal rules are authored beside the lever"): return
 	var rules_label := board.get_node_or_null("SignalRules/Text") as Label3D
-	if not _a(rules_label != null and rules_label.text.begins_with(board.rules_title),
+	if not _a(rules_label != null and rules_label.text.begins_with("SIGNAL RULES") and rules_label.text.contains("CHECK THE TIMETABLE"),
 		"The framed sheet carries the rules"): return
 	var rules_act := board.get_node_or_null("SignalRules/Interactable") as Interactable
 	if not _a(rules_act != null and rules_act.is_actionable, "The rules can be taken up and read"): return

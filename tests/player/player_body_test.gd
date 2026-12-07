@@ -15,6 +15,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Player Body Test Suite ---")
 
 	var office := _fresh_office()
@@ -229,7 +230,7 @@ func _run() -> void:
 		while (seat.is_body_moving() or seat._is_animating) and drain < 600:
 			await process_frame
 			drain += 1
-	player.global_position = chair.global_position + Vector3(0.9, 0.0, 0.0)
+	player.global_position = chair.global_position + Vector3(0.0, 0.0, 0.95)
 	await process_frame
 	if not assert_condition(seat.sit(), "Sit with the production transition durations"): return
 	var settle_frames := 0
@@ -254,19 +255,21 @@ func _run() -> void:
 	await process_frame
 	if not assert_condition(not seat._chair_collision.disabled, "The chair is solid again once the body is out"): return
 	# Plan 8.4: rising pushes the chair back from the desk (the desk is to the
-	# west), and it stays where it was left.
+	# north), and it stays where it was left.
 	var pushed := chair.position
-	if not assert_condition(pushed.x - chair_home.x >= 0.15, "Standing pushes the chair back from the desk (%.2f m)" % (pushed.x - chair_home.x)): return
+	if not assert_condition(pushed.z - chair_home.z >= 0.15, "Standing pushes the chair back from the desk (%.2f m)" % (pushed.z - chair_home.z)): return
 	for _frame in 30:
 		await process_frame
 	if not assert_condition(chair.position.is_equal_approx(pushed), "The chair stays where it was left"): return
 
 	# 14. (H4) Approaching from different sides: the glide ends at the seat
 	# without sweeping the capsule through the desk.
-	for approach_side in [Vector3(0.9, 0, 0.0), Vector3(0.0, 0, 0.9), Vector3(0.0, 0, -0.9)]:
+	for approach_side in [Vector3(0.62, 0, 0.64), Vector3(0.0, 0, 0.9), Vector3(-0.64, 0, 0.64)]:
 		player.global_transform = Transform3D(
 			player.global_transform.basis,
-			chair.global_position + approach_side)
+			chair_home + approach_side)
+		player.reset_physics_interpolation()
+		await physics_frame
 		await process_frame
 		var side_max_step := 0.0
 		var side_prev := player.global_position
@@ -295,7 +298,7 @@ var _live: Array[Node] = []
 func _fresh_office() -> M1OfficeController:
 	for stale in _live:
 		if is_instance_valid(stale):
-			root.remove_child(stale)
+			stale.get_parent().remove_child(stale)
 			stale.queue_free()
 	_live.clear()
 

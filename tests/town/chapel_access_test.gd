@@ -3,9 +3,12 @@ extends SceneTree
 ## Walk from Main Street through the gate to the closed door, then back.
 
 const TOWN := "res://scenes/town/black_creek_exterior.tscn"
-const ROUTE := [Vector3(-46.0, 0.0, 26.0), Vector3(-46.0, 0.0, 27.3),
-	Vector3(-46.0, 0.613, 31.1), Vector3(-46.0, 0.613, 33.7),
-	Vector3(-46.0, 0.613, 31.1), Vector3(-46.0, 0.0, 27.3), Vector3(-46.0, 0.0, 23.0)]
+const L := preload("res://scripts/town/black_creek_layout.gd")
+const X := L.CHAPEL_ORIGIN.x
+const ROUTE := [Vector3(X, 0, L.CHAPEL_PATH_START_Z), Vector3(X, 1.17, 27.5),
+	Vector3(X, L.CHAPEL_ORIGIN.y - 0.065, L.CHAPEL_PATH_END_Z), L.PORCHES[&"chapel_porch"][0],
+	Vector3(X, L.CHAPEL_ORIGIN.y - 0.065, L.CHAPEL_PATH_END_Z), Vector3(X, 1.17, 27.5),
+	Vector3(X, 0, L.AVENUE_Z)]
 
 var _fails := 0
 
@@ -22,7 +25,7 @@ func _run() -> void:
 	if player == null:
 		quit(1)
 		return
-	player.global_position = Vector3(-46.0, 0.05, 23.0)
+	player.global_position = Vector3(X, 0.05, L.AVENUE_Z)
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()
 	await physics_frame

@@ -1,0 +1,46 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/bcw_assay_office.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
+[ext_resource type="Script" path="res://scripts/presentation/psx_presentation_host.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/document_viewer.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/town/dawn_walk_thoughts.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/ui/case_notebook_toast.gd" id="7"]
+
+[sub_resource type="Environment" id="Environment_interior"]
+background_mode = 1
+background_color = Color(0.30, 0.38, 0.46, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.76, 0.83, 0.90, 1)
+ambient_light_energy = 0.24
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 1.08
+
+[node name="BcwAssayOffice" type="Node3D"]
+script = ExtResource("1")
+
+[node name="PSXPresentationHost" type="Node" parent="."]
+script = ExtResource("3")
+default_preset = &"SALOON_WARM"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_interior")
+
+[node name="Player" parent="." instance=ExtResource("2")]
+position = Vector3(0, 0.03, -3.38)
+rotation = Vector3(0, 3.14159265, 0)
+step_height = 0.16
+
+[node name="DocumentViewer" parent="." instance=ExtResource("4")]
+
+[node name="PauseMenu" parent="." node_paths=PackedStringArray("player", "document_viewer") instance=ExtResource("5")]
+player = NodePath("../Player")
+document_viewer = NodePath("../DocumentViewer")
+
+[node name="DawnWalkThoughts" type="CanvasLayer" parent="."]
+script = ExtResource("6")
+
+[node name="CaseNotebookToast" type="CanvasLayer" parent="."]
+script = ExtResource("7")

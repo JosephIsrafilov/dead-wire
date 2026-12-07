@@ -1,0 +1,201 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_entry_rule.gd" id="Rule"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[sub_resource type="Resource" id="Rule_repeat"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"met_amos_day1"])
+target_node_id = &"greet_repeat"
+
+[sub_resource type="Resource" id="Rule_drank"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"drank_well_water"])
+target_node_id = &"greet_drank"
+
+[sub_resource type="Resource" id="Rule_rumor"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"heard_silas_amos_flint_rumor"])
+target_node_id = &"greet_rumor"
+
+[sub_resource type="Resource" id="Choice_c_open_well"]
+script = ExtResource("Choice")
+choice_id = &"c_open_well"
+text_ru = "Вода как вода, просто железом тянет."
+text_en = "Just cold mountain water, heavy on iron."
+next_node_id = &"open_well_reply"
+
+[sub_resource type="Resource" id="Choice_c_open_flint"]
+script = ExtResource("Choice")
+choice_id = &"c_open_flint"
+text_ru = "Флинт зовёт тебя чикагским банкиром."
+text_en = "Flint calls you a Chicago banker."
+next_node_id = &"open_flint_reply"
+rapport_delta = 1
+
+[sub_resource type="Resource" id="Choice_c_open_silent"]
+script = ExtResource("Choice")
+choice_id = &"c_open_silent"
+text_ru = "[Промолчать — заглянуть в сруб]"
+text_en = "[Say nothing — peer down the curb]"
+is_silent_action = true
+next_node_id = &"open_silent_reply"
+rapport_delta = 1
+
+[sub_resource type="Resource" id="Choice_c_hub_water"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_water"
+text_ru = "Откуда в колодце рыжая накипь?"
+text_en = "Where is that rusty crust from?"
+topic_key = &"amos_water"
+next_node_id = &"water_1"
+
+[sub_resource type="Resource" id="Choice_c_hub_flint"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_flint"
+text_ru = "Зачем ты с Флинтом лаешься?"
+text_en = "Why keep shouting at Flint?"
+topic_key = &"amos_flint"
+next_node_id = &"flint_rant"
+
+[sub_resource type="Resource" id="Choice_c_hub_knock"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_knock"
+text_ru = "Ты сказал, внизу кто-то скребёт?"
+text_en = "You said something claws below?"
+topic_key = &"amos_knock"
+next_node_id = &"knock_1"
+
+[sub_resource type="Resource" id="Choice_c_hub_leave"]
+script = ExtResource("Choice")
+choice_id = &"c_hub_leave"
+text_ru = "[Отойти от колодца]"
+text_en = "[Step back from the well]"
+is_silent_action = true
+on_select_cue = &"talk_nod"
+next_node_id = &""
+
+[sub_resource type="Resource" id="Node_greet_drank"]
+script = ExtResource("Node")
+node_id = &"greet_drank"
+actor_cue = &"react_tell"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_amos_day1"])
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_open_well"), SubResource("Choice_c_open_flint"), SubResource("Choice_c_open_silent")])
+text_ru = "Хлебнул уже, сынок? Сплёвывай медь, пока язык не онемел! Жуй сырой лук — черти в срубе дух его не терпят."
+text_en = "Already took a swallow? Spit that copper out! Chew raw onion—things down in the stone curb hate the bite of it."
+
+[sub_resource type="Resource" id="Node_greet_rumor"]
+script = ExtResource("Node")
+node_id = &"greet_rumor"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_amos_day1"])
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_open_well"), SubResource("Choice_c_open_flint"), SubResource("Choice_c_open_silent")])
+text_ru = "От Сайласа пришёл? Врёт он, что я тронулся. Лук голову держит чисто, а они все тут рыжую воду пьют вслепую."
+text_en = "Sent over by Silas? Lies about my wits. Raw onion keeps a head clear while the rest drink rusty mud blind."
+
+[sub_resource type="Resource" id="Node_greet_default"]
+script = ExtResource("Node")
+node_id = &"greet_default"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_amos_day1"])
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_open_well"), SubResource("Choice_c_open_flint"), SubResource("Choice_c_open_silent")])
+text_ru = "Эй, ключник с будки! К срубу без луковицы не суйся — вода нынче медью горчит, а со дна когтями скребут."
+text_en = "Hey, depot tapper! Keep clear of this curb without raw onion—water bites like copper, and claws scrape below."
+
+[sub_resource type="Resource" id="Node_greet_repeat"]
+script = ExtResource("Node")
+node_id = &"greet_repeat"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_hub_water"), SubResource("Choice_c_hub_flint"), SubResource("Choice_c_hub_knock"), SubResource("Choice_c_hub_leave")])
+text_ru = "Опять у сруба крутишься? Сторожи пальцы, сынок — эта вода сначала в кость идёт, а потом и перо отнимает."
+text_en = "Circling the well again? Watch your fingers, boy—this water gets in the knuckles first, then steals the pen."
+
+[sub_resource type="Resource" id="Node_open_well_reply"]
+script = ExtResource("Node")
+node_id = &"open_well_reply"
+actor_cue = &"react_tell"
+next_node_id = &"hub_prompt"
+text_ru = "Железом? В восемьдесят четвёртом вода тут была сладкая, как снег. Рыжина пошла, когда четвёртый ствол закрыли."
+text_en = "Just iron? Back in eighty-four this well drew sweet as snowmelt. Rust came the autumn they sealed Shaft Four."
+
+[sub_resource type="Resource" id="Node_open_flint_reply"]
+script = ExtResource("Node")
+node_id = &"open_flint_reply"
+actor_cue = &"react_tell"
+sfx_cue = &"cloth_wipe"
+next_node_id = &"hub_prompt"
+text_ru = "Какой я ему чикагский банкир, пройдоха в цилиндре! Десять лет киркой сланец бил, пока жилу не затопило."
+text_en = "Chicago banker, my foot! That tinhorn in a stove-pipe hat—I swung a pick ten years till the drift flooded out."
+
+[sub_resource type="Resource" id="Node_open_silent_reply"]
+script = ExtResource("Node")
+node_id = &"open_silent_reply"
+actor_cue = &"talk_nod"
+next_node_id = &"hub_prompt"
+text_ru = "Гляди, гляди вниз — видишь рыжий обод по камню? Не ржавчина от ведра это. Это шахта снизу дышит."
+text_en = "Go on, look down—see that orange rim on the stone? That ain't bucket rust. That's the drowned shaft breathing."
+
+[sub_resource type="Resource" id="Node_hub_prompt"]
+script = ExtResource("Node")
+node_id = &"hub_prompt"
+actor_cue = &"idle_prop"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_hub_water"), SubResource("Choice_c_hub_flint"), SubResource("Choice_c_hub_knock"), SubResource("Choice_c_hub_leave")])
+text_ru = "Говори короче, пока Флинт опять в свой медный колокол не затрезвонил."
+text_en = "Speak quick, boy, before Flint starts clanging that brass bell across the mud."
+
+[sub_resource type="Resource" id="Node_water_1"]
+script = ExtResource("Node")
+node_id = &"water_1"
+actor_cue = &"react_tell"
+pause_before = 0.35
+cinematic_bars = true
+grant_knowledge = Array[StringName]([&"heard_amos_well_warning"])
+next_node_id = &"water_2"
+text_ru = "После завала в восемьдесят пятом жёлоб с ветки MJ весь рыжий стал. И через месяц колодец медью потянул."
+text_en = "Right after the eighty-five cave-in, the MJ drain turned ochre. A month later this well tasted of wet pennies."
+
+[sub_resource type="Resource" id="Node_water_2"]
+script = ExtResource("Node")
+node_id = &"water_2"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+cinematic_bars = true
+next_node_id = &"hub_prompt"
+text_ru = "У кого пятак есть — те пиво у Сайласа берут. А у старого Амоса пятака нет, вот и грызу лук четвёртый год."
+text_en = "Men with a nickel drink Silas's keg. Old Amos ain't got a nickel, so four years I've chewed onions by the curb."
+
+[sub_resource type="Resource" id="Node_flint_rant"]
+script = ExtResource("Node")
+node_id = &"flint_rant"
+actor_cue = &"react_tell"
+sfx_cue = &"cloth_wipe"
+next_node_id = &"hub_prompt"
+text_ru = "Шарлатан проклятый! Показывает на меня прохожим и орёт, что я без его склянки свихнулся. А сам из колодца ни капли!"
+text_en = "Slick-tongued thief! Points at me yelling I lost my wits refusing his tonic—yet he never drinks a drop from here!"
+
+[sub_resource type="Resource" id="Node_knock_1"]
+script = ExtResource("Node")
+node_id = &"knock_1"
+actor_cue = &"react_tell"
+pause_before = 0.38
+cinematic_bars = true
+grant_knowledge = Array[StringName]([&"heard_amos_underground_knock"])
+next_node_id = &"hub_prompt"
+text_ru = "Тихой ночью приложи ухо к срубу — снизу по железу будто кто-то трижды бьёт. А утром у депо ни одного следа."
+text_en = "Press an ear to the stones come midnight—iron knocks three times underneath. By dawn, not a boot print by the depot."
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"amos_day1"
+npc_id = &"old_amos"
+default_speaker_ru = "СТАРИК АМОС"
+default_speaker_en = "OLD AMOS"
+entry_rules = Array[ExtResource("Rule")]([SubResource("Rule_repeat"), SubResource("Rule_drank"), SubResource("Rule_rumor")])
+default_entry_node_id = &"greet_default"
+nodes = Array[ExtResource("Node")]([SubResource("Node_greet_drank"), SubResource("Node_greet_rumor"), SubResource("Node_greet_default"), SubResource("Node_greet_repeat"), SubResource("Node_open_well_reply"), SubResource("Node_open_flint_reply"), SubResource("Node_open_silent_reply"), SubResource("Node_hub_prompt"), SubResource("Node_water_1"), SubResource("Node_water_2"), SubResource("Node_flint_rant"), SubResource("Node_knock_1")])

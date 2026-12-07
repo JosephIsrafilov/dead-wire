@@ -83,8 +83,13 @@ var _ember_material: StandardMaterial3D = null
 var _ember_rest_emission: float = 0.65
 var _shift_director: ShiftDirector = null
 var stove_cooling_enabled: bool = true
+var burn_rate_scale := 1.0
 
 func _ready() -> void:
+	var campaign := get_node_or_null("/root/CampaignState") as CampaignStateStore
+	if campaign != null and campaign.has_pocket_item(&"clean_lamp_oil"):
+		burn_rate_scale = 0.72
+		lamp_flicker_depth *= 0.86
 	_resolve()
 	if flame_mesh == null and not flame_mesh_path.is_empty():
 		flame_mesh = get_node_or_null(flame_mesh_path) as Node3D
@@ -102,7 +107,7 @@ func _ready() -> void:
 
 func stoke_stove() -> void:
 	_stove_stoke_timer = 180.0
-	stove_heat = maxf(stove_heat, 1.05)
+	stove_heat = 1.15
 
 func get_stove_heat() -> float:
 	return stove_heat
@@ -228,7 +233,7 @@ func gutter(to: float, seconds: float) -> void:
 	if _dawn or wick <= to + 0.001:
 		return
 	_wick_target = to
-	_wick_rate = (wick - to) / maxf(seconds, 0.01)
+	_wick_rate = burn_rate_scale * (wick - to) / maxf(seconds, 0.01)
 	if _wick_interactable != null:
 		_wick_interactable.prompt_text = GameLocale.pick("Подрезать фитиль", PROMPT_TRIM)
 		_wick_interactable.enabled = true
@@ -306,12 +311,12 @@ func advance(delta: float) -> void:
 	var natural_target := 1.0
 	if stove_cooling_enabled and _shift_director != null:
 		var hours := _shift_director.get_station_hours()
-		if hours > 24.0:
-			var cool_t := clampf((hours - 24.0) / 3.0, 0.0, 1.0)
+		if hours > 23.5:
+			var cool_t := clampf((hours - 23.5) / 2.5, 0.0, 1.0)
 			natural_target = lerpf(1.0, 0.36, cool_t)
 	var heat_target := natural_target
 	if _stove_stoke_timer > 0.0:
-		heat_target = lerpf(natural_target, 1.24, clampf(_stove_stoke_timer / 180.0, 0.0, 1.0))
+		heat_target = lerpf(natural_target, 1.15, clampf(_stove_stoke_timer / 180.0, 0.0, 1.0))
 	var heat_rate := 0.45 if heat_target > stove_heat else 0.06
 	stove_heat = move_toward(stove_heat, heat_target, delta * heat_rate)
 
@@ -325,7 +330,7 @@ func _advance_sink(delta: float) -> void:
 	_full_seconds += delta
 	if _full_seconds < sink_delay_seconds or wick <= sink_floor:
 		return
-	wick = maxf(wick - sink_per_second * delta, sink_floor)
+	wick = maxf(wick - sink_per_second * burn_rate_scale * delta, sink_floor)
 	_wick_target = wick
 	if wick < trim_threshold and _wick_interactable != null and not _wick_interactable.enabled:
 		_wick_interactable.prompt_text = GameLocale.pick("Подрезать фитиль", PROMPT_TRIM)

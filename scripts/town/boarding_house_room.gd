@@ -5,6 +5,7 @@ extends Node3D
 ## Handles Dawn->Sleep->Sunny Morning transition, washstand, April 1890 calendar,
 ## Mrs. Hargrove's note, and the KnowledgeState-only Case Notebook.
 
+const NIGHT_OFFICE_SCENE := "res://scenes/office/m1_office.tscn"
 const TOWN_EXTERIOR_SCENE := "res://scenes/town/black_creek_exterior.tscn"
 const FONT_REG := preload("res://assets/fonts/oldstandard/OldStandardTT-Regular.ttf")
 const BED_CREAK_SFX := preload("res://audio/sfx/town/bed_creak_sleep.wav")
@@ -81,8 +82,24 @@ var door_knock := DoorKnockSequence.new()
 var _transitioning: bool = false
 var _is_day_mode: bool = false
 var _common: BoardingHouseCommon
+var _notebook_toast: CaseNotebookToast = null
+var _bound_campaign: CampaignStateStore
+
+func _enter_tree() -> void:
+	_bound_campaign = _campaign()
+	if _bound_campaign != null:
+		_bound_campaign.wallet_changed.connect(_on_wallet_changed)
+
+func _exit_tree() -> void:
+	if is_instance_valid(_bound_campaign):
+		_bound_campaign.wallet_changed.disconnect(_on_wallet_changed)
+	_bound_campaign = null
+
+func _on_wallet_changed(_cents: int) -> void:
+	_refresh_hud()
 
 func _ready() -> void:
+	RoomMicroFoley.mount(self, "BoardingHouseRoom", Vector3(1.8, 1.84, -4.3))
 	add_child(door_knock)
 	if psx_host != null:
 		psx_host.enable_psx_rendering = enable_psx_rendering
@@ -108,6 +125,14 @@ func _ready() -> void:
 		if not room_builder.interactable_triggered.is_connected(_on_room_interactable):
 			room_builder.interactable_triggered.connect(_on_room_interactable)
 	_bind_document_viewer()
+	var rent_desk := preload("res://scripts/town/boarding_rent_desk.gd").new()
+	rent_desk.name = "BoardingRentDesk"
+	rent_desk.position = Vector3(1.23, 0.808, -0.70)
+	rent_desk.room = self
+	room_builder.add_child(rent_desk)
+	_notebook_toast = CaseNotebookToast.new()
+	_notebook_toast.name = "CaseNotebookToast"
+	add_child(_notebook_toast)
 	_configure_player()
 	var campaign := _campaign()
 	var day_now := campaign != null and campaign.phase != CampaignStateStore.PHASE_DAWN_WALK
@@ -189,8 +214,11 @@ func refresh_locale() -> void:
 		_common.refresh_locale()
 	if room_builder != null:
 		room_builder.refresh_locale()
+		room_builder.get_node("BoardingRentDesk").refresh_locale()
 	if pause_menu != null:
 		pause_menu.refresh_locale()
+	if _notebook_toast != null:
+		_notebook_toast.refresh_locale()
 	_refresh_hud()
 
 func _refresh_hud() -> void:
@@ -198,17 +226,24 @@ func _refresh_hud() -> void:
 		return
 	var campaign := _campaign()
 	var day_num := campaign.day_index if campaign != null else 1
-	var wallet_str := CampaignStateStore.format_cents(campaign.wallet_cents) if campaign != null else "$2.50"
+	var wallet_str := CampaignStateStore.format_cents(campaign.wallet_cents) if campaign != null else "$1.50"
 	if _is_day_mode:
 		hud_label.text = GameLocale.pick(
-			"ПАНСИОН · КОМНАТА № 4 · 11:30 (ДЕНЬ %d)   |   В кармане: %s" % [day_num, wallet_str],
-			"BOARDING HOUSE · ROOM 4 · 11:30 A.M. (DAY %d)   |   Pocket: %s" % [day_num, wallet_str]
+			"ПАНСИОН · КОМНАТА № 4 · 11:30 (ДЕНЬ %d)   |   %s   |   [J] Тетрадь" % [day_num, wallet_str],
+			"BOARDING HOUSE · ROOM 4 · 11:30 A.M. (DAY %d)   |   %s   |   [J] Notebook" % [day_num, wallet_str]
 		)
 	else:
 		hud_label.text = GameLocale.pick(
-			"ПАНСИОН · КОМНАТА № 4 · РАССВЕТ   |   В кармане: %s   |   Осмотрите стол или ложитесь спать" % wallet_str,
-			"BOARDING HOUSE · ROOM 4 · DAWN   |   Pocket: %s   |   Check your desk or sleep" % wallet_str
+			"ПАНСИОН · КОМНАТА № 4 · РАССВЕТ   |   %s   |   [J] Тетрадь" % wallet_str,
+			"BOARDING HOUSE · ROOM 4 · DAWN   |   %s   |   [J] Notebook" % wallet_str
 		)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed or event.echo or is_world_view_blocked():
+		return
+	if event.physical_keycode == KEY_J or event.keycode == KEY_J:
+		_open_notebook()
+		get_viewport().set_input_as_handled()
 
 func _play_fade_in() -> void:
 	if fade_rect == null:
@@ -235,7 +270,7 @@ func _on_room_interactable(id: StringName) -> void:
 			trigger_sleep()
 		&"washstand":
 			trigger_wash_face()
-		&"notebook":
+		&"notebook", &"case_pinboard":
 			_open_notebook()
 		&"calendar":
 			_open_calendar()
@@ -247,6 +282,9 @@ func _on_common_interactable(id: StringName) -> void:
 		return
 	match id:
 		&"guest_register":
+			var knowledge := _knowledge()
+			if knowledge != null:
+				knowledge.learn(&"read_boarding_register")
 			if document_viewer != null:
 				var body := GameLocale.pick(
 					"ПАНСИОН МИССИС ХАРГРОУВ — КНИГА ЖИЛЬЦОВ (АПРЕЛЬ 1890)\n"
@@ -274,7 +312,7 @@ func _on_common_interactable(id: StringName) -> void:
 				)
 		&"room_1":
 			door_knock.start(_common.get_common_interactable(id), thoughts, GameLocale.pick(
-				"За дверью храпит Бейнс — с ночной на шахту ему через час. Пусть спит, чёрт с ним.",
+				"За дверью храпит Бейнс — до шахтного звонка ему остался час. Пусть спит, не стану будить.",
 				"Baines snoring through the pine panels. Guy's got an hour left before shaft bell—leave him be."
 			))
 		&"room_2":
@@ -298,17 +336,20 @@ func trigger_wash_face() -> void:
 		sfx_player.play()
 	if thoughts != null:
 		thoughts.show_thought(GameLocale.pick(
-			"Ледяная вода из кувшина прямо по роже. Вроде отпустило.",
-			"Ice-cold pitcher water straight in the face. Knocked some sense back into me."
+			"Ледяная вода из кувшина обожгла лицо. Дышать стало легче.",
+			"Ice-cold pitcher water across the face. Clears the head a little."
 		))
 
 func trigger_sleep() -> void:
 	var campaign := _campaign()
+	if _transitioning:
+		return
 	if campaign != null and campaign.phase != CampaignStateStore.PHASE_DAWN_WALK:
-		if thoughts != null:
+		if campaign.phase == CampaignStateStore.PHASE_DAY_TOWN and campaign.day_index >= 1:
+			begin_next_night_watch()
+		elif thoughts != null:
 			thoughts.show_thought(GameLocale.pick(
-				"До полудня провалялся, хватит уже. Надо выползать в город — зайти в «Медный Мул».",
-				"Slept till noon, that's enough. Better drag myself outside and see who's pouring at The Copper Mule."
+				"До следующей смены ещё есть время.", "There's still time before the next watch."
 			))
 		return
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
@@ -352,70 +393,58 @@ func trigger_sleep() -> void:
 			player.set_movement_locked(false)
 		if thoughts != null:
 			thoughts.show_thought(GameLocale.pick(
-				"Солнце уже в зените, а башка всё чугунная. Пора выползти на улицу.",
-				"Sun's high already and my skull still feels like lead. Time to step out onto the street."
+				"Солнце уже высоко, а голова всё тяжёлая, как свинец. Пора выйти на улицу.",
+				"Sun's high already and my head still feels like lead. Time to step out onto the street."
 			)))
+
+func begin_next_night_watch(save_path: String = CampaignStateStore.DEFAULT_SAVE_PATH) -> bool:
+	var campaign := _campaign()
+	if _transitioning or campaign == null or campaign.phase != CampaignStateStore.PHASE_DAY_TOWN \
+			or campaign.day_index < 1:
+		return false
+	_transitioning = true
+	door_knock.cancel()
+	var night := campaign.start_next_night_shift(_world(), _knowledge(), save_path)
+	if DisplayServer.get_name() == "headless":
+		return _enter_next_night()
+	player.set_movement_locked(true)
+	var interaction := player.get_node("InteractionController") as InteractionController
+	interaction.is_ui_blocked = true
+	interaction.refresh_prompt()
+	sfx_player.stream = BED_CREAK_SFX
+	sfx_player.play()
+	fade_rect.visible = true
+	fade_rect.color = Color(0, 0, 0, 0)
+	sleep_title_label.text = GameLocale.pick(
+		"НОЧЬ %d · %d АПРЕЛЯ 1890 · 23:00" % [night, 13 + night],
+		"NIGHT %d · APRIL %d, 1890 · 11:00 P.M." % [night, 13 + night])
+	sleep_title_label.modulate.a = 0.0
+	sleep_title_label.show()
+	var tw := create_tween()
+	tw.tween_property(fade_rect, "color:a", 1.0, 0.75).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(sleep_title_label, "modulate:a", 1.0, 0.35)
+	tw.tween_interval(1.15)
+	tw.tween_property(sleep_title_label, "modulate:a", 0.0, 0.32)
+	tw.tween_callback(_enter_next_night)
+	return true
+
+func _enter_next_night() -> bool:
+	IntroCard.spare_next_card = true
+	return get_tree().change_scene_to_file(NIGHT_OFFICE_SCENE) == OK
 
 func complete_sleep_immediate(save_path: String = CampaignStateStore.DEFAULT_SAVE_PATH) -> void:
 	var campaign := _campaign()
 	if campaign != null:
 		campaign.complete_sleep_to_day(_world(), _knowledge(), save_path)
 	apply_room_time_mode(true)
+	room_builder.refresh_locale()
 
 func _open_notebook() -> void:
-	if document_viewer == null:
-		return
-	var body := build_case_notebook_text(_knowledge(), _campaign())
-	document_viewer.open_document(
-		"elias_case_notebook",
-		GameLocale.pick("ТЕТРАДЬ ЭЛИАСА КРЕЙНА", "ELIAS CRANE — CASE NOTEBOOK"),
-		body,
-		GameLocale.pick("[E / Esc] Закрыть тетрадь", "[E / Esc] Close Notebook")
-	)
+	CaseNotebook.open_in(document_viewer, _knowledge(), _campaign())
 
 ## Reads ONLY KnowledgeState + CampaignState — never peeks into objective WorldState.
 static func build_case_notebook_text(knowledge: KnowledgeStateStore, campaign: CampaignStateStore) -> String:
-	var day_num := campaign.day_index if campaign != null else 1
-	var wallet_str := CampaignStateStore.format_cents(campaign.wallet_cents) if campaign != null else "$2.50"
-	var wage_str := CampaignStateStore.format_cents(campaign.last_shift_wage_cents) if campaign != null else "$2.00"
-	var filed_word := knowledge.recall_value(&"filed_word_core_hook", "") if knowledge != null else ""
-	var saw_window := knowledge != null and knowledge.knows(&"saw_window_event")
-	var signed_at := knowledge.recall_value(&"signed_on_at", "") if knowledge != null else ""
-
-	if GameLocale.is_ru():
-		var note := "ЗАПИСИ ОПЕРАТОРА — ДЕНЬ %d (АПРЕЛЬ 1890)\n────────────────────────────────\n" % day_num
-		note += "В кармане: %s (за прошлую ночную смену: %s)\n" % [wallet_str, wage_str]
-		if not signed_at.is_empty():
-			note += "В журнале заступил: %s\n" % signed_at
-		note += "\nЧТО ОСТАЛОСЬ В ПАМЯТИ ПОСЛЕ НОЧИ:\n"
-		if not filed_word.is_empty():
-			note += "— Внеплановый вызов с мёртвой ветки MJ: в копию пошло «%s».\n" % filed_word
-		else:
-			note += "— Внеплановый вызов с ветки MJ остался без подшитой копии.\n"
-		if saw_window:
-			note += "— За северным окном у забора стоял человек без фонаря.\n"
-		note += "\nДНЕВНЫЕ ДЕЛА В БЛЭК-КРИКЕ:\n"
-		note += "• Зайти в салун «Медный Мул» — переговорить с барменом Сайласом Вэнсом.\n"
-		note += "• Проверить доску объявлений у депо и ворота старой ветки MJ.\n"
-		note += "• Расспросить про отца (д-р Артур Крейн) и закрытую врачебницу."
-		return note
-
-	var en := "OPERATOR NOTEBOOK — DAY %d (APRIL 1890)\n────────────────────────────────\n" % day_num
-	en += "In pocket: %s (last night's shift pay: %s)\n" % [wallet_str, wage_str]
-	if not signed_at.is_empty():
-		en += "Signed on in ledger: %s\n" % signed_at
-	en += "\nRETAINED FROM LAST NIGHT:\n"
-	if not filed_word.is_empty():
-		en += "— Unscheduled call on dead MJ line: copy filed as \"%s\".\n" % filed_word
-	else:
-		en += "— Unscheduled call on dead MJ line left unfiled.\n"
-	if saw_window:
-		en += "— Someone stood beyond the north glass without a lantern.\n"
-	en += "\nDAYTIME LEADS IN BLACK CREEK:\n"
-	en += "• Drop by The Copper Mule Saloon and talk with bartender Silas Vance.\n"
-	en += "• Check the depot noticeboard and the locked MJ spur gate.\n"
-	en += "• Ask about Dr. Arthur Crane's closed office across the planks."
-	return en
+	return CaseNotebook.build_text(knowledge, campaign)
 
 func _open_calendar() -> void:
 	if document_viewer == null:
@@ -526,6 +555,8 @@ static func build_landlady_note_text(campaign: CampaignStateStore) -> String:
 		body += closing + "\n\n"
 		body += "%s\n\n" % date
 		body += "— Clara Hargrove"
+	if campaign != null and campaign.rent_paid:
+		body += GameLocale.pick("\n\nПриписка: $4.00 получены. Благодарю.", "\n\nPostscript: $4.00 received. Thank you.")
 	return body
 
 func _step_outside() -> void:

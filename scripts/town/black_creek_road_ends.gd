@@ -5,11 +5,11 @@ signal approached(ru: String, en: String)
 
 func build(street: Node3D, night: bool) -> void:
 	if night:
-		_gate(street, -25.25, 22.8, 5.6, true)
-		_gate(street, 23.25, 22.8, 6.4, false)
+		_gate(street, BlackCreekLayout.NIGHT_WEST_GATE, BlackCreekLayout.AVENUE_Z, 5.6, true)
+		_gate(street, BlackCreekLayout.NIGHT_EAST_GATE, BlackCreekLayout.AVENUE_Z, 6.4, false)
 		return
-	_gate(street, -55.3, 22.8, 7.2, true)
-	_gate(street, 53.65, 23.0, 7.0, false)
+	_gate(street, BlackCreekLayout.WEST_GATE, BlackCreekLayout.AVENUE_Z, 7.2, true)
+	_gate(street, BlackCreekLayout.EAST_GATE, BlackCreekLayout.AVENUE_Z, 7.0, false)
 
 func _gate(street: Node3D, x: float, z: float, half: float, broken: bool) -> void:
 	for i in 5:

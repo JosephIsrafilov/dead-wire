@@ -8,11 +8,17 @@ extends CanvasLayer
 const FONT_REG := preload("res://assets/fonts/oldstandard/OldStandardTT-Regular.ttf")
 const PANEL_WIDTH := 720.0
 const PANEL_BOTTOM := -126.0
+const FADE_IN_SECONDS := 0.42
+const FADE_OUT_SECONDS := 1.10
 
 var _band: Control
 var _panel: PanelContainer
 var _label: Label
 var _tween: Tween
+var _queue: Array[String] = []
+var _gap := 0.0
+var _gap_remaining := 0.0
+var _blocked := false
 
 func _ready() -> void:
 	layer = 6
@@ -67,24 +73,63 @@ func _set_band_offset(value: float) -> void:
 	_band.offset_top = value
 	_band.offset_bottom = value
 
-func show_thought(text: String, hold_seconds: float = 5.5) -> void:
+func show_thought(text: String, hold_seconds: float = -1.0) -> void:
+	var hold := TextPacing.reading_seconds(text)
+	if hold_seconds >= 0.0:
+		if text.begins_with("[") and text.split(" ", false).size() <= 3:
+			hold = maxf(hold_seconds, 4.5)
+		else:
+			hold = maxf(hold_seconds, TextPacing.reading_seconds(text, 5.5))
+	_show_caption(text, hold)
+
+## Spoken lines have a tighter reading cap than internal monologue.
+func show_spoken_line(text: String, hold: float) -> void:
+	_show_caption(text, hold)
+
+func _show_caption(text: String, hold: float) -> void:
 	if _panel == null or text.is_empty():
 		return
 	clear_thought()
 	_label.text = text
+	var reveal := TextPacing.reveal_seconds(text)
+	_label.visible_characters = 0 if reveal > 0.0 else -1
 	_panel.show()
-	_panel.modulate.a = 1.0
-	_set_band_offset(PANEL_BOTTOM)
-	if not is_inside_tree():
-		return
-	_panel.modulate.a = 0.0
-	_set_band_offset(PANEL_BOTTOM + 6.0)
-	_tween = create_tween().set_trans(Tween.TRANS_SINE)
-	_tween.tween_property(_panel, "modulate:a", 1.0, 0.28)
-	_tween.parallel().tween_method(_set_band_offset, PANEL_BOTTOM + 6.0, PANEL_BOTTOM, 0.28)
-	_tween.tween_interval(hold_seconds)
-	_tween.tween_property(_panel, "modulate:a", 0.0, 0.85)
+	_panel.modulate.a = 1.0 if reveal == 0.0 else 0.0
+	_set_band_offset(PANEL_BOTTOM if reveal == 0.0 else PANEL_BOTTOM + 6.0)
+	_tween = create_tween()
+	if reveal > 0.0:
+		_tween.tween_property(_panel, "modulate:a", 1.0, FADE_IN_SECONDS).set_trans(Tween.TRANS_SINE)
+		_tween.parallel().tween_method(_set_band_offset, PANEL_BOTTOM + 6.0, PANEL_BOTTOM, FADE_IN_SECONDS)
+		_tween.parallel().tween_property(_label, "visible_characters", text.length(), reveal)
+	_tween.tween_interval(hold)
+	_tween.tween_property(_panel, "modulate:a", 0.0, FADE_OUT_SECONDS).set_trans(Tween.TRANS_SINE)
 	_tween.tween_callback(_panel.hide)
+	if _blocked:
+		_tween.pause()
+
+func queue_thoughts(lines: Array[String], gap_seconds: float = 1.6) -> void:
+	_queue.append_array(lines)
+	_gap = maxf(gap_seconds, 0.0)
+	_gap_remaining = _gap
+
+func set_pacing_blocked(blocked: bool) -> void:
+	if _blocked == blocked:
+		return
+	_blocked = blocked
+	visible = not blocked
+	if _tween != null and _tween.is_valid():
+		if blocked:
+			_tween.pause()
+		else:
+			_tween.play()
+
+func _process(delta: float) -> void:
+	if _blocked or _queue.is_empty() or _panel.visible:
+		return
+	_gap_remaining -= delta
+	if _gap_remaining <= 0.0:
+		show_thought(_queue.pop_front())
+		_gap_remaining = _gap
 
 func clear_thought() -> void:
 	if _tween != null and _tween.is_valid():
@@ -93,7 +138,7 @@ func clear_thought() -> void:
 		_panel.hide()
 
 func get_current_text() -> String:
-	return _label.text if _panel != null and _panel.visible else ""
+	return _label.text if _panel != null and _panel.visible and not _blocked else ""
 
 
 static func build_dawn_thoughts(knowledge: KnowledgeStateStore, _campaign: CampaignStateStore) -> Array[String]:
@@ -104,39 +149,49 @@ static func build_dawn_thoughts(knowledge: KnowledgeStateStore, _campaign: Campa
 
 	if filed_watcher:
 		lines.append(GameLocale.pick(
-			"На бланке так и торчит слово «WATCHER». Нахер я его туда вписал... Сайлас или Джед теперь точно докопаются.",
-			"The damn handover still says WATCHER. What the hell possessed me to write that... Jed or Silas'll hound me for it."
+			"На бланке так и осталось слово «WATCHER». Какого чёрта я его туда вписал... "
+			+ "Джед или Сайлас наверняка спросят.",
+			"The handover still bears the word WATCHER. What possessed me to ink that... "
+			+ "Jed or Silas is bound to ask."
 		))
 	elif filed_water:
 		lines.append(GameLocale.pick(
-			"Сука, башка трещит... рука строчила одно, а ключ отбил совсем другое. Хорошо хоть по ленте сверил.",
-			"Hell, my head's splitting... hand wrote one thing while the key beat out another. Good thing I checked the tape."
+			"Голова раскалывается... рука выводила одно, а ключ отбил совсем другое. "
+			+ "Хорошо хоть по ленте сверил.",
+			"My head's splitting... my hand wrote one thing while the key beat out another. "
+			+ "Good thing I checked the tape."
 		))
 	else:
 		lines.append(GameLocale.pick(
-			"Ветер с ручья режет до костей. Блядская смена... последний лист так и валяется на столе.",
-			"Wind off the creek cuts right to the bone. Damned shift... left that last sheet untouched."
+			"Ветер с ручья пробирает до костей. Тяжёлая выдалась смена... "
+			+ "последний лист так и остался на столе.",
+			"Wind off the creek cuts right to the bone. Hard shift... "
+			+ "that last sheet stayed unfiled on the desk."
 		))
 
 	if saw_window:
 		lines.append(GameLocale.pick(
-			"Какого хрена там ночью без фонаря кто-то торчал у забора... а в грязи под окном ни единого следа.",
-			"Who the hell was standing out by the fence without a lantern... and not one boot print in the mud underneath."
+			"Кто там ночью без фонаря стоял у забора... а в грязи под окном ни единого следа.",
+			"Someone stood out by the fence without a lantern... "
+			+ "and left not one boot print in the mud underneath."
 		))
 	else:
 		lines.append(GameLocale.pick(
-			"Пусто и тихо, хоть волком вой. И салун, сука, до полудня на замке.",
-			"Dead quiet out here. Saloon's bolted shut till noon, of course."
+			"Пусто и тихо, хоть на всю долину кричи. И салун, само собой, до полудня на засове.",
+			"Dead quiet along the planks. The saloon's bolted till noon, as ever."
 		))
 
 	lines.append(GameLocale.pick(
-		"Вон пансион Харгроув в конце настила. Доползти бы до койки, пока ноги держат.",
-		"Hargrove's boarding house is at the far end of the planks. Just get to the bunk before my legs give out."
+		"Вон пансион Харгроув в конце настила. Добраться бы до койки, пока ноги держат.",
+		"Hargrove's boarding house stands at the far end of the planks. "
+		+ "Reach the bunk while my legs still hold."
 	))
 	return lines
 
 static func build_sunny_morning_thought() -> String:
 	return GameLocale.pick(
-		"Солнце бьёт в глаза. «Медный Мул» открыли — пора выпить и вытянуть из бармена пару слов.",
-		"Sun's straight in my eyes. The Copper Mule is open—time for a drink and a word with Silas."
+		"Горное солнце режет глаза. «Медный Мул» уже открыт — "
+		+ "самое время выпить кофе и перемолвиться словом с барменом.",
+		"Mountain sun hits straight in the eyes. The Copper Mule is open—"
+		+ "time for coffee and a word with the bartender."
 	)

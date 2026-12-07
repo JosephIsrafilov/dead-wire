@@ -53,7 +53,7 @@ func _run() -> void:
 		"Amending WATER gets the sender's 'WATER TO HAND GN' as one schedule"): return
 	_play_out(scheduler)
 
-	if not _a(_resolve_hook(session, scheduler, paper, scen3, "WAITER"),
+	if not _a(_resolve_hook(session, scheduler, paper, scen3, "WADER"),
 		"The wrong-word amendment resolves the hook"): return
 	if not _a(_closing_rides(director, scheduler, encoder, compiler, "SAID WHAT GN"),
 		"A wrong word gets 'SAID WHAT GN'"): return
@@ -104,12 +104,12 @@ func _run() -> void:
 	templated.wire_reply_by_outcome = {"amended_other": "SAID {word}"}
 	templated.wire_reply_fallback = "SAID WHAT"
 	if not _a(templated.get_validation_errors().is_empty(), "The templated copy validates"): return
-	if not _a(_resolve_hook(session, scheduler, paper, templated, "WAITER"),
+	if not _a(_resolve_hook(session, scheduler, paper, templated, "WADER"),
 		"The templated hook resolves with an encodable word"): return
-	if not _a(_closing_rides(director, scheduler, encoder, compiler, "SAID WAITER GN"),
+	if not _a(_closing_rides(director, scheduler, encoder, compiler, "SAID WADER GN"),
 		"An encodable {word} substitution rides the wire"): return
 	_play_out(scheduler)
-	if not _a(session.get_filed_word() == "WAITER", "The session remembers the filed word"): return
+	if not _a(session.get_filed_word() == "WADER", "The session remembers the filed word"): return
 
 	if not _a(_resolve_hook(session, scheduler, paper, templated, "QUIT"),
 		"The templated hook resolves with an unencodable word"): return
@@ -159,7 +159,7 @@ func _resolve_hook(
 		return false
 	if not session.start_transmission():
 		return false
-	scheduler.advance_time(3.7)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
 	var guard := 0
 	while paper.is_copy_in_progress() and guard < 400:
 		paper.advance_paper(0.25)

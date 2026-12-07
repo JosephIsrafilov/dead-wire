@@ -33,6 +33,8 @@ signal transmission_finished(scenario: TelegraphScenarioData)
 signal copy_finished(scenario_id: String)
 signal verification_requested()
 signal routing_requested(expected_action: String)
+var routing_rule: Callable
+
 signal routing_resolved(action_taken: String, outcome: RoutingOutcome)
 signal commit_requested(options: Array[TelegraphCommitOption])
 signal commit_resolved(action_id: StringName, result_text: String)
@@ -101,6 +103,7 @@ var _consequence_visibility_timeout: float = 0.0
 ## closing) run on the same scheduler; their completion must never be mistaken
 ## for the telegram ending.
 var _active_schedule: MorsePlaybackScheduleData = null
+var telegram_strip_number := 0
 ## How the current slot's filing decision resolved (TelegraphScenarioData
 ## OUTCOME_* ids). Drives the scenario's per-outcome consequence event.
 var _resolved_outcome: StringName = &""
@@ -254,6 +257,7 @@ func load_scenario(scenario: TelegraphScenarioData) -> bool:
 	_consequence_requires_visibility = false
 	_consequence_visible = false
 	_consequence_visibility_timeout = 0.0
+	telegram_strip_number = 0
 	_set_state(State.READY)
 	scenario_loaded.emit(_current_scenario)
 	return true
@@ -283,6 +287,7 @@ func start_transmission() -> bool:
 		return false
 	# Ownership: only this schedule's completion is the telegram ending.
 	_active_schedule = sched
+	telegram_strip_number = tape_register.get_strip_count() if tape_register != null else 0
 	# The whisper follows the same schedule the sounder plays: each letter of
 	# what Elias hears is authorized exactly when the wire finishes it.
 	_prepare_perception(_current_scenario.transmission_data.elias_perception)
@@ -336,6 +341,10 @@ func _on_scheduler_completed(schedule: MorsePlaybackScheduleData) -> void:
 	# The whisper finishes its word before t0: letters the clock never crossed
 	# are said now, so the voice is complete when the sender stops.
 	_flush_perception()
+	var received := _current_scenario.transmission_data.elias_perception.split(" ", false)
+	var listener := _get_knowledge_state()
+	if listener != null and not received.is_empty() and received[0] == "MJ":
+		listener.learn(&"heard_mj_wire_call")
 	_active_schedule = null
 
 	# Fallback check for attention event before completion
@@ -431,7 +440,7 @@ func _close_live_sheet_for_terminal() -> void:
 	if knowledge != null:
 		knowledge.learn(StringName("incomplete_copy_%s" % _current_scenario.scenario_id))
 
-## Records the player's inspection of the finished transcript. Decisions are not
+## Records the player's inspection of the finished transcript. Non-route decisions are not
 ## exposed until this method succeeds, and the gate can only be passed once.
 func mark_transcript_verified() -> bool:
 	if _state != State.VERIFYING or _transcript_verified or _current_scenario == null:
@@ -659,17 +668,22 @@ func lapse_routing(action: String = "NO ORDER") -> bool:
 func submit_routing_decision(action: String) -> bool:
 	if _decision_in_progress or not RouteAction.is_valid(action):
 		return false
-	if _state != State.AWAITING_ROUTE or _current_scenario == null:
+	if not can_submit_route():
 		return false
 	return _resolve_routing(action, false)
+
+func can_submit_route() -> bool:
+	return _current_scenario != null and _current_scenario.requires_routing \
+		and _state == State.AWAITING_ROUTE
 
 func _resolve_routing(action: String, is_lapse: bool) -> bool:
 	if _decision_in_progress or _current_scenario == null:
 		return false
 	var scenario := _current_scenario
 	var identifier := scenario.scenario_id
+	var expected: String = routing_rule.call(scenario) if routing_rule.is_valid() else scenario.expected_routing_action
 	var outcome: RoutingOutcome = RoutingOutcome.LAPSED if is_lapse \
-		else (RoutingOutcome.CORRECT if action == scenario.expected_routing_action else RoutingOutcome.INCORRECT)
+		else (RoutingOutcome.CORRECT if action == expected else RoutingOutcome.INCORRECT)
 	_decision_in_progress = true
 	_close_live_sheet_for_terminal()
 	var world := _get_world_state()
@@ -737,6 +751,7 @@ func reset_session() -> void:
 		scheduler.reset()
 
 	_current_scenario = null
+	telegram_strip_number = 0
 	_attention_event_fired = false
 	_transcript_verified = false
 	_commit_resolved = false

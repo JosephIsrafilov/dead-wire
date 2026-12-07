@@ -21,7 +21,7 @@ color = Color(0.32, 0.23, 0.14, 0.55)
 thickness = 1
 
 [node name="DocumentViewer" type="CanvasLayer"]
-layer = 10
+layer = 20
 visible = false
 script = ExtResource("1_viewer")
 
@@ -31,7 +31,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.025, 0.02, 0.72)
+color = Color(0.03, 0.025, 0.02, 0.56)
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 anchors_preset = 15
@@ -63,6 +63,7 @@ theme_override_fonts/font = ExtResource("3_serif")
 theme_override_font_sizes/font_size = 21
 text = ""
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="HSeparator" type="HSeparator" parent="CenterContainer/PanelContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -91,6 +92,7 @@ theme_override_fonts/font = ExtResource("3_serif")
 theme_override_font_sizes/font_size = 13
 text = "[E / Esc] Put Down Document"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="TranscriptSheet" type="TextureRect" parent="."]
 visible = false

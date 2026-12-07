@@ -21,14 +21,14 @@ func require(ok: bool, text: String) -> bool:
 func _run() -> void:
 	print("--- Starting Menu Frame Fit Test Suite ---")
 
-	var office_frame := _frame(ReadabilityPolicy.INTERNAL_SIZE)
+	var office_frame := _frame(ReadabilityPolicy.UI_SIZE)
 	var pause := (load("res://scenes/ui/pause_menu.tscn") as PackedScene).instantiate() as CanvasLayer
 	office_frame.add_child(pause)
 	pause.visible = true
 	await process_frame
 	await process_frame
 	var panel := pause.get_node("CenterContainer/PanelContainer") as Control
-	var frame_rect := Rect2(Vector2.ZERO, Vector2(ReadabilityPolicy.INTERNAL_SIZE))
+	var frame_rect := Rect2(Vector2.ZERO, Vector2(ReadabilityPolicy.UI_SIZE))
 	if not require(frame_rect.encloses(panel.get_global_rect()),
 			"Pause menu fits the 960x540 office frame (%s)" % panel.get_global_rect()): return
 	var quit_button := pause.get("quit_button") as Control

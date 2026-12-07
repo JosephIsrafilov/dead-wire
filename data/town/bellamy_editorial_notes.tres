@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "Заметки Гектора Беллами"
+title_en = "Hector Bellamy — Desk Notes"
+body_ru = "В подшивку оба выпуска, ранний и поздний. Не смешивать.\n\nВ следующий раз требовать, чтобы исправления от компании приносили под подпись, а не передавали шёпотом через наборщика.\n\nГ. Б."
+body_en = "File both editions, early and late. Keep them separate.\n\nNext time, insist any correction from the company be brought under signature, not whispered through the compositor.\n\nH. B."

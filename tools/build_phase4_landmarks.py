@@ -17,6 +17,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import random
 import struct
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence, Tuple
@@ -47,6 +48,7 @@ MATERIALS: Dict[str, Tuple[str, Color, float, float]] = {
     "rust": ("Rusted rail", (0.33, 0.16, 0.095, 1), 0.82, 0.30),
     "ochre": ("Yellow boy water", (0.60, 0.29, 0.075, 1), 0.42, 0.0),
     "water": ("Black Creek water", (0.18, 0.31, 0.33, 1), 0.18, 0.05),
+    "trough_water": ("Dark trough water", (0.046, 0.067, 0.057, 1), 0.16, 0.04),
     "glass": ("Bottle glass", (0.18, 0.30, 0.27, 0.82), 0.20, 0.05),
     "paper": ("Aged paper", (0.66, 0.57, 0.40, 1), 0.90, 0.0),
     "ink": ("Letterpress ink", (0.09, 0.065, 0.045, 1), 0.94, 0.0),
@@ -248,14 +250,13 @@ def add_poster(asset: Asset, name: str, center: Vec3, size: Tuple[float, float],
         points = [(cx + w / 2, cy - h / 2, cz), (cx - w / 2, cy - h / 2, cz),
                   (cx - w / 2, cy + h / 2, cz), (cx + w / 2, cy + h / 2, cz)]
         normal = (0, 0, -1)
-    elif face == "-x":
-        points = [(cx, cy - h / 2, cz + w / 2), (cx, cy - h / 2, cz - w / 2),
-                  (cx, cy + h / 2, cz - w / 2), (cx, cy + h / 2, cz + w / 2)]
-        normal = (-1, 0, 0)
-    elif face == "+x":
-        points = [(cx, cy - h / 2, cz - w / 2), (cx, cy - h / 2, cz + w / 2),
-                  (cx, cy + h / 2, cz + w / 2), (cx, cy + h / 2, cz - w / 2)]
-        normal = (1, 0, 0)
+    elif face in ("-x", "+x"):
+        # Left-to-right as seen from outside the wall, not from inside it.
+        side = -1 if face == "-x" else 1
+        left, right = cz + side * w / 2, cz - side * w / 2
+        points = [(cx, cy - h / 2, left), (cx, cy - h / 2, right),
+                  (cx, cy + h / 2, right), (cx, cy + h / 2, left)]
+        normal = (side, 0, 0)
     else:
         raise ValueError("add_poster face must be one of +z -z +x -x, got %r" % face)
     p.add_face(points, normal, [(0, 1), (1, 1), (1, 0), (0, 0)])
@@ -389,42 +390,100 @@ def build_blacksmith() -> Asset:
     return a
 
 
+def marshal_sign_png(name: str) -> bytes:
+    blade = name == 'print_jail_blade'
+    w, h = (128, 56) if blade else (512, 70)
+    rng = random.Random(189004 if blade else 189007)
+    im = Image.new('RGB', (w, h))
+    base = (53, 49, 43) if blade else (75, 57, 41)
+    for y in range(h):
+        grain = rng.randint(-5, 5)
+        for x in range(w):
+            delta = grain + rng.randint(-3, 3) - (5 if y in (2, h-3) else 0)
+            im.putpixel((x, y), tuple(c+delta for c in base))
+    d = ImageDraw.Draw(im)
+    d.rectangle((4, 4, w-5, h-5), outline='#a3885c', width=1)
+    title = 'JAIL' if blade else 'TOWN MARSHAL  ·  BLACK CREEK JAIL'
+    font_size = 37 if blade else 29
+    font = ImageFont.truetype(str(FONT_PATH), font_size)
+    while d.textlength(title, font=font) > w-22:
+        font_size -= 1
+        font = ImageFont.truetype(str(FONT_PATH), font_size)
+    d.text((w/2, h/2+1), title, anchor='mm', font=font, fill='#d8bd8e', stroke_width=1)
+    out = io.BytesIO()
+    im.save(out, format='PNG')
+    return out.getvalue()
+
+
 def build_calaboose() -> Asset:
     a = Asset("stone_calaboose")
-    add_box(a, "Foundation", (0, 0.20, 0), (5.5, 0.40, 6.5), "stone_dark")
-    add_box(a, "BackWall", (0, 1.95, -3.0), (5.2, 3.5, 0.45), "stone")
-    add_box(a, "WestWall", (-2.38, 1.95, 0), (0.45, 3.5, 5.6), "stone")
-    add_box(a, "EastWall", (2.38, 1.95, 0), (0.45, 3.5, 5.6), "stone")
-    # The front wall is built *around* the door and the two lights. The door bay
-    # keeps the 1.72 m opening the old wall had (the oak door and its lintel fill
-    # it), and each slit is a true 0.30 x 0.80 aperture cut through the 0.45 stone
-    # at |x| 1.44 — 0.445 m clear of the oak jambs at |x| .715-.845, so nothing
-    # clips the door reveal and the light reads through the wall from an angle.
-    add_wall_with_openings(a, "FrontWest", -2.58, -0.86, 0.20, 3.70, 3.0, 0.45, "stone",
-                           [(-1.44, 2.15, 0.30, 0.80)])
-    add_wall_with_openings(a, "FrontEast", 0.86, 2.58, 0.20, 3.70, 3.0, 0.45, "stone",
-                           [(1.44, 2.15, 0.30, 0.80)])
-    add_box(a, "Lintel", (0, 3.54, 3.0), (1.75, 0.42, 0.48), "stone_dark")
-    add_box(a, "Roof", (0, 3.83, 0), (5.55, 0.30, 6.55), "roof")
-    add_box(a, "OakDoor", (0, 1.50, 3.25), (1.45, 2.35, 0.12), "wood_dark")
-    # The cut faces of the wall pieces are the reveals. Set a dark lining 0.20 back
-    # from the outer face so the aperture reads as depth through 0.45 m of stone
-    # rather than a black sticker on the surface, and drop one iron bar in it.
-    for x in (-1.44, 1.44):
-        add_box(a, "SlitLining" + str(x), (x, 2.15, 3.02), (0.30, 0.80, 0.02), "dark_glass")
-        add_box(a, "SlitBar" + str(x), (x, 2.15, 3.16), (0.045, 0.74, 0.045), "iron")
-    for x in (-.78, .78):
-        add_box(a, 'Jail door jamb', (x, 1.58, 3.31), (.13, 2.43, .17), 'wood')
-    add_box(a, 'Jail door threshold', (0, .33, 3.46), (1.7, .15, .44), 'stone_dark')
-    for y in (.64, 2.32):
-        add_box(a, 'Jail strap hinge', (-.46, y, 3.34), (.49, .12, .055), 'rust')
-    add_box(a, 'Jail lock plate', (.56, 1.48, 3.40), (.18, .24, .07), 'rust')
-    add_box(a, "DoorBar", (0, 1.58, 3.36), (1.65, 0.14, 0.14), "iron")
-    # The bill is pasted to the west wall, in the wall plane, on a thin board so it
-    # casts and shades like paper on stone rather than a card standing in the yard.
-    add_box(a, "WantedBackingBoard", (-2.612, 1.92, 0.10), (0.045, 1.50, 1.00), "wood_dark")
-    add_poster(a, "WantedPoster", (-2.638, 1.92, 0.10), (0.92, 1.42), "print_wanted", "-x")
-    a.empty("COL_Calaboose_Walls", {"shape": "boxes", "boxes": [[0, 1.95, -3, 5.2, 3.5, 0.45], [-2.38, 1.95, 0, 0.45, 3.5, 5.6], [2.38, 1.95, 0, 0.45, 3.5, 5.6], [-1.72, 1.95, 3, 1.72, 3.5, 0.45], [1.72, 1.95, 3, 1.72, 3.5, 0.45]]})
+    # Rough stone block behind a timber office. The two rear apertures are
+    # built around their reveals, not painted onto the masonry.
+    add_box(a, 'CellFoundation', (0, .18, -2.07), (4.95, .36, 4.28), 'stone_dark')
+    add_box(a, 'CellWest', (-2.21, 1.72, -1.92), (.45, 3.12, 3.84), 'stone')
+    add_box(a, 'CellEast', (2.21, 1.72, -1.92), (.45, 3.12, 3.84), 'stone')
+    for side, x in [('W', -1.28), ('E', 1.28)]:
+        limits = (-2.43, 0) if x < 0 else (0, 2.43)
+        add_wall_with_openings(a, 'CellRear'+side, *limits, .16, 3.28, -4.0, .46,
+                               'stone', [(x, 2.04, .58, .78)])
+        add_box(a, f'SlitLining{side}', (x, 2.04, -3.82), (.57, .77, .018), 'dark_glass')
+        add_box(a, f'SlitSill{side}', (x, 1.61, -4.21), (.79, .14, .32), 'stone_dark')
+        for i, dx in enumerate((-.17, 0, .17)):
+            add_box(a, f'SlitBar{side}{i}', (x+dx, 2.04, -4.10), (.043, .78, .046), 'iron')
+        for i, y in enumerate((1.86, 2.22)):
+            add_box(a, f'SlitStrap{side}{i}', (x, y, -4.13), (.58, .043, .036), 'iron')
+    add_gable_prism(a, 'CellShingleRoof', (0, 3.21, -2.1), 5.12, 4.43, .12, .64, 'roof')
+    add_box(a, 'CellBrickStack', (1.47, 4.04, -2.95), (.62, 1.64, .57), 'brick')
+    add_box(a, 'CellChimneyCrown', (1.47, 4.89, -2.95), (.79, .15, .74), 'stone_dark')
+    add_box(a, 'CellFlue', (1.47, 4.973, -2.95), (.42, .04, .37), 'iron')
+
+    add_box(a, 'OfficePlinth', (0, .14, 2.6), (5.65, .28, 5.2), 'stone')
+    add_box(a, 'OfficeShell', (0, 1.84, 2.52), (5.6, 3.22, 5.04), 'wood')
+    add_gable_prism(a, 'OfficeRoof', (0, 3.42, 2.56), 5.95, 5.48, .12, .90, 'roof')
+    add_box(a, 'FalseFrontHead', (0, 3.96, 5.08), (5.6, 1.03, .25), 'wood')
+    add_box(a, 'FalseFrontCrown', (0, 4.49, 5.15), (5.82, .15, .40), 'wood_dark')
+    add_box(a, 'FalseFrontDrip', (0, 4.39, 5.15), (5.73, .09, .33), 'wood_light')
+    for x in (-2.70, 2.70):
+        add_box(a, 'FacadeCorner', (x, 2.34, 5.19), (.19, 4.10, .15), 'wood_dark')
+    add_wall_with_openings(a, 'OfficeClapboard', -2.8, 2.8, .28, 3.45, 5.11, .16, 'wood',
+                           [(0.0, 1.52, 1.23, 2.22), (-1.55, 1.89, .98, 1.22)])
+    add_box(a, 'OfficeDoor', (0, 1.51, 5.18), (1.20, 2.24, .11), 'wood_dark')
+    for x in (-.65, .65):
+        add_box(a, 'OfficeDoorCasing', (x, 1.52, 5.22), (.14, 2.36, .17), 'wood_light')
+    for y in (.48, 1.43, 2.53):
+        add_box(a, 'OfficeDoorRail', (0, y, 5.249), (1.16, .125, .055), 'wood')
+    for x in (-.45, .45):
+        add_box(a, 'OfficeDoorStile', (x, 1.51, 5.25), (.11, 2.18, .045), 'wood')
+    add_box(a, 'OfficeDoorHead', (0, 2.72, 5.22), (1.46, .16, .21), 'wood_light')
+    add_cylinder(a, 'OfficeDoorKnob', (.42, 1.42, 5.31), .045, .095, 'iron', sides=8)
+    add_box(a, 'OfficeSashShadow', (-1.55, 1.89, 5.061), (.98, 1.22, .025), 'dark_glass')
+    for x in (-2.08, -1.55, -1.02):
+        add_box(a, 'OfficeSashStile', (x, 1.89, 5.19), (.064, 1.31, .16), 'wood_dark')
+    for y in (1.25, 1.88, 2.54):
+        add_box(a, 'OfficeSashRail', (-1.55, y, 5.19), (1.12, .075, .17), 'wood_dark')
+    add_box(a, 'OfficeSashSill', (-1.55, 1.22, 5.25), (1.19, .10, .26), 'wood_light')
+
+    add_box(a, 'PorchMasonry', (0, .13, 5.89), (5.52, .26, 1.48), 'stone_dark')
+    for i in range(9):
+        add_box(a, f'PorchBoard{i}', (0, .282, 5.19+i*.178), (5.62, .036, .171), 'wood')
+    add_box(a, 'PorchBottomTread', (0, .047, 6.79), (2.28, .094, .37), 'wood')
+    add_box(a, 'PorchUpperTread', (0, .100, 6.61), (2.22, .195, .35), 'wood')
+    for x in (-2.48, 1.14, 2.48):
+        add_box(a, f'PorchPost{x}', (x, 1.65, 6.51), (.18, 2.70, .19), 'wood_dark')
+        add_box(a, 'PorchPostFoot', (x, .40, 6.51), (.24, .19, .24), 'stone')
+        add_beam(a, 'PorchKneeBrace', (x, 2.53, 6.51), (x, 2.98, 5.94), .105, 'wood')
+    add_box(a, 'PorchFascia', (0, 3.00, 6.66), (5.83, .17, .14), 'wood_dark')
+    add_beam(a, 'PorchShedRoof', (0, 3.31, 5.06), (0, 3.09, 6.77), 5.91, 'roof', .12)
+    add_box(a, 'MarshalBoardFrame', (0, 3.90, 5.259), (4.82, .76, .14), 'wood_dark')
+    add_poster(a, 'MarshalBoard', (0, 3.90, 5.334), (4.64, .62), 'print_marshal_board')
+    add_box(a, 'WantedBackingBoard', (1.81, 1.92, 5.227), (1.09, 1.48, .08), 'wood_dark')
+    add_poster(a, 'WantedPoster', (1.81, 1.92, 5.270), (.91, 1.35), 'print_wanted')
+    add_beam(a, 'JailSignBracket', (2.18, 3.00, 5.24), (2.18, 3.0, 6.35), .055, 'iron')
+    for z in (5.76, 6.17):
+        add_box(a, 'JailSignLoop', (2.18, 2.90, z), (.035, .22, .036), 'iron')
+    add_box(a, 'JailSignIron', (2.18, 2.71, 5.965), (.074, .34, .69), 'iron')
+    for side, x in [('-x', 2.14), ('+x', 2.22)]:
+        add_poster(a, 'JailSignLettering'+side, (x, 2.71, 5.965), (.62, .27), 'print_jail_blade', side)
     return a
 
 
@@ -493,13 +552,26 @@ def build_bridge_trough() -> Asset:
     # Keep the approach lane clear of the former centerline bank stones.
     # Bridge origin (46.5, 0, 23) keeps the trough interaction at (23.5, 0, 29.4).
     tx, tz = -23.0, 6.4
-    add_box(a, "TroughBody", (tx, 0.42, tz), (2.45, 0.84, 0.92), "wood_light")
-    add_box(a, "TroughWater", (tx, 0.85, tz), (2.15, 0.06, 0.66), "water")
-    add_box(a, "PumpStand", (tx + 1.35, 1.05, tz), (0.30, 1.65, 0.30), "iron")
-    add_beam(a, "PumpHandle", (tx + 1.35, 1.72, tz), (tx + 0.55, 1.72, tz + 0.25), 0.10, "iron")
-    add_cylinder(a, "PumpSpout", (tx + 1.35, 1.45, tz - 0.32), 0.10, 0.72, "iron", 8, rot_y=math.pi / 2)
-    add_box(a, "TroughFootL", (tx - 0.82, 0.18, tz), (0.18, 0.36, 0.96), "wood_dark")
-    add_box(a, "TroughFootR", (tx + 0.82, 0.18, tz), (0.18, 0.36, 0.96), "wood_dark")
+    add_box(a, "TroughBottom", (tx, .31, tz), (2.38, .16, .86), "wood_dark")
+    for side in (-1, 1):
+        for row in range(3):
+            add_box(a, "TroughSideStave", (tx, .465 + row * .144, tz + side * (.382 + row * .015)),
+                    (2.43, .141, .092), "wood_light" if row == 2 else "wood")
+        add_box(a, "TroughEnd", (tx + side * 1.165, .565, tz), (.096, .48, .91), "wood")
+        add_box(a, "TroughFoot", (tx + side * .82, .155, tz), (.22, .31, .94), "wood_dark")
+        x = tx + side * .88
+        for edge in (-1, 1):
+            add_beam(a, "TroughIronHoop", (x, .275, tz + edge * .435), (x, .815, tz + edge * .462),
+                     .067, "iron", .024)
+            add_box(a, "HoopFold", (x, .832, tz + edge * .419), (.068, .018, .094), "iron")
+        add_box(a, "HoopUnderstrap", (x, .226, tz), (.068, .026, .89), "iron")
+    add_box(a, "TroughWater", (tx, .676, tz), (2.25, .014, .768), "trough_water")
+    px, pz = tx + .77, tz + .36
+    add_cylinder(a, "PumpFlange", (px, .849, pz), .115, .034, "iron", 10)
+    add_cylinder(a, "PumpStand", (px, 1.16, pz), .075, .62, "iron", 10, .060)
+    add_cylinder(a, "PumpHead", (px, 1.477, pz), .09, .105, "iron", 10, .076)
+    add_beam(a, "PumpHandle", (px, 1.496, pz), (px + .30, 1.280, pz), .044, "iron")
+    add_beam(a, "PumpSpout", (px, 1.33, pz), (px, 1.24, pz - .29), .068, "iron")
     a.empty("COL_Bridge_Deck", {"shape": "tread_profile", "width": 4.6,
                                "profile_x_y": [[-6.37, 0], [-4.85, 0.39], [4.85, 0.39], [6.37, 0]]})
     a.empty("COL_Trough", {"shape": "box", "center": [tx, 0.42, tz], "size": [2.45, 0.84, 0.92]})
@@ -1078,10 +1150,12 @@ def make_glb(asset: Asset, out_path: Path) -> None:
         buffer_views.append(view)
         return len(buffer_views) - 1
 
-    def texture(path: Path, roughness: bool = False, limewash: bool = False) -> dict:
+    def texture(path: Path, roughness: bool = False, limewash: bool = False, png: bytes | None = None) -> dict:
         name = 'limewashed_plank' if limewash else path.stem
         if name not in texture_ids:
-            if roughness:
+            if png is not None:
+                data = png
+            elif roughness:
                 g = Image.open(path).convert('L')
                 white = Image.new('L', g.size, 255)
                 encoded = io.BytesIO()
@@ -1101,8 +1175,9 @@ def make_glb(asset: Asset, out_path: Path) -> None:
 
     for name in material_names:
         if name.startswith('print_'):
+            png = marshal_sign_png(name) if name in ('print_marshal_board', 'print_jail_blade') else None
             pbr = {'metallicFactor': 0.0, 'roughnessFactor': 0.95,
-                   'baseColorTexture': texture(PRINT_DIR / (name[6:] + '.png'))}
+                   'baseColorTexture': texture(PRINT_DIR / (name[6:] + '.png'), png=png)}
             materials.append({'name': name, 'pbrMetallicRoughness': pbr})
             continue
         _, col, rough, metal = MATERIALS[name]

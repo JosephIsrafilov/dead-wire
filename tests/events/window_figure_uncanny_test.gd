@@ -251,6 +251,17 @@ func _run() -> void:
 			and murmur._perception_text != stage_a_line,
 			"Stage B close window observation triggers distinct terrified reaction"):
 		return
+	var stage_b_line := murmur.get_display_text()
+	murmur._go_silent()
+	staging._on_figure_observed()
+	if not _a(murmur.get_display_text().is_empty(), "A single appearance only triggers one close reaction"):
+		return
+	off_fig.reset_state()
+	off_fig.trigger_event(10.0)
+	staging._on_figure_observed()
+	if not _a(not stage_b_line.is_empty() and murmur.get_display_text() == stage_b_line,
+			"A distinct close appearance can speak after the earlier Silence Three sighting"):
+		return
 
 	office.queue_free()
 	await process_frame

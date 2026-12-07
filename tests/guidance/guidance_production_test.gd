@@ -60,13 +60,13 @@ func _run() -> void:
 	director._slot_index = 2
 	guide._refresh_visible_context()
 	guide.repeat_current()
-	_check(guide.current_text.contains("paper tape") and not guide.current_text.contains("WATCHER"),
-		"Third-slot post-read guidance points at the objective tape")
+	_check(guide.current_text.is_empty() and guide._context == &"",
+		"Even requested guidance does not direct the third-slot comparison")
 	office.document_viewer.open_document(TapeRegisterController.TAPE_DOC_ID, "Tape", "Test")
 	office.document_viewer.close_document()
 	guide._refresh_visible_context()
 	guide.repeat_current()
-	_check(guide.current_text.is_empty(), "Reading the third-slot tape dismisses the reminder")
+	_check(guide.current_text.is_empty(), "Reading the third-slot tape does not queue a correction hint")
 
 	var settings := GameSettings.new()
 	settings.contextual_thoughts_enabled = false

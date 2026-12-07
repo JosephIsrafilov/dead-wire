@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting M1 Office Full Integration Test (M1 Final Acceptance Correction Gate) ---")
 
 	# Set up Autoloads if missing in headless runner
@@ -37,14 +38,18 @@ func _init() -> void:
 	# physical, then drive it through the paper's presentation tick.
 	office.operator_seat.sit_duration = 0.0
 	office.operator_seat.approach_duration = 0.0
-	office.operator_seat.sit()
 	var paper := office.get_node_or_null("TranscriptPaper") as TranscriptPaper
 	# The intro card is a world-covering surface; this suite inspects the night
 	# long after a real operator has dismissed it.
 	var intro := office.get_node_or_null("IntroCard") as IntroCard
 	if intro != null and intro.is_running():
 		intro.skip_immediately()
+	office.get_node("ShiftArrival").skip_immediately()
+	office.operator_seat.sit()
+	await process_frame
 	office.load_scenario_by_index(0)
+
+	(office.get_node("LampLife") as LampLife).set_wick_immediate(1.0)
 
 	# Track cycle completion signals
 	var cycle_completed_fired: Array[int] = [0]
@@ -69,10 +74,12 @@ func _init() -> void:
 	if not assert_condition(viewer.body_label.text == card.get_reference_text(), "Viewer body is the real MorseReferenceCard text"): return
 	if not assert_condition(["A", "C", "D", "E", "F", "G", "H", "I", "L", "N", "O", "R", "S", "T", "U", "W", "1", "7"].all(func(character: String) -> bool: return viewer.body_label.text.contains(character)), "Viewer Morse reference contains all 18 M1 characters"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 	if not assert_condition(not viewer.is_open(), "DocumentViewer closes"): return
 	card_act.interact()
 	if not assert_condition(viewer.is_open(), "2nd interaction with MorseReferenceCard opens DocumentViewer immediately"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 
 	# Test DispatchLedger repeated open
 	ledger_act.interact()
@@ -83,10 +90,12 @@ func _init() -> void:
 	if not assert_condition(not viewer.body_label.text.contains("COPIED"), "Before any traffic nothing claims work was done"): return
 	if not assert_condition(not viewer.body_label.text.contains("UNSCHEDULED"), "Unbooked traffic stays off the paper until the night produces it"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 	if not assert_condition(not viewer.is_open(), "DocumentViewer closes"): return
 	ledger_act.interact()
 	if not assert_condition(viewer.is_open(), "2nd interaction with DispatchLedger opens DocumentViewer immediately"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 
 	# 3. SCENARIO 1: BASELINE (TRAIN 17 CLEAR EAST)
 	world.reset_for_new_game()
@@ -103,22 +112,25 @@ func _init() -> void:
 	if not assert_condition(not key.is_enabled, "Key physically disabled while receiving"): return
 	if not assert_condition(not key_act.is_actionable, "Key is not actionable while receiving (status only)"): return
 
-	# Advance time through 13.60s (TRAIN 17 schedule duration)
-	office.session_controller.scheduler.advance_time(14.0)
+	# Complete the authored Train 17 schedule.
+	office.session_controller.scheduler.advance_time(office.session_controller.scheduler.get_total_duration_seconds() + 0.01)
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.COPYING, "t0 with a live sheet lands in COPYING"): return
 	_drain_paper(paper)
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.VERIFYING, "Transmission end waits for transcript verification"): return
 
+	office._process(0.0) # Refresh interaction state after manual presentation ticks.
 	# Test TranscriptPaper repeated open with revealed message
 	paper_act.interact()
 	if not assert_condition(viewer.is_open(), "1st interaction with TranscriptPaper opens DocumentViewer"): return
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Transcript inspection unlocks routing"): return
-	if not assert_condition(viewer.body_label.text == "TRAIN 17 CLEAR EAST", "Viewer displays 'TRAIN 17 CLEAR EAST'"): return
+	if not assert_condition(viewer.body_label.text == "BC TRAIN 17 ON TIME EAST", "Viewer displays the complete Train 17 copy"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 	if not assert_condition(not viewer.is_open(), "DocumentViewer closes"): return
 	paper_act.interact()
 	if not assert_condition(viewer.is_open(), "2nd interaction with TranscriptPaper opens DocumentViewer immediately"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 
 	# Plan 6.5: the order is given with the hand on the lever, not in a modal.
 	var locks_before := [office.player.is_movement_locked, office.player.is_look_locked]
@@ -156,6 +168,7 @@ func _init() -> void:
 	ledger_act.interact()
 	if not assert_condition(viewer.body_label.text.contains("TRAIN 17") and viewer.body_label.text.contains("FILED    CLEAR EAST"), "Ledger night entries record the filed CLEAR EAST order"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 	if not assert_condition(world.get_fact("train_17_routed_clear") == true, "WorldState recorded train_17_routed_clear = true"): return
 	board_act.interact()
 	if not assert_condition(not board.is_open and not office.player.is_look_locked, "Repeated routed-board interaction cannot open stale modal or lock the seated operator's look"): return
@@ -174,11 +187,12 @@ func _init() -> void:
 	office.session_controller.scheduler.advance_time(4.5)
 	if not assert_condition(office.door_attention.is_active, "Door attention active after 4.0s"): return
 	# Audio fairness by construction: a footstep never lands on a Morse MARK.
-	# Each step waits for the wire's next gap; the steps still all arrive.
+	# The entire step must fit the gap; a dense schedule can defer it until t0.
 	var sched := office.session_controller.scheduler
 	var landed_on_mark := false
 	var guard := 0
-	while office.door_attention.steps_played < 3 and guard < 400:
+	var step_budget := ceili((sched.get_total_duration_seconds() + 3.0) / 0.02)
+	while office.door_attention.steps_played < 3 and guard < step_budget:
 		var before := office.door_attention.steps_played
 		sched.advance_time(0.02)
 		office.door_attention._process(0.02)
@@ -191,13 +205,15 @@ func _init() -> void:
 	if not assert_condition(not landed_on_mark, "No footstep landed on a Morse mark"): return
 	if not assert_condition(not office.door_attention.is_active, "Door attention is completed and inactive"): return
 
-	# Complete transmission (total 15.60s) - proving Morse scheduler progressed
-	office.session_controller.scheduler.advance_time(14.0)
+	# Complete the authored Freight 71 schedule.
+	office.session_controller.scheduler.advance_time(office.session_controller.scheduler.get_total_duration_seconds() + 0.01)
 	_drain_paper(paper)
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.VERIFYING, "Scenario 2 waits for transcript verification"): return
+	office._process(0.0)
 	paper_act.interact()
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Scenario 2 transcript inspection unlocks routing"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 
 	# Route HOLD at the lever's HOLD notch (plan 6.5).
 	(board.get_node("HoldStopInteractable") as Interactable).interact()
@@ -228,26 +244,28 @@ func _init() -> void:
 	if not assert_condition(not office.window_observation.is_active, "Window figure is inactive during RECEIVING"): return
 	if not assert_condition(world.get_fact("window_event_occurred") != true, "Window event fact is not recorded during RECEIVING"): return
 
-	# Complete transmission (total 3.60s), then prove stale commit input is ignored.
-	office.session_controller.scheduler.advance_time(3.0)
+	# Complete the authored hook schedule, then prove stale commit input is ignored.
+	office.session_controller.scheduler.advance_time(office.session_controller.scheduler.get_total_duration_seconds() + 0.01)
 	_drain_paper(paper)
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.VERIFYING, "Scenario 3 waits for transcript verification"): return
 	if not assert_condition(not office.copy_commit_desk.is_enabled(), "Commit desk is disabled before inspection"): return
 	if not assert_condition(not office.session_controller.submit_commit(&"file_water"), "Commit before inspection is ignored"): return
 
-	# Prove layer separation: Sounder WATER (10 clicks) -> Paper WATCHER
+	# Prove layer separation: sounder MJ WATER versus the written MJ WATCHER.
 	var scen3 := office.session_controller.get_current_scenario()
-	if not assert_condition(scen3.transmission_data.true_message == "WATER", "TransmissionData true_message is WATER"): return
-	if not assert_condition(scen3.transmission_data.elias_perception == "WATER", "TransmissionData elias_perception is WATER"): return
-	if not assert_condition(scen3.transmission_data.written_transcript == "WATCHER", "TransmissionData written_transcript is WATCHER"): return
-	if not assert_condition(office.session_controller.sounder.down_clicks_played == 10, "Sounder played exactly 10 clicks for WATER"): return
+	if not assert_condition(scen3.transmission_data.true_message == "MJ WATER", "TransmissionData true_message is WATER"): return
+	if not assert_condition(scen3.transmission_data.elias_perception == "MJ WATER", "TransmissionData elias_perception is WATER"): return
+	if not assert_condition(scen3.transmission_data.written_transcript == "MJ WATCHER", "TransmissionData written_transcript is WATCHER"): return
+	if not assert_condition(office.session_controller.sounder.down_clicks_played == 16, "Sounder played exactly 16 clicks for MJ WATER"): return
 
 	# Inspect final transcript in viewer
+	office._process(0.0)
 	paper_act.interact()
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.AWAITING_COMMIT, "Transcript inspection unlocks commit desk"): return
 	if not assert_condition(office.copy_commit_desk.is_enabled(), "Commit desk is enabled after inspection"): return
-	if not assert_condition(viewer.body_label.text == "WATCHER", "Transcript paper displays WATCHER"): return
+	if not assert_condition(viewer.body_label.text == "MJ WATCHER", "Transcript paper displays WATCHER"): return
 	viewer.close_document()
+	viewer._finish_put_down()
 
 	# Unknown input and double input cannot alter the authored commit.
 	if not assert_condition(not office.session_controller.submit_commit(&"stale_action"), "Unknown commit action is ignored"): return
@@ -259,8 +277,15 @@ func _init() -> void:
 
 	# The neutral figure starts only after the recovery delay and remains observable
 	# for the consequence hold, independent of which copy was filed.
-	office.session_controller.advance_consequence(1.0)
-	if not assert_condition(office.window_observation.is_active and office.window_observation.get_visual_indicator().visible, "Window figure starts after commit recovery delay"): return
+	office.operator_seat.stand_duration = 0.0
+	(office.get_node("SeatedStationController") as SeatedStationController).stand_up_from_station()
+	office.player.aim_at(office.player.global_position + Vector3(0, 1.55, 3.0))
+	await physics_frame
+	await physics_frame
+	await process_frame
+	office.session_controller.advance_consequence(scen3.consequence_delay_seconds + 0.01)
+	await process_frame
+	if not assert_condition(office.window_observation.is_active and office.window_observation.get_visual_indicator().visible, "Window figure starts after commit recovery delay (active=%s, watched=%s, outcome=%s)" % [office.window_observation.is_active, office.window_observation._is_being_watched(), office.session_controller.get_resolved_outcome()]): return
 	# Stand where the opening is actually in front of the operator, and look
 	# through it. The window is in the north-west wall and its glass spans
 	# x -2.24..-0.76; from the middle of the room the sight line to a figure
@@ -272,9 +297,8 @@ func _init() -> void:
 	# the plan puts it, so the operator has to be at the window to see it, as
 	# he would be in the room.
 	office.player.global_position = Vector3(-1.4, 0.0, -0.2)
-	var to_window := office.window_observation.global_position - office.player.camera.global_position
-	office.player.rotation.y = atan2(-to_window.x, -to_window.z)
-	office.player.head.rotation.x = 0.0
+	office.player.reset_physics_interpolation()
+	office.player.aim_at(office.window_observation.global_position + Vector3.UP * 0.9)
 	# Lamp against window (plan 3.7): with the wick full the pane mirrors the
 	# room, and the same look sees nothing; turned down, the yard is there.
 	var lamp_life := office.get_node("LampLife") as LampLife

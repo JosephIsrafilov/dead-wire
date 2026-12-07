@@ -19,19 +19,19 @@ func _run() -> void:
 	office.shift_director.set_process(false)
 	var lamp := office.get_node("LampLife") as LampLife
 	lamp.set_process(false)
-	var orders := office.get_node("DutySheet") as DutySheet
+	var posted := office.get_node("OfficeStorytellingProps/WallNoticesInteractable") as Interactable
 	var notice := office.get_node("OfficeStorytellingProps/NoticeCircularText") as Label3D
 	var ray := office.player.get_node("Head/Camera3D/InteractionRay") as RayCast3D
 	office.player.global_position = Vector3(1.62, 0.0, 1.33)
 	office.player.reset_physics_interpolation()
 	for i in 4:
 		await physics_frame
-	office.player.aim_at(orders.global_position)
+	office.player.aim_at(posted.global_position)
 	ray.force_raycast_update()
-	if not check(ray.get_collider() == orders.get_interactable(), "Aiming at the posted orders finds the duty sheet"): return
+	if not check(ray.get_collider() == posted, "Aiming at the posted orders finds the duty sheet"): return
 	office.player.aim_at(notice.global_position)
 	ray.force_raycast_update()
-	if not check(ray.get_collider() != orders.get_interactable(), "Aiming at the general circular does not select the duty sheet"): return
+	if not check(ray.get_collider() == posted, "The adjacent circular resolves to the same wall notices"): return
 	office.operator_seat.approach_duration = 0.0
 	office.operator_seat.sit_duration = 0.0
 	office.operator_seat.sit()

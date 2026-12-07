@@ -1,7 +1,7 @@
 extends SceneTree
 ## Plan 4.4: a routed copy filed with a correction is answered on the wire
 ## (SAID WHAT) before the next traffic, and only then does the night move on.
-## A copy filed as copied keeps the wire silent.
+## A plain copy has no extra reply, but its hand-off is still acknowledged.
 ##   godot --headless --audio-driver Dummy --path . --script tests/office/filed_reply_wire_test.gd
 
 var _assertions: int = 0
@@ -13,6 +13,7 @@ func _run() -> void:
 	print("--- Starting Filed Reply Wire Test Suite ---")
 	MainMenu.clear_state()
 	var office: M1OfficeController = load("res://scenes/office/m1_office.tscn").instantiate()
+	IntroCard.spare_next_card = true
 	root.add_child(office)
 	await process_frame
 	await process_frame
@@ -23,7 +24,7 @@ func _run() -> void:
 	director.set_process(false)
 	session.set_process(false)
 	scheduler.auto_process = false
-	director.foreign_traffic_text = ""
+	director.party_line_by_slot = {}
 	office.operator_seat.sit_duration = 0
 	office.operator_seat.approach_duration = 0
 	office.operator_seat.sit()
@@ -41,6 +42,10 @@ func _run() -> void:
 	if not _a(session.submit_routing_decision("CLEAR EAST"), "The order goes out"): return
 	if not _a(session.submit_amendment("TRAIN"), "The routed copy is filed with a correction"): return
 	session.advance_consequence(5.0)
+	var rules := office.get_node("WireDispatchRules") as WireDispatchRules
+	if not _a(not rules.require_manual_ack, "The first watch does not gate a filing on the key"): return
+	if not _a(rules.ack_remaining < 0.0, "No hand-off timer starts in Night 1"): return
+	if not _a(scheduler.is_playing(), "The official reply goes out without a BC SLEEPING interlude"): return
 	var reply := MorseScheduleCompiler.new().compile(
 		AmericanMorseEncoder.new().encode("SAID WHAT", director.alphabet), director.playback_profile)
 	if not _a(scheduler.is_playing() and reply != null
@@ -65,12 +70,14 @@ func _run() -> void:
 	session.submit_routing_decision("HOLD")
 	if not _a(session.submit_commit(&"file_as_copied"), "The second copy is filed as copied"): return
 	session.advance_consequence(5.0)
-	if not _a(director.get_slot_index() == 2 and not scheduler.is_playing(),
-		"A plain filing gets no answer and the night moves on at once"): return
+	if not _a(rules.ack_remaining < 0.0, "Plain filing also leaves the key free"): return
+	if not _a(not scheduler.is_playing(), "Plain filing sends no hand-off reminder"): return
+	if not _a(director.get_slot_index() == 2, "Plain filing advances straight to the next slot"): return
 
 	office.queue_free()
 	for _frame in 5:
 		await process_frame
+	await create_timer(0.25).timeout
 	print("--- All Filed Reply Wire Tests PASSED (%d assertions) ---" % _assertions)
 	quit(0)
 

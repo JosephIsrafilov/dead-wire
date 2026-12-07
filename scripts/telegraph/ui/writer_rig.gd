@@ -61,6 +61,8 @@ signal glyph_contact(glyph_index: int)
 @export var idle_drift_lift: float = 0.005
 ## Purely cosmetic telegrapher's cramp ("glass arm") tremor during the core hook.
 @export var cramp_tremor_intensity: float = 0.0
+var cold_tremor_intensity: float = 0.0
+var visual_override_active: bool = false
 ## Plan 5.8: once the copy is complete the pen goes to the inkwell for a dip
 ## before the arm withdraws. Only then: a glyph never waits for the ink.
 @export var dip_reach_seconds: float = 0.45
@@ -174,6 +176,10 @@ func is_motion_pending() -> bool:
 
 func get_nib_position() -> Vector3:
 	return _get_nib_position()
+
+func get_pen_nib_world_transform() -> Transform3D:
+	var nib := get_node_or_null("%s/Pen/Nib" % _get_hand_path()) as Node3D
+	return nib.global_transform if nib != null else Transform3D.IDENTITY
 
 func get_last_glyph_index() -> int:
 	return _last_glyph_index
@@ -547,10 +553,10 @@ func _get_nib_position() -> Vector3:
 func _apply_visibility(value: bool) -> void:
 	var assembly := _get_assembly()
 	if assembly != null:
-		assembly.visible = value
+		assembly.visible = value and not visual_override_active
 	var upper := get_node_or_null("UpperArm") as MeshInstance3D
 	if upper != null:
-		upper.visible = value
+		upper.visible = value and not visual_override_active
 
 func _get_assembly() -> Node3D:
 	var assembly := get_node_or_null("Assembly") as Node3D
@@ -610,12 +616,12 @@ func _process(delta: float) -> void:
 	_update_upper_arm()
 
 func _apply_cramp_tremor() -> void:
-	if cramp_tremor_intensity <= 0.001 or _motion_pending or not is_ready_to_write():
+	var amp := clampf(cramp_tremor_intensity + cold_tremor_intensity, 0.0, 1.0)
+	if amp <= 0.001 or _motion_pending or not is_ready_to_write():
 		return
 	var hand := get_node_or_null(_get_hand_path()) as Node3D
 	if hand == null or not _assembly_rest_captured:
 		return
-	var amp := clampf(cramp_tremor_intensity, 0.0, 1.0)
 	var t := _idle_clock
 	var jitter_rot := Vector3(
 		deg_to_rad(1.1) * amp * sin(t * 27.0),

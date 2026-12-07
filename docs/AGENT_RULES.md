@@ -61,6 +61,20 @@ The owner judges taste. The agent proposes, shows and waits.
 - Never claim "done", "green" or "looks good" for something you did not run or look at. Say
   what was not checked.
 
+### Strict craft bar (owner rule, 2026-12-03)
+- Hold EVERY asset, pose, head/hairline, hand/prop grip, texture, lighting rig, sound,
+  dialogue, and UI element to **at least an "excellent" (`отлично`) standard** — never accept
+  *"it's placed / tests pass / good enough"* (*«лишь бы стояло»*).
+- Review full-resolution `1920×1080` frames and close-ups harshly and honestly: actively hunt
+  for jagged hairlines, splayed/awkward hands, hovering or unnatural prop grips, crooked stances,
+  blown-out highlights, muddy/blotchy textures, Z-fighting, or synthetic audio.
+- Reject mediocre or half-fixed results bluntly and demand a clean root-cause fix before
+  approving a phase.
+
+### CC0 / Public Domain assets first & anti-blind-polish (owner rules, 2026-12-04)
+- **Use free open assets first:** for complex 3D props, period instruments, furniture, textures, prints, and SFX, check CC0 / Public Domain sources first (Poly Haven, Sketchfab CC0, Quaternius, Kenney, Freesound CC0, Library of Congress PD), adapt into the FORM 19 PSX pipeline (`300–900` tris, `256×256 NEAREST`, baked Cycles Vertex Color AO), and record the source in `docs/third_party_assets.md`. Only model/synthesize from scratch for room architecture or unique story props not available in CC0.
+- **No blind micro-polish:** do not chain cosmetic iterations on already-accepted Day 1 rooms while playable gameplay progression (Night 2+ / Day 2+) stalls. Always align next work with live owner playtest feedback and player-visible gameplay leaps.
+
 ## 4. Art direction (1890 PSX authenticity + GDD §3.7 / §35)
 
 - **Historical 1890s authenticity:** props, instruments, and town spaces must read as genuine late
@@ -130,15 +144,16 @@ The owner judges taste. The agent proposes, shows and waits.
 - Follow `docs/plans/next/ACTIVE_ROADMAP.md` in order. If a sub-task needs a major unexpected
   system, propose it to the owner first.
 - M1 Night 1 is complete and ready for playtest. Development now moves into **M2** following
-  `docs/design/BLACK_CREEK_TOWN_AND_DAYTIME_DESIGN.md`:
+  `docs/plans/next/ACTIVE_ROADMAP.md` v4.1 (`P1 → P7`) and `docs/design/BLACK_CREEK_TOWN_AND_DAYTIME_DESIGN.md`:
   - **M2-A:** dawn walk home + Elias's boarding-house sleep transition;
-  - **M2-B1–B3:** sunlit daytime Black Creek (`140 × 75 m`, phased up to 7 enterable interiors + 7 exterior
-    landmarks), led by *The Copper Mule* Saloon (drinking, bartender Silas Vance intel in the spirit of
-    RDR2/SBR, 1890 mechanical spinner *The Silver Spur* spins, Chuck-a-Luck, Faro with Casekeeper),
-    Mercantile/Post, Company/Assay Office, Dr. Crane's Clinic, and *Chronicle* Print Shop;
+  - **M2-B1–B3:** sunlit daytime Black Creek (`140 × 75 m`, **9 enterable interiors** including Sheriff's Office
+    & Calaboose and Chapel + exterior landmarks), led by *The Copper Mule* Saloon (drinking, bartender
+    Silas Vance intel in the spirit of RDR2/SBR, 1890 mechanical spinner *The Silver Spur* spins, Chuck-a-Luck,
+    Faro with Casekeeper), Mercantile/Post, Company/Assay Office, Dr. Crane's Clinic, and *Chronicle* Print Shop;
   - **M2-C:** multi-night return shifts (Nights 2–6), then **M3** Sunday Wire Trial & endings.
 - Guardrails remain: keep Black Creek dense, grounded in 1890 realism, and atmospheric (not an empty
-  multi-kilometer open world, no combat/superpowers, no free physics on every object, no renderer/engine
+  multi-kilometer open world, no combat gameplay/superpowers — though authentic 1890s period visual props
+  such as Sheriff Boone's holstered revolver are welcome — no free physics on every object, no renderer/engine
   switch). Every phase must reach §35 quality before starting the next.
 - Content (scenarios, thoughts, night/day schedules, town rumors, saloon prices/odds) lives in `.tres`, not code.
 
@@ -170,7 +185,7 @@ The owner judges taste. The agent proposes, shows and waits.
   is near the ceiling — extract helpers instead of growing it).
 - After any new `class_name` or asset: `godot --headless --path . --import`.
 - Windows Beta build & packager:
-  `godot --headless --path . --export-release "Windows Beta x86_64" ".dream-loop/export_check/dead-wire-windows-beta-x86_64.exe"`
+  `godot --headless --path . --export-release "Windows Beta x86_64" ".dream-loop/export_check/FORM19.exe"`
   followed by `.venv-tools/Scripts/python.exe tools/package_windows_beta.py .dream-loop/export_check --output builds/windows-beta`,
   then windowed `.exe --quit-after 180` smoke check.
 - Normalize edited `.gd`/`.tscn`/`.md` to LF. Python tools run from `.venv-tools`.
@@ -188,3 +203,4 @@ The owner judges taste. The agent proposes, shows and waits.
 | Flip `cursor_mode = true` from inactive `SeatedStation` | Guard every notification and `set_cursor_target()` on `_activated` & `seated_station_mode` |
 | Chain five plan phases unattended | Stop at each checkpoint with before/after windowed frames |
 | "Looks fine" from a headless run | Windowed frames, looked at by you, then by the owner |
+| Accepting "it exists / tests pass" ("лишь бы стояло") | Hold every visual, anatomical, audio, and UX detail to at least an "excellent" craft bar; inspect full-res close-ups critically and reject mediocre results |

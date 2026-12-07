@@ -46,13 +46,17 @@ func _run() -> void:
 			"Widget exposes mode, FOV and text controls"): return
 
 	widget.refresh()
-	if not require(widget._mode.item_count == 2, "Two image modes are offered: 540 and CLEAN"): return
+	if not require(widget._mode.item_count == 3, "CLASSIC 270p, 360p, and CLEAN are offered"): return
 	if not require(widget._mode.get_selected_id() == ReadabilityPolicy.Mode.CLEAN,
 			"Widget shows the saved presentation mode"): return
 	if not require(is_equal_approx(widget._fov.value, 70.0), "Widget shows the saved vertical FOV"): return
 	if not require(is_equal_approx(widget._text.value, 1.4), "Widget shows the saved reading size"): return
 
-	widget._on_mode(0)
+	widget._on_mode(widget._mode.get_item_index(ReadabilityPolicy.Mode.CLASSIC))
+	widget.refresh()
+	if not require(widget._mode.get_selected_id() == ReadabilityPolicy.Mode.CLASSIC,
+			"CLASSIC stays selected after reloading settings"): return
+	widget._on_mode(widget._mode.get_item_index(ReadabilityPolicy.Mode.READABLE))
 	if not require(GameSettings.load_settings().presentation_mode == ReadabilityPolicy.Mode.READABLE,
 			"Mode change saves immediately"): return
 

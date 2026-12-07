@@ -11,6 +11,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Tape Feed Monotonicity Test Suite ---")
 	if not _test_weakening_spring_never_retracts_visible_ink(): return
 	if not _test_full_take_stays_full_while_the_watch_runs_down(): return

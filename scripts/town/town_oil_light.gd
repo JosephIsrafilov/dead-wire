@@ -22,6 +22,7 @@ static func mount(parent: Node3D, at: Vector3, yaw: float, energy: float, reach:
 static func cage(parent: Node3D, at: Vector3, energy: float, reach: float) -> TownOilLight:
 	var fixture := Node3D.new()
 	fixture.position = at
+	fixture.add_to_group(&"town_swing_lantern")
 	parent.add_child(fixture)
 	var lantern := LANTERN.instantiate() as Node3D
 	fixture.add_child(lantern)

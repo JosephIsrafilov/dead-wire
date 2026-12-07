@@ -125,9 +125,8 @@ func _drive_to_commit(
 		return false
 	if not session.start_transmission():
 		return false
-	# The hook's WATER signal runs 3.6 s on the M1 profile (same constant the
-	# whisper and wire-guard suites drive it by).
-	scheduler.advance_time(3.7)
+	# Resolve the whole authored telegram, including the station prefix.
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
 	var guard := 0
 	while paper.is_copy_in_progress() and guard < 400:
 		paper.advance_paper(0.25)

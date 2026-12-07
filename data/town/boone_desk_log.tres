@@ -1,0 +1,22 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "ДЕЖУРНЫЙ ЖУРНАЛ МАРШАЛА"
+title_en = "MARSHAL'S DESK LOG"
+body_ru = "12 апреля 1890 г. Амос опять кричал у колодца про стук. Напоили кофе, отвели с проезжей части.
+
+13 апреля. Стерлинг требует караул от ночных бродяг у забора MJ. Отказал: частный забор — не статья окружных расходов.
+
+13 апреля, вечер. Путевой обходчик клянётся, что третий раз видел у развилки высокого человека в чёрном цилиндре. Билета не брал, с поездом не сходил. На путях следов нет.
+
+14 апреля. Непонятная посылка от 1885 года. Оставлю бечёвку и обёртку в ящике. — Г. Бун"
+body_en = "April 12, 1890. Amos shouting about knocking at the pump again. Gave him coffee and got him out of the road.
+
+April 13. Sterling wants a watch for night prowlers by the MJ fence. Declined: a private fence isn't the county's expense.
+
+April 13, evening. Track-walker swears he saw a tall man in a black stovepipe hat by the fork for the third time. Bought no ticket, stepped off no train. Left no bootprints on the ballast.
+
+April 14. A queer parcel from 1885. I'll keep the string and wrapper in the drawer. — H. Boone"

@@ -17,10 +17,10 @@ extends CharacterBody3D
 signal seated_changed(is_seated: bool)
 signal footstep_played(step_index: int)
 
-@export var move_speed: float = 1.35
+@export var move_speed: float = 1.78
 @export var outdoor_mode: bool = false
-@export var outdoor_walk_speed: float = 2.65
-@export var outdoor_brisk_speed: float = 3.75
+@export var outdoor_walk_speed: float = 3.35
+@export var outdoor_brisk_speed: float = 4.60
 @export var step_height: float = 0.0
 @export var mouse_sensitivity: float = 0.003
 ## Player option (plan 6.8): pushing the mouse forward looks down.
@@ -28,8 +28,10 @@ signal footstep_played(step_index: int)
 
 ## Tight rather than floaty. Playtesters describe soft first-person acceleration
 ## as "an ice level", and this room is full of small interaction targets.
-@export var acceleration: float = 6.2
-@export var deceleration: float = 10.0
+@export var acceleration: float = 9.5
+@export var deceleration: float = 15.0
+@export var outdoor_acceleration: float = 16.5
+@export var outdoor_deceleration: float = 22.0
 
 @export var head_bob_enabled: bool = true
 ## Vertical travel of the step cycle, in metres. Low by design.
@@ -51,7 +53,7 @@ signal footstep_played(step_index: int)
 ## never the same one twice running, each pitched a little in a short cycle.
 ## Phase B: the boards are only the default *surface*; FootstepSurfaceResolver
 ## swaps the bank when the boot lands on a deck, gravel, mud, rail or stone.
-@export var footstep_step_distance: float = 0.65
+@export var footstep_step_distance: float = 0.75
 @export var footstep_min_distance: float = 0.001
 const DEFAULT_FOOTSTEP := preload("res://audio/sfx/foley/footstep_boards_1.wav")
 const SURFACE_CONFIG := preload("res://data/audio/footstep_surfaces.tres")
@@ -132,6 +134,8 @@ var _bob_phase: float = 0.0
 var _bob_weight: float = 0.0
 var _breath_phase: float = 0.0
 var _settle_offset: float = 0.0
+var _counter_stepping := false
+var _counter_settle := false
 var _contact_nudge: float = 0.0
 var _was_moving: bool = false
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
@@ -261,7 +265,9 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_apply_mouse_look(event.relative)
+		# Captured look uses screen pixels, not the stretched UI canvas.
+		var motion_delta: Vector2 = event.screen_relative if not event.screen_relative.is_zero_approx() else event.relative
+		_apply_mouse_look(motion_delta)
 
 func _apply_mouse_look(relative: Vector2) -> void:
 	rotate_y(-relative.x * mouse_sensitivity)
@@ -395,8 +401,24 @@ func _physics_process(delta: float) -> void:
 			active_speed = outdoor_brisk_speed if Input.is_key_pressed(KEY_SHIFT) else outdoor_walk_speed
 		target = direction * active_speed
 
-	var rate := acceleration if target.length_squared() > 0.0 else deceleration
-	var planar := Vector2(velocity.x, velocity.z).move_toward(Vector2(target.x, target.z), rate * delta)
+	var planar := Vector2(velocity.x, velocity.z)
+	var desired := Vector2(target.x, target.z)
+	var was_counter_stepping := _counter_stepping
+	var rate := outdoor_deceleration if outdoor_mode else deceleration
+	if desired.is_zero_approx():
+		_counter_stepping = false
+	else:
+		rate = outdoor_acceleration if outdoor_mode else acceleration
+		var direction := desired.normalized()
+		if is_on_floor() and planar.length() > 0.15 and planar.normalized().dot(direction) < 0.25:
+			_counter_stepping = true
+		if _counter_stepping:
+			rate = 34.0 if outdoor_mode else 22.0
+	if _counter_stepping and not was_counter_stepping:
+		_counter_settle = true
+	planar = planar.move_toward(desired, rate * delta)
+	if planar.is_equal_approx(desired):
+		_counter_stepping = false
 	velocity.x = planar.x
 	velocity.z = planar.y
 
@@ -421,7 +443,9 @@ func _try_walk_step(motion: Vector3) -> bool:
 	if step_height <= 0.0 or not is_on_floor() or motion.length_squared() < 0.000001:
 		return false
 	var wall := KinematicCollision3D.new()
-	if not test_move(global_transform, motion, wall) or wall.get_normal().y > 0.65:
+	# Anticipate a tread when a riser has reset the next tick to a short acceleration step.
+	var contact_probe := motion.normalized() * maxf(motion.length(), 0.015)
+	if not test_move(global_transform, contact_probe, wall) or wall.get_normal().y > 0.65:
 		return false
 	var obstacle := wall.get_collider() as Node
 	if obstacle == null or not obstacle.is_in_group(&"street_tread"):
@@ -566,6 +590,9 @@ func _update_head(delta: float, moved_distance: float = -1.0) -> void:
 		_was_moving = is_moving
 
 	_settle_offset = move_toward(_settle_offset, 0.0, (settle_distance / maxf(settle_duration, 0.01)) * delta)
+	if _counter_settle:
+		_settle_offset = minf(_settle_offset, -0.0012)
+		_counter_settle = false
 	_contact_nudge = move_toward(_contact_nudge, 0.0, (contact_nudge_distance / maxf(contact_nudge_seconds, 0.01)) * delta)
 
 	var bob := 0.0

@@ -151,14 +151,16 @@ func _run() -> void:
 	var commit_top := commit_desk.get_node_or_null("DeskTop") as CSGBox3D
 	if not assert_condition(commit_top != null and not commit_top.visible, "Toy CSG CopyCommitDesk frame is hidden in favor of real table geometry"): return
 	if not assert_condition(service_table.global_position.distance_to(Vector3(commit_desk.global_position.x, 0.0, commit_desk.global_position.z)) < 0.08, "Real wooden table carries CopyCommitDesk as one integrated filing station"): return
-	if not assert_condition(service_table.global_position.x > -0.2 and commit_desk.global_position.x >= 0.35 and commit_desk.global_position.x <= 0.65, "Integrated filing station is clear of the doorway and separated from the hot stove"): return
+	if not assert_condition(service_table.global_position.distance_to(office.get_node("SouthDoor").global_position) > 1.5
+		and service_table.global_position.distance_to(office.get_node("CornerStove").global_position) > 1.5, "Integrated filing station is clear of the doorway and separated from the hot stove"): return
 	# The table's top has to meet the commit desk's own collision top, or the
 	# option plates hang in the air above it.
 	var table_box: AABB = (service_table as VisualInstance3D).global_transform * (service_table as VisualInstance3D).get_aabb()
 	var commit_solid := commit_desk.get_node_or_null("Solid/Top") as CollisionShape3D
 	var commit_top_y: float = commit_solid.global_position.y + (commit_solid.shape as BoxShape3D).size.y * 0.5 if commit_solid != null else -1.0
 	if not assert_condition(commit_top_y > 0.0 and absf(table_box.end.y - commit_top_y) < 0.02, "The filing table top meets the commit desk bearing surface (%.3f vs %.3f)" % [table_box.end.y, commit_top_y]): return
-	if not assert_condition(absf(dawn_board.global_position.x - commit_desk.global_position.x) < 0.15, "Night Handover board hangs directly above the filing station"): return
+	if not assert_condition(absf(dawn_board.global_position.z - office.get_node("SouthDoor").global_position.z) < 0.30
+		and dawn_board.global_position.y > commit_desk.global_position.y, "Night Handover board hangs on the exit wall above desk height"): return
 	var handover_frame := dawn_board.get_node("Frame") as CSGBox3D
 	var sconce_back := office.get_node("OfficeStorytellingProps/FilingDeskSconceBack") as CSGBox3D
 	var sconce_body := office.get_node("OfficeStorytellingProps/FilingDeskSconce") as CSGCylinder3D

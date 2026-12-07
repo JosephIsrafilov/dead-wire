@@ -1,0 +1,83 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[sub_resource type="Resource" id="Choice_jed_register"]
+script = ExtResource("Choice")
+choice_id = &"choice_jed_register"
+text_ru = "Что ты записываешь в блокнот?"
+text_en = "What goes in your pad?"
+topic_key = &"jed_register"
+next_node_id = &"jed_register"
+
+[sub_resource type="Resource" id="Node_jed_register"]
+script = ExtResource("Node")
+node_id = &"jed_register"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"heard_jed_dispatch_pad"])
+next_node_id = &"greet"
+text_ru = "Только время и станцию. Слова остаются в телеграмме; если меня спросят, я могу поручиться за свой час."
+text_en = "Only the hour and the station. Words stay on the telegram. If anybody asks, I can swear to my hour."
+
+[sub_resource type="Resource" id="Choice_jed_door"]
+script = ExtResource("Choice")
+choice_id = &"choice_jed_door"
+text_ru = "Ты всё смотришь на дверь."
+text_en = "You keep looking at the door."
+topic_key = &"jed_door"
+next_node_id = &"jed_door"
+
+[sub_resource type="Resource" id="Node_jed_door"]
+script = ExtResource("Node")
+node_id = &"jed_door"
+actor_cue = &"react_tell"
+grant_knowledge = Array[StringName]([&"heard_jed_station_window"])
+next_node_id = &"greet"
+text_ru = "Окно конторы выходит на настил. Тот, кто ждёт под ним, слышит ключ, даже если его не видно."
+text_en = "The office window opens onto the planks. A man waiting beneath it can hear the key without showing his face."
+
+[sub_resource type="Resource" id="Choice_jed_freight"]
+script = ExtResource("Choice")
+choice_id = &"jed_freight"
+topic_key = &"jed_freight"
+text_ru = "Что слышно про товарный 71?"
+text_en = "What's the word on freight Seventy-one?"
+next_node_id = &"jed_freight"
+
+[sub_resource type="Resource" id="Node_jed_freight"]
+script = ExtResource("Node")
+node_id = &"jed_freight"
+actor_cue = &"talk_nod"
+text_ru = "У разъезда грохот стоит. По свистку не поймёшь, кто прошёл. Время прохода смотри в ведомости."
+text_en = "The siding makes a racket. A whistle won't tell you which train passed. Look in the register for the time."
+grant_knowledge = Array[StringName]([&"heard_jed_saloon_71"])
+next_node_id = &"greet"
+
+[sub_resource type="Resource" id="Choice_leave"]
+script = ExtResource("Choice")
+choice_id = &"jed_leave"
+text_ru = "[Кивнуть и уйти]"
+text_en = "[Nod and leave]"
+topic_key = &"jed_leave"
+is_silent_action = true
+next_node_id = &""
+
+[sub_resource type="Resource" id="Node_greet"]
+script = ExtResource("Node")
+node_id = &"greet"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"met_jed_day1"])
+choices = Array[ExtResource("Choice")]([SubResource("Choice_jed_register"), SubResource("Choice_jed_door"), SubResource("Choice_jed_freight"), SubResource("Choice_leave")])
+text_ru = "А, Элиас. Я сверил утренние депеши. У ночной книги листы опять лежат не по порядку."
+text_en = "Ah, Elias. I checked the morning dispatches. Leaves in the night book are out of order again."
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"jed_day1"
+npc_id = &"jed_mercer"
+default_speaker_ru = "ДЖЕД МЕРСЕР"
+default_speaker_en = "JED MERCER"
+default_entry_node_id = &"greet"
+nodes = Array[ExtResource("Node")]([SubResource("Node_jed_register"), SubResource("Node_jed_door"), SubResource("Node_greet"), SubResource("Node_jed_freight")])

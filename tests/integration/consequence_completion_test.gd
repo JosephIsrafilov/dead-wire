@@ -40,7 +40,7 @@ func _cloud_ends_the_session() -> bool:
 	# test is about. The session is the authority here, so it is observed alone.
 	office.shift_director.enabled = false
 
-	if not _a(office.load_scenario_by_index(2), "The hook scenario loads into the office"): return false
+	if not _a(office.load_scenario_by_index(office.get_scenario_list().size() - 1), "The hook scenario loads into the office"): return false
 	session._state = TelegraphSessionController.State.VERIFYING
 	session.mark_transcript_verified()
 	if not _a(session.submit_amendment("WATER"), "A correct amendment is accepted"): return false

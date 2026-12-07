@@ -76,7 +76,7 @@ func _run() -> void:
 	office.operator_seat.sit_duration = 0.0
 	office.operator_seat.approach_duration = 0.0
 	office.operator_seat.sit()
-	if not assert_condition(office.load_scenario_by_index(2), "Production office loads the core-hook scenario"): return
+	if not assert_condition(office.load_scenario_by_index(office.get_scenario_list().size() - 1), "Production office loads the core-hook scenario"): return
 	var key := office.session_controller.telegraph_key
 	key.get_interactable().interact()
 	office.session_controller.scheduler.auto_process = false
@@ -85,6 +85,7 @@ func _run() -> void:
 	_drain_paper(paper)
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.VERIFYING, "Core-hook production session reaches verification"): return
 	if not assert_condition(paper != null and paper.get_interactable() != null, "Production transcript is available for verification"): return
+	(office.get_node("LampLife") as LampLife).set_wick_immediate(1.0)
 	paper.get_interactable().interact()
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.AWAITING_COMMIT, "Production transcript inspection opens the commit gate"): return
 	if not assert_condition(office.session_controller.submit_amendment("WATER"), "Production core-hook commit resolves"): return

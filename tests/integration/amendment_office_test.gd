@@ -15,7 +15,7 @@ func _run() -> void:
 	office.shift_director.enabled = false
 	var session := office.session_controller
 	session.set_process(false)
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session._state = TelegraphSessionController.State.VERIFYING
 	session.mark_transcript_verified()
 	var desk := office.copy_commit_desk
@@ -40,7 +40,7 @@ func _run() -> void:
 	await process_frame
 	if not check(not interaction.is_ui_blocked, "World controls return after transition event is consumed"): return
 	session.reset_session()
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session._state = TelegraphSessionController.State.VERIFYING
 	session._post_signal_elapsed = 3.0
 	session.mark_transcript_verified()

@@ -17,13 +17,15 @@ const FONT_REG := preload("res://assets/fonts/oldstandard/OldStandardTT-Regular.
 const TELEGRAPH_LINES := preload("res://scripts/town/black_creek_telegraph_lines.gd")
 const HILLSIDE := preload("res://scripts/town/black_creek_hillside.gd")
 ## Low shelf on the southwest edge, inside the playable valley.
-const CHAPEL_ORIGIN := Vector3(-46.0, 0.62, 39.0)
+const CHAPEL_ORIGIN := BlackCreekLayout.CHAPEL_ORIGIN
 const STREET_DRESSING := preload("res://scripts/town/black_creek_street_dressing.gd")
 const STREET_SIGNS := preload("res://scripts/town/black_creek_street_signs.gd")
+const FACADE_FINISHES := preload("res://scripts/town/town_facade_materials.gd")
 const HARGROVE_SCENE := preload("res://assets/models/town/hargrove_house_1890.glb")
+const INTERIOR_DOORS := preload("res://scripts/town/town_interior_doors.gd")
+const PORCH_ROCKER_SCENE := preload("res://assets/models/town/porch_rocking_chair.glb")
 const GROUND_SHADER := preload("res://materials/shaders/black_creek_ground.gdshader")
-const CREEK_SHADER := preload("res://materials/shaders/creek_water.gdshader")
-const CREEK_AUDIO := preload("res://audio/sfx/town/creek_rush_loop.wav")
+const CREEK := preload("res://scripts/town/black_creek_waterway.gd")
 const LOCO_SCENE := preload("res://assets/models/dawn_train/no17.glb")
 const COACH_SCENE := preload("res://assets/models/dawn_train/passenger_coach.glb")
 
@@ -35,6 +37,7 @@ var _yard_locomotive: Node3D
 var _yard_coach: Node3D
 var _street: Node3D
 var _street_signs: Node3D
+var _clara_rock_pivot: Node3D = null
 
 func set_night_approach_mode(enabled: bool) -> void:
 	_night_approach_mode = enabled
@@ -58,30 +61,34 @@ func build_town(night_approach: bool = false) -> void:
 	add_child(_street)
 	_build_ground_and_road()
 	_street.build()
-	_build_creek_and_bridge()
+	CREEK.new().build(self, _street)
 	_build_rail_yard_and_depot()
 	_build_telegraph_poles_and_lamps()
 	_build_south_main_street_buildings()
 	_build_north_main_street_buildings()
+	_build_plaza_landmarks()
 	_street_signs = STREET_SIGNS.new()
 	_street_signs.name = "StreetSigns"
 	add_child(_street_signs)
 	_street_signs.build(_street.timber)
-	_static_box(_street_signs, "NewspaperStand", Vector3(-11.1, 0.65, 13.93), Vector3(0.78, 0.70, 0.43))
-	_static_box(_street_signs, "Guidepost", Vector3(3.95, 1.15, 26.4), Vector3(0.17, 2.30, 0.17))
-	var paper := _add_interactable(_street_signs, &"chronicle_paper", Vector3(-11.1, 1.05, 14.13),
+	_static_box(_street_signs, "NewspaperStand", BlackCreekLayout.NEWS_STAND + Vector3.UP * 0.35,
+		Vector3(0.78, 0.70, 0.43))
+	_static_box(_street_signs, "Guidepost", BlackCreekLayout.GUIDEPOST + Vector3.UP * 1.15, Vector3(0.17, 2.30, 0.17))
+	var paper := _add_interactable(_street_signs, &"chronicle_paper",
+		BlackCreekLayout.NEWS_STAND + Vector3(0, 0.75, 0.2),
 		Vector3(0.84, 0.48, 0.44))
 	paper.collision_layer = 2
 	paper.collision_mask = 0
 	_build_south_hillside_backdrop()
-	_build_boundary_colliders()
+	BlackCreekLayout.build_world_bounds(self)
+	preload("res://scripts/town/town_exterior_foundation_polish.gd").mount(self)
 	var life := preload("res://scripts/town/black_creek_street_life.gd").new()
 	life.name = "StreetLife"
 	add_child(life)
 	life.build(self, _yard_locomotive, DEPOT_ORIGIN, night_approach)
 	refresh_locale()
 
-func refresh_locale() -> void:
+func refresh_locale(watch_confirmation_armed := false) -> void:
 	if _street_signs != null:
 		_street_signs.refresh_locale()
 	for entry in _sign_labels:
@@ -94,27 +101,48 @@ func refresh_locale() -> void:
 		match id_key:
 			&"boarding_door":
 				act.prompt_text = GameLocale.pick("Войти в пансион Харгроув", "Enter Hargrove Boarding House")
-			&"saloon_door":
-				act.prompt_text = GameLocale.pick("Салун «Медный Мул»", "The Copper Mule Saloon")
 			&"depot_door":
-				if _night_approach_mode:
-					act.prompt_text = GameLocale.pick("Войти на станцию", "Enter the Depot")
-				else:
-					act.prompt_text = GameLocale.pick("Дверь депо (Дневная смена)", "Depot Door (Day Watch)")
+				refresh_depot_prompt(watch_confirmation_armed)
 			&"depot_notices":
 				act.prompt_text = GameLocale.pick("Прочитать объявления станции", "Read Station Noticeboard")
 			&"mj_gate":
 				act.prompt_text = GameLocale.pick("Осмотреть ворота ветки MJ", "Inspect MJ Spur Gate")
-			&"chronicle_door", &"assay_door", &"mercantile_door", &"clinic_door", &"smithy_door", &"calaboose_door":
+			&"smithy_door":
 				act.prompt_text = GameLocale.pick("Постучать", "Knock")
-			&"chapel_door":
-				act.prompt_text = GameLocale.pick("Дёрнуть дверь часовни", "Try Chapel Door")
-			&"chronicle_paper":
-				act.prompt_text = GameLocale.pick("Читать газету", "Read the Chronicle")
+			&"saloon_door", &"chapel_door", &"calaboose_door", &"mercantile_door", &"assay_door", \
+					&"chronicle_door", &"clinic_door":
+				var campaign := get_node_or_null("/root/CampaignState") as CampaignStateStore
+				var knowledge := get_node_or_null("/root/KnowledgeState") as KnowledgeStateStore
+				act.prompt_text = INTERIOR_DOORS.prompt(id_key, campaign, knowledge)
 			&"clinic_plaque":
 				act.prompt_text = GameLocale.pick("Осмотреть табличку врача", "Read Physician's Shingle")
+			&"town_well":
+				if _night_approach_mode:
+					act.prompt_text = GameLocale.pick("Осмотреть городской колодец", "Inspect the Town Well")
+				else:
+					act.prompt_text = GameLocale.pick("Выпить воды из колодца", "Drink from the Town Well")
+			&"flint_wagon":
+				act.prompt_text = GameLocale.pick("Осмотреть повозку Флинта", "Inspect Flint's Elixir Wagon")
 			&"horse_trough":
 				act.prompt_text = GameLocale.pick("Умыться у конского корыта", "Splash Face at Water Trough")
+
+static func can_report_for_night_watch(campaign: CampaignStateStore) -> bool:
+	return campaign != null and campaign.phase == CampaignStateStore.PHASE_DAY_TOWN and campaign.day_index >= 1
+
+func refresh_depot_prompt(confirmation_armed: bool) -> void:
+	var door := get_town_interactable(&"depot_door")
+	if door == null:
+		return
+	var campaign := get_node_or_null("/root/CampaignState") as CampaignStateStore
+	if _night_approach_mode:
+		door.prompt_text = GameLocale.pick("Войти на станцию", "Enter the Depot")
+	elif not can_report_for_night_watch(campaign):
+		door.prompt_text = GameLocale.pick("Дверь депо (Дневная смена)", "Depot Door (Day Watch)")
+	elif confirmation_armed:
+		door.prompt_text = GameLocale.pick("Подтвердить: начать ночную смену", "Confirm: Begin Night Watch")
+	else:
+		door.prompt_text = GameLocale.pick(
+			"Заступить на ночную смену (дождаться 23:00)", "Report for Night Watch (Wait till 11:00 P.M.)")
 
 func get_town_interactable(id: StringName) -> Interactable:
 	return _interactables.get(id, null) as Interactable
@@ -229,101 +257,53 @@ func _build_ground_and_road() -> void:
 	ground.set_shader_parameter("clay_normal", preload("res://assets/textures/town_v2/clay_normal.png"))
 	ground.set_shader_parameter("slag_albedo", preload("res://assets/textures/town_v2/slag_albedo.png"))
 	ground.set_shader_parameter("slag_roughness", preload("res://assets/textures/town_v2/slag_roughness.png"))
+	ground.set_shader_parameter("rock_albedo", preload("res://assets/textures/town_v2/stone_albedo.png"))
 	# Track and street datums the ground shader paints ballast and ruts from.
 	ground.set_shader_parameter("main_track_z", RAIL_LAYOUT.MAIN_LINE_Z)
 	ground.set_shader_parameter("depot_approach_x", 0.0)
-	_box(g, "ValleyGroundWest", Vector3(-23.5, -0.25, 12.0), Vector3(133.0, 0.5, 160.0), ground)
-	_box(g, "ValleyGroundEast", Vector3(70.5, -0.25, 12.0), Vector3(39.0, 0.5, 160.0), ground)
+	ground.set_shader_parameter("avenue_z", BlackCreekLayout.AVENUE_Z)
+	ground.set_shader_parameter("avenue_half_width", BlackCreekLayout.AVENUE_HALF_WIDTH)
+	ground.set_shader_parameter("creek_x", BlackCreekLayout.CREEK_X)
+	ground.set_shader_parameter("stable_wear", _street.stable_wear())
+	var west_edge := BlackCreekLayout.CREEK_X - BlackCreekLayout.CREEK_HALF_WIDTH
+	var east_edge := BlackCreekLayout.CREEK_X + BlackCreekLayout.CREEK_HALF_WIDTH
+	_box(g, "ValleyGroundWest", Vector3((west_edge - 114.0) * 0.5, -0.25, 10.0),
+		Vector3(west_edge + 114.0, 0.5, 188.0), ground)
+	_box(g, "ValleyGroundEast", Vector3((east_edge + 114.0) * 0.5, -0.25, 10.0),
+		Vector3(114.0 - east_edge, 0.5, 188.0), ground)
 	for band in FootstepSurfacePaint.cinder_bands(RAIL_LAYOUT.MAIN_LINE_Z) \
 			+ FootstepSurfacePaint.rail_bands(RAIL_LAYOUT.MAIN_LINE_Z):
 		_surface_zone(g, band["name"], band["center"], band["size"], band["surface"], band["priority"])
-	# Flat decks and actual risers; static treads are the only step-up surfaces.
-	_street_deck(g, "SouthBoardwalk", Vector3(1.4, 0.15, 32.0), Vector3(75.2, 0.30, 2.8))
-	_street_deck(g, "NorthBoardwalkWest", Vector3(-20.0, 0.15, 14.0), Vector3(28.0, 0.30, 2.6))
-	_street_deck(g, "NorthBoardwalkEast", Vector3(14.0, 0.15, 14.0), Vector3(26.0, 0.30, 2.6))
-	for rx in [-18.0, -2.0, 15.0, 29.54]:
-		_street_deck(g, "SouthStep_%d" % roundi(rx), Vector3(rx, 0.075, 30.22), Vector3(3.0, 0.15, 0.76),
-			&"stairs")
-	for rx in [-28.0, -10.0, 10.0, 22.0]:
-		_street_deck(g, "NorthStep_%d" % int(rx), Vector3(rx, 0.075, 15.68), Vector3(2.8, 0.15, 0.76),
-			&"stairs")
-	_street_deck(g, "EastEndStep", Vector3(39.38, 0.075, 32.0), Vector3(0.76, 0.15, 2.8), &"stairs")
+	_street_deck(g, "SouthBoardwalk", Vector3(-1.7, 0.15, BlackCreekLayout.SOUTH_WALK_Z), Vector3(60, 0.30, 2.8))
+	_street_deck(g, "NorthBoardwalkWest",
+		Vector3((BlackCreekLayout.DEPOT_LANE.x - 34.0) * 0.5, 0.15, BlackCreekLayout.NORTH_WALK_Z),
+		Vector3(BlackCreekLayout.DEPOT_LANE.x + 34.0, 0.30, 2.6))
+	_street_deck(g, "NorthBoardwalkEast",
+		Vector3((26.0 + BlackCreekLayout.DEPOT_LANE.y) * 0.5, 0.15, BlackCreekLayout.NORTH_WALK_Z),
+		Vector3(26.0 - BlackCreekLayout.DEPOT_LANE.y, 0.30, 2.6))
+	for rx in [BlackCreekLayout.MERCANTILE.x, BlackCreekLayout.SALOON.x, 8.0, 19.0]:
+		_street_deck(g, "SouthStep_%d" % roundi(rx), Vector3(rx, 0.075, BlackCreekLayout.SOUTH_WALK_Z - 1.78),
+			Vector3(2.8, 0.15, 0.76), &"stairs")
+	for rx in [BlackCreekLayout.SMITHY.x, BlackCreekLayout.CHRONICLE.x, BlackCreekLayout.ASSAY.x,
+			BlackCreekLayout.MARSHAL.x]:
+		_street_deck(g, "NorthStep_%d" % roundi(rx), Vector3(rx, 0.075, BlackCreekLayout.NORTH_WALK_Z + 1.68),
+			Vector3(2.8, 0.15, 0.76), &"stairs")
+	_street_deck(g, "EastEndStep", Vector3(28.3, 0.075, BlackCreekLayout.SOUTH_WALK_Z),
+		Vector3(0.76, 0.15, 2.8), &"stairs")
+	_street_deck(g, "NorthBoardwalkEndStep", Vector3(26.34, 0.075, BlackCreekLayout.NORTH_WALK_Z),
+		Vector3(0.68, 0.15, 2.6), &"stairs")
 
 	# Horse trough + hitching posts along South boardwalk edge
-	var timber := _mat("weathered_pine_128.png", Vector3(2.0, 1.0, 1.0))
-	for hx in [-20.0, -5.0, 2.0, 27.0]:
-		_box(g, "HitchPostL_%d" % int(hx), Vector3(hx - 1.1, 0.48, 29.8), Vector3(0.14, 0.96, 0.14), timber, true)
-		_box(g, "HitchPostR_%d" % int(hx), Vector3(hx + 1.1, 0.48, 29.8), Vector3(0.14, 0.96, 0.14), timber, true)
-		_box(g, "HitchRail_%d" % int(hx), Vector3(hx, 0.82, 29.8), Vector3(2.4, 0.10, 0.10), timber, false)
+	for center: Vector3 in _street.HITCH_CENTERS:
+		if center.z > 20.0:
+			for side in [-1.1, 1.1]:
+				_static_box(g, "HitchPost", center + Vector3(side, 0.48, 0), Vector3(0.14, 0.96, 0.14))
 	var trough := Node3D.new()
 	trough.name = "HorseTrough"
-	trough.position = Vector3(23.5, 0.0, 29.4)
+	trough.position = BlackCreekLayout.TROUGH
 	g.add_child(trough)
 	_static_box(trough, "TroughCollision", Vector3(0, 0.42, 0), Vector3(2.20, 0.84, 0.85))
 	_add_interactable(trough, &"horse_trough", Vector3(0.0, 0.55, 0.0), Vector3(2.3, 1.0, 1.1))
-
-func _build_creek_and_bridge() -> void:
-	var c := Node3D.new()
-	c.name = "CreekAndBridge"
-	add_child(c)
-	var stone := _mat("stone_foundation_128.png", Vector3(12.0, 2.0, 1.0))
-	var water_mat := ShaderMaterial.new()
-	water_mat.shader = CREEK_SHADER
-	water_mat.set_shader_parameter("water_tex", load("res://assets/textures/town_v1/creek_water_128.png"))
-	_box(c, "CreekBed", Vector3(47.0, -0.55, 12.0), Vector3(8.5, 0.25, 160.0), stone, true)
-	var creek := CSGBox3D.new()
-	creek.name = "BlackCreekStream"
-	creek.position = Vector3(47.0, -0.14, 12.0)
-	creek.size = Vector3(7.6, 0.08, 160.0)
-	creek.material = water_mat
-	c.add_child(creek)
-	_box(c, "BankWest", Vector3(42.7, -0.16, 12.0), Vector3(1.2, 0.24, 160.0), stone, false)
-	_box(c, "BankEast", Vector3(51.3, -0.16, 12.0), Vector3(1.2, 0.24, 160.0), stone, false)
-	_build_creek_bank_ramps(c)
-	_build_creek_water_trigger(c)
-
-	var bridge := Node3D.new()
-	bridge.name = "TimberCreekBridge"
-	bridge.position = Vector3(46.5, 0.0, 23.0)
-	c.add_child(bridge)
-	_add_model(bridge, "creek_bridge_trough")
-	_build_bridge_treads(bridge)
-	for side in [-1.0, 1.0]:
-		_static_box(bridge, "BridgeRail", Vector3(0, 0.78, side * 2.16), Vector3(9.7, 0.87, 0.14))
-	var audio := AudioStreamPlayer3D.new()
-	audio.name = "CreekAudio"
-	audio.stream = CREEK_AUDIO
-	audio.bus = &"Ambience"
-	audio.volume_db = -15.0
-	audio.max_distance = 36.0
-	audio.unit_size = 6.0
-	audio.autoplay = DisplayServer.get_name() != "headless"
-	bridge.add_child(audio)
-
-func _build_bridge_treads(bridge: Node3D) -> void:
-	# Match the authored GLB deck at y=.39; weld both ramps to that plane.
-	const DECK_END := 4.85
-	const APPROACH_END := 6.37
-	const DECK_Y := 0.39
-	const HALF_WIDTH := 2.30
-	var profile := [Vector2(-APPROACH_END, 0), Vector2(-DECK_END, DECK_Y),
-		Vector2(DECK_END, DECK_Y), Vector2(APPROACH_END, 0)]
-	var faces := PackedVector3Array()
-	for i in range(profile.size() - 1):
-		var a := Vector3(profile[i].x, profile[i].y, -HALF_WIDTH)
-		var b := Vector3(profile[i + 1].x, profile[i + 1].y, -HALF_WIDTH)
-		var c := Vector3(profile[i].x, profile[i].y, HALF_WIDTH)
-		var d := Vector3(profile[i + 1].x, profile[i + 1].y, HALF_WIDTH)
-		faces.append_array(PackedVector3Array([a, b, c, b, d, c]))
-	var body := StaticBody3D.new()
-	body.name = "ContinuousBridgeTread"
-	FootstepSurfaceResolver.tag(body, &"wood_bridge")
-	var collider := CollisionShape3D.new()
-	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(faces)
-	collider.shape = shape
-	body.add_child(collider)
-	bridge.add_child(body)
 
 func _build_rail_yard_and_depot() -> void:
 	var y := Node3D.new()
@@ -516,11 +496,13 @@ func _build_telegraph_poles_and_lamps() -> void:
 	add_child(infra)
 	var wood := _mat("weathered_pine_128.png")
 	TELEGRAPH_LINES.build(infra, DEPOT_ORIGIN)
-	for x in [-42.0, -24.0, -8.0, 8.0, 24.0, 38.0]:
-		_static_box(infra, "PoleCollision", Vector3(x, 3.6, 12.6), Vector3(0.22, 7.2, 0.22))
+	var poles := TELEGRAPH_LINES.pole_positions()
+	for i in poles.size():
+		var height := 7.2 + TELEGRAPH_LINES.pole_lift(i)
+		_static_box(infra, "PoleCollision_%d" % i, poles[i] + Vector3.UP * height * 0.5, Vector3(0.22, height, 0.22))
 
 	# Only the commercial frontage and depot have pole lamps. No residential poles.
-	for at: Vector3 in [Vector3(6.0, 0, 30.65), Vector3(4.35, 0, 3.66)]:
+	for at: Vector3 in BlackCreekLayout.STREET_LAMPS:
 		_box(infra, "OilLampPost", at + Vector3(0, 1.23, 0), Vector3(0.095, 2.46, 0.095), wood)
 		TownOilLight.cage(infra, at + Vector3(0, 2.46, 0), 0.83, 7.0).add_to_group(&"town_oil_flame")
 
@@ -535,20 +517,38 @@ func _add_model(parent: Node3D, stem: String, at := Vector3.ZERO) -> Node3D:
 			continue
 		var mat := source.duplicate() as StandardMaterial3D
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		mat.vertex_color_use_as_albedo = (mesh.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR) != 0
 		var material_name := mat.resource_name.to_lower()
-		if stem == "black_creek_depot" and material_name == "operator bay glazing":
+		if material_name == "drawn storefront pane":
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			mesh.material_override = mat
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif stem == "black_creek_depot" and material_name in ["operator bay glazing", "depot recessed window shadow"]:
 			mesh.material_override = mat
 			mesh.add_to_group(&"town_operator_bay")
+		elif stem == "copper_mule" and material_name == "saloon display glass":
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+			mat.albedo_color = Color(0.28, 0.31, 0.30, 0.24)
+			mat.roughness = 0.14
+			mesh.material_override = mat
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.add_to_group(&"town_saloon_glass")
+		elif stem == "copper_mule" and material_name == "saloon upper glass":
+			mesh.material_override = mat
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.add_to_group(&"town_saloon_upper_window")
+		elif stem == "copper_mule" and material_name == "saloon interior glimpse":
+			mesh.material_override = mat
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.add_to_group(&"town_saloon_interior")
 		elif "glass" in material_name and stem in ["copper_mule", "black_creek_depot"] \
 			and "insulator" not in material_name:
 			mesh.material_override = mat
 			mesh.add_to_group(&"town_saloon_window" if stem == "copper_mule" else &"town_porch_window")
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		else:
-			if stem == "chapel_steeple" and mat.albedo_color.r > 0.58 \
-					and mat.albedo_color.g > 0.56 and mat.albedo_color.b > 0.48:
-				mat.albedo_color = mat.albedo_color * Color(0.80, 0.78, 0.72)
-				mat.roughness = maxf(mat.roughness, 0.94)
 			mesh.set_surface_override_material(0, mat)
 	return model
 
@@ -558,10 +558,10 @@ func _build_south_main_street_buildings() -> void:
 	add_child(sb)
 	var plank := _mat("boardwalk_planks_128.png", Vector3(3.0, 1.5, 1.0))
 
-	# 1) The Copper Mule Saloon (X=-2, Z=+41.5, facing North toward street)
+	# The Copper Mule faces the depot lane.
 	var saloon := Node3D.new()
 	saloon.name = "CopperMuleSaloon"
-	saloon.position = Vector3(-2.0, 0.0, 41.5)
+	saloon.position = BlackCreekLayout.SALOON
 	sb.add_child(saloon)
 	_add_model(saloon, "copper_mule")
 	_static_box(saloon, "SaloonShell", Vector3(0, 3.3, 0.48), Vector3(12, 6.6, 14.04))
@@ -569,10 +569,9 @@ func _build_south_main_street_buildings() -> void:
 	TownOilLight.cage(saloon, Vector3(1.13, 2.68, -7.75), 0.63, 7.0).add_to_group(&"town_oil_flame")
 	_add_interactable(saloon, &"saloon_door", Vector3(0.0, 1.4, -7.94), Vector3(1.8, 2.22, 0.25))
 
-	# 2) Miller & Sons Mercantile & Post Office (X=-18, Z=+41)
 	var merc := Node3D.new()
 	merc.name = "MillerMercantile"
-	merc.position = Vector3(-18.0, 0.0, 41.0)
+	merc.position = BlackCreekLayout.MERCANTILE
 	sb.add_child(merc)
 	_add_model(merc, "miller_mercantile")
 	_static_box(merc, "StoreShell", Vector3(0, 2.6, 0.48), Vector3(10, 5.2, 12.64))
@@ -580,13 +579,13 @@ func _build_south_main_street_buildings() -> void:
 	_storefront_wings(merc, 10.0, -6.8, -1.0)
 	_tread(merc, "StorePorch", Vector3(0, 0.15, -7.15), Vector3(10.27, 0.30, 0.96))
 
-	# 3) Dr. Arthur Crane's Closed Clinic (X=+15, Z=+40.5)
 	var clinic := Node3D.new()
 	clinic.name = "CraneClinic"
-	clinic.position = Vector3(15.0, 0.0, 40.5)
+	clinic.position = BlackCreekLayout.CLINIC
+	clinic.rotation.y = BlackCreekLayout.CLINIC_YAW
 	sb.add_child(clinic)
 	_add_model(clinic, "crane_clinic")
-	_static_box(clinic, "ClinicShell", Vector3(0, 2, 0.48), Vector3(8, 4, 9.04))
+	_static_box(clinic, "ClinicShell", Vector3(0, 2, 0.61), Vector3(8, 4, 8.76))
 	_tread(clinic, "PorchFloor", Vector3(0, 0.15, -5.79), Vector3(8, 0.30, 1.85))
 	_tread(clinic, "PorchStep", Vector3(0, 0.075, -7.02), Vector3(4.2, 0.15, 0.58), null, &"stairs")
 	_add_interactable(clinic, &"clinic_door", Vector3(0, 1.40, -4.20), Vector3(1.32, 2.2, 0.25))
@@ -594,14 +593,16 @@ func _build_south_main_street_buildings() -> void:
 	_static_box(clinic, "ClinicWingsLeft", Vector3(-2.34, 1.55, -4.54), Vector3(3.32, 2.9, 0.92))
 	_static_box(clinic, "ClinicWingsRight", Vector3(2.34, 1.55, -4.54), Vector3(3.32, 2.9, 0.92))
 
-	# 4) Mrs. Hargrove's Boarding House — Elias's Lodging (X=+31, Z=+40.5)
 	var bh := Node3D.new()
 	bh.name = "HargroveBoardingHouse"
-	bh.position = Vector3(31.0, 0.0, 40.5)
+	bh.position = BlackCreekLayout.BOARDING
 	sb.add_child(bh)
-	bh.add_child(HARGROVE_SCENE.instantiate())
+	var house := HARGROVE_SCENE.instantiate() as Node3D
+	bh.add_child(house)
+	FACADE_FINISHES.finish_hargrove(house)
 	_tread(bh, "PorchFloor", Vector3(0.0, 0.23, -5.38), Vector3(7.90, 0.46, 2.18))
 	_tread(bh, "PorchStep", Vector3(-1.46, 0.15, -6.73), Vector3(2.20, 0.30, 0.56), plank, &"stairs")
+	_tread(bh, "PorchLowerStep", Vector3(-1.46, 0.075, -7.21), Vector3(2.20, 0.15, 0.48), plank, &"stairs")
 	_static_box(bh, "MainHouse", Vector3(0.0, 2.94, 0.0), Vector3(7.90, 5.88, 8.60))
 	_static_box(bh, "KitchenWing", Vector3(-1.90, 1.45, 5.59), Vector3(3.80, 2.90, 2.58))
 	for rail in [Vector2(-3.16, 1.10), Vector2(1.72, 4.04)]:
@@ -635,16 +636,16 @@ func _build_south_main_street_buildings() -> void:
 		backlight.add_to_group(&"town_oil_flame")
 		bh.add_child(backlight)
 	_add_interactable(bh, &"boarding_door", Vector3(-1.46, 1.55, -4.36), Vector3(1.26, 2.18, 0.25))
+	_mount_porch_rocker(bh)
 
 func _build_north_main_street_buildings() -> void:
 	var nb := Node3D.new()
 	nb.name = "NorthBuildings"
 	add_child(nb)
 
-	# 1) BC&W Brick Division & Assay Office (X=+14, Z=+8)
 	var comp := Node3D.new()
 	comp.name = "CompanyAssayOffice"
-	comp.position = Vector3(14.0, 0.0, 8.0)
+	comp.position = BlackCreekLayout.ASSAY
 	nb.add_child(comp)
 	_add_model(comp, "bcw_assay_office")
 	_static_box(comp, "OfficeShell", Vector3(0, 2.8, -0.48), Vector3(9, 5.6, 9.04))
@@ -652,24 +653,53 @@ func _build_north_main_street_buildings() -> void:
 	_storefront_wings(comp, 9.0, 5.0, 1.0)
 	TownOilLight.cage(comp, Vector3(1.21, 2.71, 5.17), 0.55, 6.0).add_to_group(&"town_oil_flame")
 
-	# 2) Chronicle Print Shop (X=-13, Z=+8.5)
 	var print_shop := Node3D.new()
 	print_shop.name = "ChroniclePrintShop"
-	print_shop.position = Vector3(-13.0, 0.0, 8.5)
+	print_shop.position = BlackCreekLayout.CHRONICLE
 	nb.add_child(print_shop)
 	_add_model(print_shop, "chronicle_print_shop")
 	_static_box(print_shop, "PressShell", Vector3(0, 2.5, -0.48), Vector3(6, 5, 8.54))
 	_add_interactable(print_shop, &"chronicle_door", Vector3(0, 1.40, 3.95), Vector3(1.32, 2.2, 0.25))
 	_storefront_wings(print_shop, 6.0, 4.75, 1.0)
 
-	var smithy := _add_model(nb, "kowalski_blacksmith", Vector3(-46, 0, 13))
+	var smithy := _add_model(nb, "kowalski_blacksmith", BlackCreekLayout.SMITHY)
 	_static_box(smithy, "SmithyShell", Vector3(0, 2.75, 0), Vector3(10.4, 5.05, 8.45))
-	var jail := _add_model(nb, "stone_calaboose", Vector3(26, 0, 6))
-	_static_box(jail, "CalabooseShell", Vector3(0, 1.56, 0), Vector3(5, 3.12, 5.8))
+	var jail := _add_model(nb, "stone_calaboose", BlackCreekLayout.MARSHAL)
+	_static_box(jail, "CalabooseShell", Vector3(0, 1.64, -2.0), Vector3(4.88, 3.28, 4.46))
+	_static_box(jail, "MarshalOfficeShell", Vector3(0, 1.72, 2.55), Vector3(5.6, 3.44, 5.22))
+	_tread(jail, "MarshalPorch", Vector3(0, 0.15, 5.89), Vector3(5.62, 0.30, 1.62))
+	_tread(jail, "MarshalLowerStep", Vector3(0, 0.047, 6.79), Vector3(2.28, 0.094, 0.37))
+	_tread(jail, "MarshalUpperStep", Vector3(0, 0.10, 6.61), Vector3(2.22, 0.20, 0.35))
+	for x in [-2.48, 1.14, 2.48]:
+		_static_box(jail, "MarshalPorchPost", Vector3(x, 1.65, 6.51), Vector3(0.19, 2.70, 0.19))
 	_add_interactable(smithy, &"smithy_door", Vector3(2.0, 1.85, 4.43), Vector3(3.25, 3.30, 0.26))
-	_add_interactable(jail, &"calaboose_door", Vector3(0, 1.50, 3.36), Vector3(1.50, 2.35, 0.23))
+	_add_interactable(jail, &"calaboose_door", Vector3(0, 1.51, 5.25), Vector3(1.22, 2.24, 0.23))
 	_add_model(self, "roadside_props")
 	_static_box(self, "WagonCollision", Vector3(-9, 1.15, 27), Vector3(4.8, 1.8, 2.2))
+
+func _build_plaza_landmarks() -> void:
+	var plaza := Node3D.new()
+	plaza.name = "PlazaLandmarks"
+	add_child(plaza)
+
+	var well := Node3D.new()
+	well.name = "TownWell"
+	well.position = BlackCreekLayout.WELL
+	plaza.add_child(well)
+	_add_model(well, "town_well")
+	_static_box(well, "WellCribCollision", Vector3(0.0, 0.95, 0.0), Vector3(1.62, 1.90, 1.62))
+	_add_interactable(well, &"town_well", Vector3(0.0, 1.10, 0.78), Vector3(1.85, 1.65, 1.20))
+
+	var wagon := Node3D.new()
+	wagon.name = "FlintWagon"
+	wagon.position = BlackCreekLayout.WAGON
+	wagon.rotation.y = 0.28
+	plaza.add_child(wagon)
+	_add_model(wagon, "flint_wagon")
+	_static_box(wagon, "WagonBodyCollision", Vector3(0.0, 1.25, 0.0), Vector3(3.30, 2.50, 1.95))
+	_static_box(wagon, "WagonCounterCollision", Vector3(0.0, 0.62, -1.02), Vector3(2.20, 1.24, 0.52))
+	TownOilLight.cage(wagon, Vector3(1.36, 2.02, -0.92), 0.55, 6.0).add_to_group(&"town_oil_flame")
+	_add_interactable(wagon, &"flint_wagon", Vector3(0.0, 1.20, -1.28), Vector3(2.30, 1.75, 1.15))
 
 func _storefront_wings(parent: Node3D, width: float, facade_z: float, facing: float) -> void:
 	const VESTIBULE := 1.34
@@ -682,87 +712,30 @@ func _build_south_hillside_backdrop() -> void:
 	var bg := Node3D.new()
 	bg.name = "HillsideBackdrop"
 	add_child(bg)
-	HILLSIDE.new().build(bg)
+	HILLSIDE.build(bg)
 	var chapel := _add_model(bg, "chapel_steeple", CHAPEL_ORIGIN)
-	var lot := _solid_mat(Color("635b43"))
-	var earth := _box(chapel, "ChurchyardBank", Vector3(0.0, -0.34, -1.0),
-		Vector3(15.6, 0.55, 14.0), lot, false)
-	_static_box(chapel, "ChurchyardGround", earth.position, earth.size)
+	FACADE_FINISHES.finish_hillside(chapel)
+	preload("res://scripts/town/black_creek_chapel_grade.gd").build(bg, chapel)
+	var lot := FACADE_FINISHES.churchyard_bank()
+	# Keep the yard surface at -0.065 and bury the visible base under the slope.
+	_box(chapel, "ChurchyardBank", Vector3(0.0, -1.28, -1.0), Vector3(15.6, 2.43, 14.0), lot, false)
+	_static_box(chapel, "ChurchyardGround", Vector3(0.0, -0.34, -1.0), Vector3(15.6, 0.55, 14.0))
+	# The two front stone courses project past the bank on either side of the gate.
+	for side in [-1.0, 1.0]:
+		_box(chapel, "RevetmentFooting", Vector3(side * 4.35, -1.55, -8.21), Vector3(6.78, 1.92, 0.66), lot, false)
+	preload("res://scripts/town/chapel_entry_fit.gd").lower_to_porch(chapel)
 	_build_chapel_collision(chapel)
-	_add_interactable(chapel, &"chapel_door", Vector3(0.0, 1.35, -4.98), Vector3(1.45, 2.35, 0.35))
+	_add_interactable(chapel, &"chapel_door", Vector3(0.0, 1.25, -4.98), Vector3(1.45, 2.35, 0.35))
 	_build_chapel_bell(chapel)
-
-func _build_creek_bank_ramps(parent: Node3D) -> void:
-	const Z_MIN := -30.0
-	const Z_MAX := 48.0
-	const BED_Y := -0.44
-	const GROUND_Y := 0.02
-	var mud_mat := _mat("stone_foundation_128.png", Vector3(14.0, 2.0, 1.0), Color(0.68, 0.62, 0.55))
-	for side_spec in [
-		["WestCreekBankRamp", 42.6, GROUND_Y, 45.4, BED_Y],
-		["EastCreekBankRamp", 48.6, BED_Y, 51.4, GROUND_Y],
-	]:
-		var x0: float = side_spec[1]
-		var y0: float = side_spec[2]
-		var x1: float = side_spec[3]
-		var y1: float = side_spec[4]
-		var faces := PackedVector3Array([
-			Vector3(x0, y0, Z_MIN), Vector3(x1, y1, Z_MIN), Vector3(x0, y0, Z_MAX),
-			Vector3(x1, y1, Z_MIN), Vector3(x1, y1, Z_MAX), Vector3(x0, y0, Z_MAX),
-		])
-		var body := StaticBody3D.new()
-		body.name = String(side_spec[0])
-		body.add_to_group(&"street_tread")
-		FootstepSurfaceResolver.tag(body, &"wet_mud")
-		var shape := ConcavePolygonShape3D.new()
-		shape.set_faces(faces)
-		var col := CollisionShape3D.new()
-		col.shape = shape
-		body.add_child(col)
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for p in faces:
-			st.set_uv(Vector2(p.x, p.z) * 0.25)
-			st.add_vertex(p)
-		st.generate_normals()
-		var vis := MeshInstance3D.new()
-		vis.name = "SlopeMesh"
-		vis.mesh = st.commit()
-		vis.material_override = mud_mat
-		body.add_child(vis)
-		parent.add_child(body)
-	for stone_spec in [
-		[46.0, -0.35, 17.5, Vector3(0.85, 0.22, 0.90)],
-		[47.4, -0.34, 19.2, Vector3(0.75, 0.24, 0.80)],
-		[46.2, -0.35, 26.8, Vector3(0.90, 0.22, 0.78)],
-		[47.8, -0.34, 28.4, Vector3(0.82, 0.24, 0.88)],
-	]:
-		var cobble := _box(parent, "SteppingStone", Vector3(stone_spec[0], stone_spec[1], stone_spec[2]),
-			stone_spec[3], mud_mat, true)
-		cobble.add_to_group(&"street_tread")
-		FootstepSurfaceResolver.tag(cobble, &"stone")
-
-func _build_creek_water_trigger(parent: Node3D) -> void:
-	var trigger := Area3D.new()
-	trigger.name = "CreekWaterTrigger"
-	trigger.position = Vector3(47.0, -0.18, 9.0)
-	trigger.monitoring = true
-	trigger.monitorable = false
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = Vector3(4.6, 0.85, 76.0)
-	cs.shape = box
-	trigger.add_child(cs)
-	trigger.body_entered.connect(func(body: Node3D) -> void:
-		if body is PlayerController:
-			creek_waded.emit())
-	parent.add_child(trigger)
 
 func _build_chapel_collision(chapel: Node3D) -> void:
 	_static_box(chapel, "ChapelNave", Vector3(0, 2.75, 0), Vector3(7.33, 5.5, 9.82))
 	for mesh: MeshInstance3D in chapel.find_children("*", "MeshInstance3D", true, false):
 		var label := String(mesh.name)
 		var bounds: AABB = chapel.global_transform.affine_inverse() * (mesh.global_transform * mesh.get_aabb())
+		if bounds.end.z < -8.0 and (label.begins_with("Path ") or label.begins_with("Landing ")):
+			mesh.hide()
+			continue
 		if label.begins_with("Path tread") or label.begins_with("Entry plinth") \
 				or label.begins_with("Threshold") or label.begins_with("Gate threshold") \
 				or label.begins_with("Churchyard "):
@@ -780,7 +753,7 @@ func _build_chapel_bell(chapel: Node3D) -> void:
 	bell.name = "ChapelBell"
 	bell.stream = preload("res://audio/sfx/town/chapel_bell_toll.wav")
 	# Inside the bell: the bronze body spans local y 7.30..8.52 at z -3.54..-2.66.
-	bell.position = Vector3(0, 8.10, -3.10)
+	bell.position = BlackCreekLayout.CHAPEL_BELL
 	bell.bus = &"Ambience"
 	bell.unit_size = 22.0
 	bell.max_distance = 190.0
@@ -790,23 +763,59 @@ func _build_chapel_bell(chapel: Node3D) -> void:
 	bell.add_to_group(&"town_chapel_bell")
 	chapel.add_child(bell)
 
-func _build_boundary_colliders() -> void:
-	var bounds := Node3D.new()
-	bounds.name = "WorldBounds"
-	add_child(bounds)
-	var specs := [
-		["North", Vector3(0.0, 2.0, -29.5), Vector3(130.0, 4.0, 1.0)],
-		["South", Vector3(0.0, 2.0, 47.0), Vector3(130.0, 4.0, 1.0)],
-		["West", Vector3(-56.0, 2.0, 9.0), Vector3(1.0, 4.0, 80.0)],
-		["East", Vector3(54.0, 2.0, 9.0), Vector3(1.0, 4.0, 80.0)],
-	]
-	for spec in specs:
-		var body := StaticBody3D.new()
-		body.name = String(spec[0])
-		body.position = spec[1]
-		var cs := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = spec[2]
-		cs.shape = box
-		body.add_child(cs)
-		bounds.add_child(body)
+## Returns the rocking pivot for Clara's porch rocker in Bay 1 of Hargrove Boarding House.
+func get_clara_rocking_pivot() -> Node3D:
+	return _clara_rock_pivot
+
+
+func _mount_porch_rocker(bh: Node3D) -> void:
+	var chair_root := Node3D.new()
+	chair_root.name = "PorchRockingChair"
+	chair_root.position = Vector3(0.85, 0.46, -5.15)
+	chair_root.rotation.y = -2.42
+	bh.add_child(chair_root)
+
+	var rock_pivot := Node3D.new()
+	rock_pivot.name = "RockPivot"
+	rock_pivot.position = Vector3(0.0, 0.85, 0.0)
+	chair_root.add_child(rock_pivot)
+	_clara_rock_pivot = rock_pivot
+
+	var chair_model := PORCH_ROCKER_SCENE.instantiate() as Node3D
+	if chair_model != null:
+		chair_model.name = "ChairModel"
+		chair_model.position = Vector3(0.0, -0.85, 0.0)
+		rock_pivot.add_child(chair_model)
+		_prepare_porch_prop_materials(chair_model)
+
+	# Keep chair collision on layer 4 so interaction raycasts (mask = 3) reach seated Clara.
+	var body := StaticBody3D.new()
+	body.name = "ChairBodyCollision"
+	body.position = Vector3(0.0, 0.46, 0.0)
+	body.collision_layer = 4
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.68, 0.92, 0.78)
+	cs.shape = box
+	body.add_child(cs)
+	chair_root.add_child(body)
+
+
+func _prepare_porch_prop_materials(root: Node) -> void:
+	for node: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if node.mesh == null:
+			continue
+		for index in node.mesh.get_surface_count():
+			var source := node.get_active_material(index) as StandardMaterial3D
+			if source == null:
+				continue
+			var material := source.duplicate() as StandardMaterial3D
+			material.vertex_color_use_as_albedo = true
+			material.vertex_color_is_srgb = true
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+			material.emission_enabled = false
+			material.metallic = 0.0
+			material.roughness = 0.88
+			material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			node.set_surface_override_material(index, material)

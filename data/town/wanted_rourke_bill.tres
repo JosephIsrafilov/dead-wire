@@ -1,0 +1,18 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "РАЗЫСКИВАЕТСЯ · КАЛЕБ РУРК"
+title_en = "WANTED · CALEB ROURKE"
+body_ru = "Денвер, округ Арапахо. Циркуляр для окружных поверенных.
+
+Калеб Рурк, разъездной картёжник. Разыскивается по обвинению в обмане за столом Фаро: изъята подпиленная раздаточная коробка.
+
+Приметы: алый шёлковый платок; потайной карман в подкладке пыльника. В последний раз замечен у ветки BC&W. Известия направлять окружному шерифу в Денвере."
+body_en = "Denver, Arapahoe County. Circular to county deputies.
+
+Caleb Rourke, itinerant gambler. Wanted on a charge of fraud at faro: a filed dealing box was seized.
+
+Distinguishing marks: scarlet silk neckerchief; concealed pocket in the lining of his duster. Last seen on the BC&W spur. Send word to the county sheriff in Denver."

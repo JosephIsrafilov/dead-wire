@@ -55,7 +55,9 @@ func _run() -> void:
 	if not assert_condition(is_equal_approx(controller.get_commit_deadline_seconds(), authored), "The loaded hook's authored deadline wins over the session fallback"): return
 
 	key.press()
-	scheduler.advance_time(4.0)
+	var schedule := scheduler.get_active_schedule()
+	if not assert_condition(schedule != null, "The key starts the hook's authored schedule"): return
+	scheduler.advance_time(schedule.total_duration_seconds + 0.1)
 	var guard := 0
 	while paper.is_copy_in_progress() and guard < 400:
 		paper.advance_paper(0.25)

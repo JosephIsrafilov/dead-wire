@@ -33,7 +33,8 @@ func _run() -> void:
 	if not _a(amendment != null and desk.get_target() != null, "The sheet has a place for a correction and a target for the pen"): return
 
 	# The third copy, written and read, waiting to be filed.
-	office.load_scenario_by_index(2)
+	(office.get_node("LampLife") as LampLife).set_wick_immediate(1.0)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	paper.set_transcript_text("WATCHER")
 	paper.reveal_transcript()
 	session._state = TelegraphSessionController.State.VERIFYING
@@ -76,17 +77,17 @@ func _run() -> void:
 
 	# Reading and putting down the sheet must preserve the actual correction.
 	office._on_transcript_inspected(paper.get_display_text())
-	var shown := office.document_viewer.get_node_or_null("TranscriptSheet/AmendmentInk") as Label
-	if not _a(shown != null and shown.text == "WATER", "The lifted sheet shows its inked correction"): return
+	var viewer := office.document_viewer
+	var ink := viewer.get_node("TranscriptSheet/AmendmentInk") as Label
+	if not _a(viewer.is_open() and viewer.get_current_doc_id() == "transcript_paper"
+		and ink.text.strip_edges() == "WATER", "The sheet shows its inked correction"): return
 	if not _a(not session._commit_resolved, "Reading a correction is not filing it"): return
-	office.document_viewer.close_document()
-	office.document_viewer._finish_put_down()
+	viewer.close_document()
+	await create_timer(viewer.put_down_duration + 0.02).timeout
 	office._on_transcript_inspected(paper.get_display_text())
-	shown = office.document_viewer.get_node_or_null("TranscriptSheet/AmendmentInk") as Label
-	if not _a(shown.text == "WATER" and amendment.get_strike_count() > 0,
+	if not _a(viewer.is_open() and ink.text.strip_edges() == "WATER" and amendment.get_strike_count() > 0,
 		"Putting down and reopening preserves the word and struck original"): return
-	office.document_viewer.close_document()
-	office.document_viewer._finish_put_down()
+	viewer.close_document()
 	var prompt := office.player.get_node("InteractionController") as InteractionController
 	if not _a(desk.begin(), "An unfiled correction can be reopened for review"): return
 	if not _a(not prompt.persistent_hint.is_empty(), "Writing mode explains its keyboard controls"): return
@@ -102,7 +103,7 @@ func _run() -> void:
 		"Filing the same correction twice is refused"): return
 
 	session.reset_session()
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session._state = TelegraphSessionController.State.VERIFYING
 	session._post_signal_elapsed = 0.0
 	session.mark_transcript_verified()

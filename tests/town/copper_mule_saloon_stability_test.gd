@@ -58,7 +58,7 @@ func _run() -> void:
 		await process_frame
 		_check(current_scene is BlackCreekExteriorController, "Saloon exit returns cleanly to Black Creek")
 		var returned := current_scene as BlackCreekExteriorController
-		_check(returned.player.global_position.distance_to(Vector3(-2.0, 0.30, 32.20)) < 0.25,
+		_check(returned.player.global_position.distance_to(BlackCreekLayout.PORCHES[&"saloon_porch"][0]) < 0.25,
 			"Returning places the player on saloon_porch")
 
 	var pres := SubViewportContainer.new()

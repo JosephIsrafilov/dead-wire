@@ -13,8 +13,12 @@ entries = Array[Dictionary]([{"id": &"entry", "text": "No matter how many years 
 {"id": &"answer_late", "text": "They're still calling. Answer on the key.", "text_ru": "Всё ещё вызывают. Ответь ключом.", "delay": 7.00, "duration": 5.0, "paced_step": true},
 {"id": &"ledger", "text": "The ledger's on the desk. It lists the orders for this watch.", "text_ru": "Журнал на столе. В нём отмечают приказы этой смены.", "delay": 2.50, "duration": 6.0, "paced_step": true},
 {"id": &"wind", "text": "Register spring is running down — wind the brass key on its side.", "text_ru": "Пружина регистра ослабла — подзаведи латунный ключик сбоку.", "delay": 0.75, "duration": 6.0, "paced_step": true},
-{"id": &"compare", "text": "The paper tape beside the key only marks the wire's strokes. And the pen for amendments sits at the foot of the sheet.", "text_ru": "Бумажная лента у ключа пишет только удары. А перо для правки лежит внизу бланка.", "delay": 0.90, "duration": 7.0, "paced_step": true},
 {"id": &"dawn_seated", "text": "Shift's closed. Stand up [Tab], read the handover sheet, and step out.", "text_ru": "Смена закрыта. Встань из-за стола [Tab], забери передачу смены и выходи.", "delay": 0.60, "duration": 7.0, "paced_step": true},
 {"id": &"dawn", "text": "The line's quiet. The handover's by the south door.", "text_ru": "Линия замолчала. Сводка у южной двери.", "delay": 1.00, "duration": 6.0, "paced_step": true}])
-reactions = Array[Dictionary]([])
+reactions = Array[Dictionary]([{
+"id": &"tape_cadence_read",
+"text": "Five mark groups on the paper strip... yet my hand wrote seven letters. The amendment pen sits at the foot of the sheet.",
+"text_ru": "Пять знаков на бумажной ленте... а моя рука вывела семь. Перо для правки внизу бланка.",
+"duration": 6.0
+}])
 automatic_interval = 12.0

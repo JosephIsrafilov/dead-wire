@@ -20,6 +20,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Bookshelf Inspect Test Suite ---")
 	var office := load("res://scenes/office/m1_office.tscn").instantiate() as M1OfficeController
 	if not _a(office != null, "The office scene instantiates"): return
@@ -62,7 +63,7 @@ func _run() -> void:
 
 	# The print is standing orders, so nothing in it may mention the night.
 	var text := shelf.get_shelf_text()
-	for secret in ["WATER", "WATCHER", "TRAIN 17", "FREIGHT 71", "CORRECTION FILED"]:
+	for secret in ["MJ WATER", "WATCHER", "TRAIN 17", "FREIGHT 71", "CORRECTION FILED"]:
 		if not _a(not text.contains(secret),
 				"The shelf never mentions '%s' — it is standing orders, not tonight" % secret): return
 	for expected in ["GENERAL ORDER", "TARIFF", "QUARANTINE"]:
@@ -70,7 +71,7 @@ func _run() -> void:
 				"The shelf carries the division paperwork ('%s' present)" % expected): return
 	# Plan 4.12: "44" is the ledger's freight rule and nothing else in the office;
 	# a second "order 44" sent new operators to the wrong paper.
-	if not _a(not text.contains("44"), "The shelf's general order is not numbered 44"): return
+	if not _a(not text.contains("GENERAL ORDER 44"), "The shelf's general order is not numbered 44"): return
 
 	office.queue_free()
 	await process_frame

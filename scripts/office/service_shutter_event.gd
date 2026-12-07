@@ -18,6 +18,8 @@ const FONT_VOICE := preload("res://assets/fonts/oldstandard/OldStandardTT-Regula
 const BANNER_HOLD_SECONDS := 7.0
 const BANNER_FADE_SECONDS := 1.0
 
+@export var delivery_slot := 2
+
 var _director: ShiftDirector = null
 var _scheduler: MorseRuntimeScheduler = null
 var _doc_viewer: DocumentViewer = null
@@ -61,7 +63,7 @@ func _connect_signals() -> void:
 func _on_phase_changed(new_phase: ShiftDirector.Phase, _prev: ShiftDirector.Phase) -> void:
 	if _delivered:
 		return
-	if new_phase == ShiftDirector.Phase.WAITING and _director.get_slot_index() >= 2:
+	if new_phase == ShiftDirector.Phase.WAITING and _director.get_slot_index() >= delivery_slot:
 		_armed = true
 		_wait_timer = 0.0
 

@@ -1,0 +1,48 @@
+{
+  "triangles": 1760,
+  "vertices": 2647,
+  "bones": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "neck",
+    "head",
+    "shoulder_L",
+    "upper_arm_L",
+    "forearm_L",
+    "hand_L",
+    "prop_L",
+    "shoulder_R",
+    "upper_arm_R",
+    "forearm_R",
+    "hand_R",
+    "prop_R",
+    "thigh_L",
+    "shin_L",
+    "foot_L",
+    "thigh_R",
+    "shin_R",
+    "foot_R"
+  ],
+  "clips": {
+    "idle_prop": 4.4,
+    "talk_nod": 1.4,
+    "react_tell": 1.2
+  },
+  "bone_roll": {
+    "neck": 0.0,
+    "head": 0.0
+  },
+  "aabb_godot": [
+    -0.3377408981323242,
+    0.0020000000949949026,
+    -0.21242095530033112,
+    0.3443804979324341,
+    1.3645150661468506,
+    0.5179769992828369
+  ],
+  "facing": "Blender -Y; Godot +Z",
+  "fps": 30,
+  "atlas": "clara_hargrove_atlas_256.png"
+}

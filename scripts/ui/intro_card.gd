@@ -16,7 +16,7 @@ signal intro_finished()
 
 const CLICK_SFX := preload("res://audio/sfx/foley/key_click.wav")
 
-@export var hold_seconds: float = 9.0
+@export var hold_seconds: float = 15.0
 @export var fade_duration: float = 2.2
 @export var skip_fade_duration: float = 0.35
 ## Skipping is refused for this long so the first frame is never missed.
@@ -59,12 +59,12 @@ func _apply_locale() -> void:
 		order.text = GameLocale.pick(
 			"Ж.Д. БЛЭК-КРИК — ТЕЛЕГРАФНЫЙ ОТДЕЛ — ПРИКАЗ № 41\n\n"
 			+ "Э. КРЕЙНУ ПРИНЯТЬ НОЧНУЮ СМЕНУ НА СТ. БЛЭК-КРИК (ПОЗЫВНОЙ: BC).\n"
-			+ "ВЕТКА К ШАХТЕ (MJ) ЗАКРЫТА ПОСЛЕ НАВОДНЕНИЯ В ОКТЯБРЕ 1885 Г.\n"
+			+ "ВЕТКА К ШАХТЕ (MJ) ЗАКРЫТА С ОКТЯБРЯ 1885 Г.\n"
 			+ "ПРОВЕРЬТЕ РАСПИСАНИЕ И ЖУРНАЛ ПЕРЕД ОТКРЫТИЕМ ЛИНИИ.\n"
 			+ "СЛУШАЙТЕ ПРОВОД. ЗАПИСЫВАЙТЕ ТО, ЧТО ПРИХОДИТ.",
 			"BLACK CREEK & WESTERN RY. — TELEGRAPH DEPT. — ORDER 41\n\n"
 			+ "E. CRANE TO RELIEVE NIGHT OPERATOR AT BLACK CREEK (CALL: BC).\n"
-			+ "MINE JUNCTION (MJ) HAS BEEN SEALED SINCE THE FLOOD OF OCT. 1885.\n"
+			+ "MINE JUNCTION (MJ) HAS BEEN SEALED SINCE OCTOBER 1885.\n"
 			+ "CHECK THE TIMETABLE AND DISPATCH LEDGER BEFORE OPENING THE LINE.\n"
 			+ "KEEP THE WIRE. COPY WHAT COMES."
 		)
@@ -100,13 +100,12 @@ func begin() -> void:
 	_elapsed = 0.0
 	visible = true
 	var music := get_node_or_null("IntroMusic") as AudioStreamPlayer
-	if music != null:
-		if DisplayServer.get_name() != "headless" and is_inside_tree():
+	if music != null and DisplayServer.get_name() != "headless":
+		if is_inside_tree():
 			music.volume_db = -30.0
-			music.play()
+		music.play()
+		if is_inside_tree():
 			create_tween().tween_property(music, "volume_db", -12.0, 1.8).set_trans(Tween.TRANS_SINE)
-		else:
-			music.play()
 	if fade_rect != null:
 		fade_rect.color.a = 1.0
 	if card_root != null:

@@ -1,10 +1,6 @@
 extends SceneTree
-## A misrouted order gets an answer on the wire in the NEXT waiting stretch:
-## the division asks WHERE IS 17 about the train you held, the line reports
-## 71 CLEARED about the freight you released against the rule. The signal is
-## armed only by the recorded world fact (a fact with a consumer), never
-## lands before six seconds of the wait, never inside a hush, never on top
-## of another take — and a correct route keeps the wire silent.
+## A bad route is cited on the current slot, but the alarm cannot break a take
+## or a hush. Read the actual schedule and make sure no second alarm is sent.
 ##   godot --headless --audio-driver Dummy --path . --script tests/office/misroute_wire_test.gd
 
 var _assertions: int = 0
@@ -17,6 +13,7 @@ func _run() -> void:
 	MainMenu.clear_state()
 	var office: M1OfficeController = load("res://scenes/office/m1_office.tscn").instantiate()
 	if not _a(office != null, "The office instantiates"): return
+	IntroCard.spare_next_card = true
 	root.add_child(office)
 	await process_frame
 	await process_frame
@@ -35,54 +32,48 @@ func _run() -> void:
 
 	var encoder := AmericanMorseEncoder.new()
 	var compiler := MorseScheduleCompiler.new()
+	var rules := office.get_node("WireDispatchRules") as WireDispatchRules
+	var sent: Array[String] = []
+	rules.service_sent.connect(func(text: String) -> void: sent.append(text))
 
-	# --- Slot 0: hold TRAIN 17 against its order ---
-	if not _a(_work_slot(session, director, scheduler, 0, "HOLD"),
-		"The wrong HOLD route resolves slot 0"): return
-	if not _a(director.get_slot_index() == 1 and director.get_phase() == ShiftDirector.Phase.WAITING,
-		"The misrouted night moves on to the next waiting stretch"): return
-	if not _a(bool(world.get_fact(&"train_17_held_in_error", false)),
-		"The held train is a fact in the world"): return
-
-	# The foreign bulletin keeps its old place at 4 s; the question waits for
-	# the wire instead of cutting it.
-	director.advance(5.5)
-	var bulletin := _compile(director, encoder, compiler, director.foreign_traffic_text)
-	if not _a(scheduler.is_playing() and bulletin != null \
-			and is_equal_approx(scheduler.get_active_schedule().total_duration_seconds, bulletin.total_duration_seconds),
-		"At 5.5 s the wire still carries the foreign bulletin, not the question"): return
-	scheduler.advance_time(bulletin.total_duration_seconds + 0.1)
-	director.advance(0.7)
-	var question := _compile(director, encoder, compiler, "WHERE IS 17")
-	if not _a(scheduler.is_playing() and question != null \
-			and is_equal_approx(scheduler.get_active_schedule().total_duration_seconds, question.total_duration_seconds),
-		"Once the wire frees up past six seconds, the division asks WHERE IS 17"): return
+	if not _a(_work_slot(session, director, scheduler, 0, "HOLD"), "The wrong HOLD resolves the first order"): return
+	if not _a(director.get_slot_index() == 0 and bool(world.get_fact(&"train_17_held_in_error", false)),
+		"Wrong order records the world fact without skipping the hand-off"): return
+	director.advance(1.9)
+	if not _a(not scheduler.is_playing(), "No alarm before two seconds"): return
+	unease.is_hushed = true
+	director.advance(0.2)
+	if not _a(not scheduler.is_playing(), "A hush defers the alarm"): return
+	unease.is_hushed = false
+	var other := _compile(director, encoder, compiler, "LINE CLOSED")
+	if not _a(scheduler.start(other), "A take already owns the wire"): return
+	director.advance(0.1)
+	if not _a(scheduler.get_active_schedule() == other and sent.is_empty(), "Alarm never cuts another take"): return
 	_play_out(scheduler)
-	director.advance(5.0)
-	if not _a(not scheduler.is_playing(), "The question is asked exactly once"): return
-
-	# --- Slot 1: release FREIGHT 71 against Rule 44 ---
-	director.advance(director.wait_seconds_before_call[1] + 1.0)
-	if not _a(director.get_phase() == ShiftDirector.Phase.CALLING, "Slot 1 calls"): return
+	director.advance(0.1)
+	var question := _compile(director, encoder, compiler, "WHERE IS 17")
+	if not _a(scheduler.is_playing() and sent == ["WHERE IS 17"] and question != null
+			and is_equal_approx(scheduler.get_total_duration_seconds(), question.total_duration_seconds),
+		"On the first idle tick the division asks WHERE IS 17"): return
+	_play_out(scheduler)
+	for step in 800:
+		if director.get_phase() == ShiftDirector.Phase.CALLING:
+			break
+		scheduler.advance_time(0.1)
+		director.advance(0.1)
+	if not _a(director.get_slot_index() == 1 and director.get_phase() == ShiftDirector.Phase.CALLING,
+		"Next call waits for sign-off, the alarm and the party bulletin"): return
+	if not _a(sent.count("WHERE IS 17") == 1 and not rules.block_occupied, "One alarm; the Night 1 time audit does not occupy the block"): return
 	session.telegraph_key.press()
 	director.advance(director.get_answer_total_seconds() + 0.05)
-	if not _a(_receive_and_route(session, scheduler, "CLEAR EAST"),
-		"The wrong CLEAR EAST route resolves slot 1"): return
-	if not _a(director.get_slot_index() == 2 and director.get_phase() == ShiftDirector.Phase.WAITING,
-		"The night moves on to the hook's waiting stretch"): return
-	if not _a(bool(world.get_fact(&"freight_cleared_in_error", false)),
-		"The released freight is a fact in the world"): return
-
-	# --- The hush owns the wire: the report waits it out ---
-	unease.is_hushed = true
-	director.advance(6.5)
-	if not _a(not scheduler.is_playing(), "A hush defers the misroute report"): return
-	unease.is_hushed = false
-	director.advance(0.1)
-	var report := _compile(director, encoder, compiler, "71 CLEARED")
-	if not _a(scheduler.is_playing() and report != null \
-			and is_equal_approx(scheduler.get_active_schedule().total_duration_seconds, report.total_duration_seconds),
-		"After the hush the line reports 71 CLEARED"): return
+	if not _a(_receive_and_route(session, scheduler, "CLEAR EAST"), "The wrong CLEAR EAST resolves the freight order"): return
+	if not _a(bool(world.get_fact(&"freight_cleared_in_error", false))
+			and world.has_fact(&"a2_emergency_stop_attention_hold_freight"),
+		"The released freight is ordered to stop before the block"): return
+	var campaign := root.get_node("CampaignState") as CampaignStateStore
+	if not _a(campaign.compute_shift_wage(world) == 125, "Two old-route faults cost two citations, not four"): return
+	director.advance(5.1)
+	if not _a(not sent.is_empty() and sent.back() == "DN BC HOLD ALL", "Unsafe release gets the dispatcher's HOLD ALL"): return
 	_play_out(scheduler)
 
 	# --- The answers are authored data and ride the M1 alphabet ---
@@ -91,7 +82,7 @@ func _run() -> void:
 	var scen2: TelegraphScenarioData = ResourceLoader.load(
 		"res://data/scenarios/m1_scenario_2_attention.tres")
 	if not _a(scen1.misroute_wire_signal == "WHERE IS 17" \
-			and scen2.misroute_wire_signal == "71 CLEARED",
+			and scen2.misroute_wire_signal == "DN BC HOLD ALL",
 		"The misroute answers are authored in the scenarios' data"): return
 	if not _a(_compile(director, encoder, compiler, scen1.misroute_wire_signal) != null \
 			and _compile(director, encoder, compiler, scen2.misroute_wire_signal) != null,
@@ -105,6 +96,7 @@ func _run() -> void:
 	await process_frame
 	MainMenu.clear_state()
 	var quiet_office: M1OfficeController = load("res://scenes/office/m1_office.tscn").instantiate()
+	IntroCard.spare_next_card = true
 	root.add_child(quiet_office)
 	await process_frame
 	await process_frame
@@ -116,19 +108,24 @@ func _run() -> void:
 	quiet_session.set_process(false)
 	quiet_scheduler.auto_process = false
 	quiet_director.foreign_traffic_text = ""
+	quiet_director.party_line_by_slot = {}
+	var quiet_sent: Array[String] = []
+	var quiet_rules := quiet_office.get_node("WireDispatchRules") as WireDispatchRules
+	quiet_rules.service_sent.connect(func(text: String) -> void: quiet_sent.append(text))
 	quiet_office.operator_seat.sit_duration = 0
 	quiet_office.operator_seat.approach_duration = 0
 	quiet_office.operator_seat.sit()
 	if not _a(_work_slot(quiet_session, quiet_director, quiet_scheduler, 0, "CLEAR EAST"),
 		"The correct CLEAR EAST route resolves slot 0"): return
 	quiet_director.advance(6.5)
-	if not _a(not quiet_scheduler.is_playing(),
-		"A correct route sends no question on the wire"): return
+	if not _a(not quiet_scheduler.is_playing() and quiet_sent.is_empty(),
+		"A correct route sends no question before the hand-off expires"): return
 	quiet_office.queue_free()
 	# The presentation frame is freed a frame after the office; quitting first
 	# crashed teardown now and then (godot#117991, 0xC0000005).
 	for _frame in 5:
 		await process_frame
+	await create_timer(0.25).timeout
 
 	print("--- All Misroute Wire Tests PASSED (%d assertions) ---" % _assertions)
 	quit(0)

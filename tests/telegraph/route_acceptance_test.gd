@@ -6,6 +6,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Route Acceptance Test Suite ---")
 	if not _test_rejected_intent(): return
 	if not _test_accepted_intent(): return

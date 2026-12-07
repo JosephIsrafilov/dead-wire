@@ -1,7 +1,7 @@
 extends SceneTree
 
-## The direct lever stops are real physics: from the standing position the
-## production route walks to, the nearest collider under the interaction ray
+## The direct lever stops are real physics: from the production seated lever view,
+## the nearest collider under the interaction ray
 ## must be the stop itself, and a direct throw must keep the modal lifecycle
 ## honest (no fake board_opened/board_closed, no is_open, no mouse-mode grab).
 ##   godot --headless --audio-driver Dummy --path . --script tests/integration/routing_stop_ray_test.gd
@@ -66,10 +66,16 @@ func _make_office() -> M1OfficeController:
 	await physics_frame
 	return office
 
-## The production route stands here before pressing E on the board
-## (tools/production_evidence_capture.gd walks to (2.05, 0, -0.85) on movement
-## input only); the eye rests at the player camera height 1.56.
-const STANDING_ORIGIN := Vector3(2.05, 1.56, -0.85)
+func _lever_origin(office: M1OfficeController) -> Vector3:
+	office.operator_seat.approach_duration = 0.0
+	office.operator_seat.sit_duration = 0.0
+	office.operator_seat.sit()
+	var station := office.get_node("SeatedStationController") as SeatedStationController
+	station.switch_view(SeatedStationController.View.LEFT_SIGNAL)
+	await physics_frame
+	await physics_frame
+	await process_frame
+	return office.player.get_viewport().get_camera_3d().global_position
 
 func _ray_hit(office: M1OfficeController, from: Vector3, to: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, to)
@@ -82,10 +88,10 @@ func _ray_hit(office: M1OfficeController, from: Vector3, to: Vector3) -> Diction
 func _test_stop_ray_identity() -> bool:
 	var office := await _make_office()
 	var board := office.routing_board
-	var origin := STANDING_ORIGIN
+	var origin := await _lever_origin(office)
 	var inter_shape := board.get_node("Interactable/CollisionShape3D") as CollisionShape3D
 	if not check(origin.distance_to(inter_shape.global_position) > 0.4,
-			"Standing origin is outside the board interaction volume, %.2f m away" % origin.distance_to(inter_shape.global_position)):
+			"Seated origin is outside the board interaction volume, %.2f m away" % origin.distance_to(inter_shape.global_position)):
 		return false
 	for stop_name in ["ClearStopInteractable", "HoldStopInteractable"]:
 		var stop := board.get_node_or_null(stop_name) as Interactable
@@ -96,7 +102,7 @@ func _test_stop_ray_identity() -> bool:
 		var hit_ok: bool = not hit.is_empty() and hit.collider is Interactable \
 			and hit.collider.name == stop_name
 		if not check(hit_ok,
-				"Nearest collider from the standing position at %s is %s" % [stop_name,
+				"Nearest collider from the lever view at %s is %s" % [stop_name,
 					str(hit.collider.name) if not hit.is_empty() else "nothing"]):
 			return false
 	var board_origin: Vector3 = board.global_position
@@ -113,7 +119,7 @@ func _test_modal_surface_stays() -> bool:
 	# Aim at the readable slate face above the lever — covered by the modal
 	# surface both before and after the stop split.
 	var slate_point := board.global_position + board.global_transform.basis.y * 0.95 - board.global_transform.basis.z * 0.15
-	var hit := _ray_hit(office, STANDING_ORIGIN, slate_point)
+	var hit := _ray_hit(office, await _lever_origin(office), slate_point)
 	if not check(not hit.is_empty() and hit.collider == inter,
 			"The ordinary board surface still answers the ray with the board Interactable"):
 		return false

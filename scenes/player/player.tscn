@@ -45,7 +45,7 @@ interaction_ray = NodePath("../Head/Camera3D/InteractionRay")
 prompt_label = NodePath("../InteractionUI/PromptLabel")
 
 [node name="InteractionUI" type="CanvasLayer" parent="."]
-layer = 5
+layer = 2
 
 [node name="Reticle" type="ColorRect" parent="InteractionUI"]
 anchors_preset = 8

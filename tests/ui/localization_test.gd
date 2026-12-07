@@ -163,7 +163,7 @@ func _run() -> void:
 	await process_frame
 
 	# Anti-slop / Spoiler-free DutyStrip on core_hook_water_watcher
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	var session := office.session_controller
 	var scen3 := session.get_current_scenario()
 	session.start_transmission()

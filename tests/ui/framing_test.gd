@@ -13,6 +13,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Framing Test Suite ---")
 
 	# 1. Settings round-trip through disk.
@@ -182,9 +183,9 @@ func _run() -> void:
 	office.operator_seat.approach_duration = 0.0
 
 	# 5d-3. A deadline warning is readable behind an open document (R9).
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	if not assert_condition(session.start_transmission(), "Warning-footer case starts a transmission"): return
-	session.scheduler.advance_time(4.0)
+	session.scheduler.advance_time(session.scheduler.get_total_duration_seconds() + 0.01)
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.COPYING, "Standing operator leaves the copy open at t0"): return
 	viewer.open_document("test_doc", "TEST", "body")
 	if not assert_condition(viewer.footer_label.text == "[E / Esc] Put Down Document", "The opened footer is the document's own"): return

@@ -26,12 +26,21 @@ func _run() -> void:
 		paper.interact()
 		_check(town.document_viewer.is_open() and town.is_world_view_blocked(), "Chronicle opens modally: " + locale)
 		_send_key(KEY_J)
-		_check(town.thoughts.get_current_text().is_empty(), "Reminder cannot spill into the reader: " + locale)
+		_check(town.thoughts.get_current_text().is_empty()
+			and town.document_viewer.get_current_doc_id() == "chronicle_paper",
+			"Notebook key cannot spill into the reader: " + locale)
 		town.document_viewer.close_document()
 		_check(not town.is_world_view_blocked(), "Closing releases the street controls: " + locale)
-		_send_key(KEY_J if locale == "ru" else KEY_F1)
+		_send_key(KEY_F1)
 		var hint := town.thoughts.get_current_text()
 		_check(hint.contains(GameLocale.pick("типографии", "print shop")), "Localized street reminder: " + locale)
+		_send_key(KEY_J)
+		_check(town.document_viewer.is_open()
+			and town.document_viewer.get_current_doc_id() == CaseNotebook.DOC_ID
+			and town.is_world_view_blocked(),
+			"KEY_J opens Elias Case Notebook on the street: " + locale)
+		town.document_viewer.close_document()
+		await process_frame
 	GameLocale.clear_test_override()
 	town.queue_free()
 	await process_frame

@@ -16,6 +16,7 @@ var _fps: OptionButton
 var _invert: CheckBox
 var _defaults: Button
 var _captions: CheckBox
+var _soft_transitions: CheckBox
 var _quality: OptionButton
 var _playtest_log: CheckBox
 var _display_row: HBoxContainer
@@ -37,6 +38,7 @@ func _ready() -> void:
 	add_child(_language)
 
 	_mode = OptionButton.new()
+	_mode.add_item("", ReadabilityPolicy.Mode.CLASSIC)
 	_mode.add_item("", ReadabilityPolicy.Mode.READABLE)
 	_mode.add_item("", ReadabilityPolicy.Mode.CLEAN)
 	add_child(_mode)
@@ -50,6 +52,7 @@ func _ready() -> void:
 	_window = OptionButton.new()
 	_window.add_item("", 0)
 	_window.add_item("", 1)
+	_window.add_item("", 2)
 	_display_row.add_child(_window)
 	_fps = OptionButton.new()
 	for limit in GameSettings.FPS_LIMITS:
@@ -71,9 +74,11 @@ func _ready() -> void:
 	_toggle_row.add_child(_captions)
 	_playtest_log = CheckBox.new()
 	_toggle_row.add_child(_playtest_log)
+	_soft_transitions = CheckBox.new()
+	_toggle_row.add_child(_soft_transitions)
 	_defaults = Button.new()
 	_toggle_row.add_child(_defaults)
-	for compact in [_window, _fps, _quality, _vsync, _invert, _captions, _playtest_log, _defaults]:
+	for compact in [_window, _fps, _quality, _vsync, _invert, _captions, _playtest_log, _soft_transitions, _defaults]:
 		(compact as Control).add_theme_font_size_override("font_size", 13)
 
 	_apply_locale()
@@ -84,11 +89,15 @@ func _ready() -> void:
 	_text.value_changed.connect(_on_text)
 	_brightness.value_changed.connect(_on_brightness)
 	_window.item_selected.connect(_on_window)
+	var transition := get_tree().root.get_node_or_null("SceneTransition") as SceneTransitionManager
+	if transition != null:
+		transition.display_mode_changed.connect(_select_window_mode)
 	_vsync.toggled.connect(_on_vsync)
 	_fps.item_selected.connect(_on_fps)
 	_quality.item_selected.connect(_on_quality)
 	_invert.toggled.connect(_on_invert)
 	_captions.toggled.connect(_on_captions)
+	_soft_transitions.toggled.connect(_on_soft_transitions)
 	_playtest_log.toggled.connect(_on_playtest_log)
 	_defaults.pressed.connect(_on_defaults)
 	visibility_changed.connect(refresh)
@@ -103,8 +112,15 @@ func _apply_locale() -> void:
 	if _title != null:
 		_title.text = GameLocale.pick("ИЗОБРАЖЕНИЕ И ЧТЕНИЕ", "IMAGE / READING")
 	if _mode != null:
-		_mode.set_item_text(0, GameLocale.pick("540 — ночь как задумано", "540 — the night as drawn"))
-		_mode.set_item_text(1, GameLocale.pick("CLEAN — полное разрешение", "CLEAN — full resolution"))
+		_mode.set_item_text(0, GameLocale.pick(
+			"PSX CLASSIC (270p 3D · чёткий текст)", "PSX CLASSIC (270p 3D · crisp text)"
+		))
+		_mode.set_item_text(1, GameLocale.pick(
+			"РЕТРО 540p (мягкий PSX · чёткий текст)", "RETRO 540p (soft PSX · crisp text)"
+		))
+		_mode.set_item_text(2, GameLocale.pick(
+			"CLEAN (родное 3D без PSX)", "CLEAN (native 3D, no PSX)"
+		))
 	if _slider_labels.has(_fov):
 		(_slider_labels[_fov] as Label).text = GameLocale.pick(
 			"Угол обзора (55–85°)", "Vertical field of view (55–85 degrees)"
@@ -119,7 +135,8 @@ func _apply_locale() -> void:
 		)
 	if _window != null:
 		_window.set_item_text(0, GameLocale.pick("В окне", "Windowed"))
-		_window.set_item_text(1, GameLocale.pick("Полный экран", "Full screen"))
+		_window.set_item_text(1, GameLocale.pick("Без рамок", "Borderless Fullscreen"))
+		_window.set_item_text(2, GameLocale.pick("Полный экран", "Exclusive Fullscreen"))
 	if _fps != null:
 		for i in GameSettings.FPS_LIMITS.size():
 			var limit: int = GameSettings.FPS_LIMITS[i]
@@ -141,6 +158,7 @@ func _apply_locale() -> void:
 		_captions.text = GameLocale.pick("Субтитры", "Captions")
 	if _playtest_log != null:
 		_playtest_log.text = GameLocale.pick("Лог теста", "Playtest log")
+	_soft_transitions.text = GameLocale.pick("Мягкие переходы", "Soft transitions")
 	if _defaults != null:
 		_defaults.text = GameLocale.pick("Сброс", "Default")
 
@@ -194,6 +212,8 @@ func apply_tab_filter(tab_id: String) -> void:
 		_toggle_row.visible = show_game or show_display
 	if _vsync != null:
 		_vsync.visible = show_display
+	if _soft_transitions != null:
+		_soft_transitions.visible = show_display
 	for ctrl in [_invert, _captions, _playtest_log, _defaults]:
 		if ctrl != null:
 			(ctrl as Control).visible = show_game
@@ -216,8 +236,7 @@ func refresh() -> void:
 	_apply_locale()
 	if _language != null:
 		_language.select(1 if settings.language == GameLocale.LANG_EN else 0)
-	var clean := settings.presentation_mode == ReadabilityPolicy.Mode.CLEAN
-	_mode.select(_mode.get_item_index(ReadabilityPolicy.Mode.CLEAN if clean else ReadabilityPolicy.Mode.READABLE))
+	_mode.select(_mode.get_item_index(settings.presentation_mode))
 	_fov.set_value_no_signal(settings.vertical_fov)
 	_text.set_value_no_signal(settings.text_scale)
 	if _brightness != null:
@@ -225,11 +244,12 @@ func refresh() -> void:
 	for slider in _readouts:
 		_print_value(slider)
 	if _window != null:
-		_window.select(_window.get_item_index(1 if settings.fullscreen else 0))
+		_select_window_mode(settings.display_mode)
 		_vsync.set_pressed_no_signal(settings.vsync)
 		_fps.select(_fps.get_item_index(settings.max_fps))
 		_invert.set_pressed_no_signal(settings.invert_y)
 		_captions.set_pressed_no_signal(settings.sound_captions)
+		_soft_transitions.set_pressed_no_signal(settings.soft_flash_transitions)
 		_quality.select(_quality.get_item_index(settings.quality))
 		_playtest_log.set_pressed_no_signal(settings.playtest_telemetry_enabled)
 
@@ -269,9 +289,12 @@ func _on_brightness(value: float) -> void:
 	settings.brightness_calibrated = true
 	_commit(settings)
 
+func _select_window_mode(mode: int) -> void:
+	_window.select(_window.get_item_index(mode))
+
 func _on_window(index: int) -> void:
 	var settings := GameSettings.load_settings()
-	settings.fullscreen = _window.get_item_id(index) == 1
+	settings.display_mode = _window.get_item_id(index)
 	_commit(settings)
 
 func _on_vsync(pressed: bool) -> void:
@@ -306,6 +329,11 @@ func _on_captions(pressed: bool) -> void:
 
 ## Back to how the night is meant to look; the first-launch brightness stays
 ## calibrated (the player has seen the marks once).
+func _on_soft_transitions(pressed: bool) -> void:
+	var settings := GameSettings.load_settings()
+	settings.soft_flash_transitions = pressed
+	settings.save()
+
 func _on_defaults() -> void:
 	var settings := GameSettings.load_settings()
 	settings.restore_defaults()
@@ -316,7 +344,7 @@ func _commit(settings: GameSettings) -> void:
 	settings.save()
 	var ancestor: Node = self
 	var host: PSXPresentationHost
-	while ancestor != null and not (ancestor is M1OfficeController):
+	while ancestor != null and not (ancestor is M1OfficeController or ancestor is MainMenu):
 		host = ancestor.get_node_or_null("PSXPresentationHost") as PSXPresentationHost
 		if host != null:
 			break
@@ -329,6 +357,10 @@ func _commit(settings: GameSettings) -> void:
 			office.document_viewer.set_text_scale(settings.text_scale)
 	elif host != null:
 		host.apply_presentation_mode(settings.presentation_mode)
+	elif ancestor is MainMenu:
+		var mood := (ancestor as MainMenu).get_mood()
+		if mood != null:
+			mood.apply_presentation_mode(settings.presentation_mode)
 
 ## The older sound/control rows share the same numeric feedback in both menus.
 static func attach_readout(slider: HSlider, format: String) -> void:

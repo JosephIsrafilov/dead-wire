@@ -1,0 +1,121 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_entry_rule.gd" id="Rule"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[sub_resource type="Resource" id="Rule_repeat"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"met_clara_day1"])
+target_node_id = &"greet_repeat"
+
+[sub_resource type="Resource" id="Choice_c_clara_rent"]
+script = ExtResource("Choice")
+choice_id = &"c_clara_rent"
+text_ru = "Когда и сколько я должен за комнату?"
+text_en = "When do I owe for the room?"
+topic_key = &"clara_rent"
+next_node_id = &"rent_reply"
+
+[sub_resource type="Resource" id="Choice_c_clara_soup"]
+script = ExtResource("Choice")
+choice_id = &"c_clara_soup"
+text_ru = "На улице тихо, или газетчик опять шумит?"
+text_en = "Quiet street, or is the editor stirring trouble?"
+topic_key = &"clara_soup"
+next_node_id = &"soup_reply"
+
+[sub_resource type="Resource" id="Choice_c_clara_clinic"]
+script = ExtResource("Choice")
+choice_id = &"c_clara_clinic"
+text_ru = "Чей заколоченный дом врача по соседству?"
+text_en = "Whose shuttered clinic stands next door?"
+topic_key = &"clara_clinic"
+next_node_id = &"clinic_1"
+
+[sub_resource type="Resource" id="Choice_c_clara_leave"]
+script = ExtResource("Choice")
+choice_id = &"c_clara_leave"
+text_ru = "[Поблагодарить и спуститься]"
+text_en = "[Thank her and head down the steps]"
+is_silent_action = true
+on_select_cue = &"talk_nod"
+next_node_id = &""
+
+[sub_resource type="Resource" id="Node_greet_default"]
+script = ExtResource("Node")
+node_id = &"greet_default"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_clara_day1"])
+next_node_id = &"hub_prompt"
+text_ru = "С добрым утром, Элиас! Хорошо хоть отоспался после смены. Одно прошу — с папиросой только на крыльцо, не на перины."
+text_en = "Good morning, Elias! Glad you caught some sleep after watch. One rule stands—tobacco stays on my porch, never in bed."
+
+[sub_resource type="Resource" id="Node_greet_repeat"]
+script = ExtResource("Node")
+node_id = &"greet_repeat"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_clara_rent"), SubResource("Choice_c_clara_soup"), SubResource("Choice_c_clara_clinic"), SubResource("Choice_c_clara_leave")])
+text_ru = "Заглядывай греться, Элиас. Самовар на кухне не остывает, а на улице ветер с перевала всё ещё колючий."
+text_en = "Step inside whenever you chill, Elias. Kettle stays warm in the kitchen, and that pass wind still carries winter teeth."
+
+[sub_resource type="Resource" id="Node_hub_prompt"]
+script = ExtResource("Node")
+node_id = &"hub_prompt"
+actor_cue = &"idle_prop"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_clara_rent"), SubResource("Choice_c_clara_soup"), SubResource("Choice_c_clara_clinic"), SubResource("Choice_c_clara_leave")])
+text_ru = "Что-нибудь нужно по дому, или просто сверяешь дела перед городом?"
+text_en = "Need anything for your room, or just squaring your errands before Main Street?"
+
+[sub_resource type="Resource" id="Node_rent_reply"]
+script = ExtResource("Node")
+node_id = &"rent_reply"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+next_node_id = &"hub_prompt"
+text_ru = "В среду, шестнадцатого апреля — четыре доллара ровно. Контора опять подняла цену на уголь, сама еле концы свожу."
+text_en = "Wednesday, April sixteenth—four dollars even. BC&W raised coal rates again, and I barely keep the grates fed as is."
+
+[sub_resource type="Resource" id="Node_soup_reply"]
+script = ExtResource("Node")
+node_id = &"soup_reply"
+actor_cue = &"react_tell"
+sfx_cue = &"cloth_wipe"
+rapport_delta = 1
+next_node_id = &"hub_prompt"
+text_ru = "Ох, не поминай мне этого очкарика Беллами! Пустил по улице сплетню, будто суп у меня жидковат. Пусть у Флинта обедает!"
+text_en = "Don't start me on Hector Bellamy! Spread word down the planks my stew runs thin. Let him eat off Flint's medicine wagon!"
+
+[sub_resource type="Resource" id="Node_clinic_1"]
+script = ExtResource("Node")
+node_id = &"clinic_1"
+actor_cue = &"talk_nod"
+pause_before = 0.36
+cinematic_bars = true
+grant_knowledge = Array[StringName]([&"heard_clara_clinic_key"])
+next_node_id = &"clinic_2"
+text_ru = "Врачебница покойного доктора Артура Крейна. Добрейший был человек, царствие небесное — с ноября восемьдесят пятого закрыта."
+text_en = "Late Dr. Arthur Crane's office. Finest soul in this valley, rest him—shutters have stayed bolted since November eighty-five."
+
+[sub_resource type="Resource" id="Node_clinic_2"]
+script = ExtResource("Node")
+node_id = &"clinic_2"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+cinematic_bars = true
+next_node_id = &"hub_prompt"
+text_ru = "Перед уходом он просил не отдавать его записи конторе. Запасной латунный ключ до сих пор у меня — жду, вдруг родня объявится."
+text_en = "Before he passed, he begged me to keep his books away from BC&W. Spare brass key's still on my ring in case his kin return."
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"clara_day1"
+npc_id = &"clara_hargrove"
+default_speaker_ru = "КЛАРА ХАРГРОУВ"
+default_speaker_en = "CLARA HARGROVE"
+entry_rules = Array[ExtResource("Rule")]([SubResource("Rule_repeat")])
+default_entry_node_id = &"greet_default"
+nodes = Array[ExtResource("Node")]([SubResource("Node_greet_default"), SubResource("Node_greet_repeat"), SubResource("Node_hub_prompt"), SubResource("Node_rent_reply"), SubResource("Node_soup_reply"), SubResource("Node_clinic_1"), SubResource("Node_clinic_2")])

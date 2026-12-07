@@ -9,6 +9,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Tape Evidence Test Suite ---")
 	var tape := TapeRegisterController.new()
 	var scheduler := MorseRuntimeScheduler.new()

@@ -10,12 +10,12 @@ extends CanvasLayer
 @export var session: TelegraphSessionController
 ## How long the finished whisper stays readable after the wire falls silent,
 ## and how slowly it fades afterwards.
-@export var hold_seconds: float = 4.0
+@export var hold_seconds: float = 9.0
 @export var fade_seconds: float = 1.5
 ## Reading the sheet or leaving the chair cuts the whisper short — faster than
 ## the natural fade, so the voice never doubles as a cheat sheet the player
 ## holds next to the ink or carries across the room.
-@export var dismiss_fade_seconds: float = 0.6
+@export var dismiss_fade_seconds: float = 1.2
 
 ## Letter and word spacing of the whispered string; the word gap is pure
 ## space — a dot there would read as one more murmured letter, and on the
@@ -28,8 +28,8 @@ const WIRE_PREFIX := "WIRE (Party Line) — "
 const MURMUR_ALPHA := 0.84
 const MURMUR_COLOR := Color(0.92, 0.87, 0.76, MURMUR_ALPHA)
 const WIRE_COLOR := Color(0.76, 0.84, 0.94, 0.90)
-const WIRE_HOLD_SECONDS := 6.8
-const RESPONSE_HOLD_SECONDS := 5.0
+const WIRE_HOLD_SECONDS := 7.5
+const RESPONSE_HOLD_SECONDS := 8.5
 ## A newly heard letter surfaces instead of popping in.
 @export var letter_fade_seconds: float = 0.35
 ## The murmur sits just under the copy board (owner's choice, plan 5.6): the
@@ -38,6 +38,7 @@ const RESPONSE_HOLD_SECONDS := 5.0
 ## the prompt keep their places.
 @export var follow_sheet: bool = true
 @export var sheet_gap: float = 14.0
+@export var bottom_strip: bool = false
 ## The board's near edge in the paper's own space.
 const SHEET_NEAR_EDGE := Vector3(0.0, 0.0, 0.17)
 const AUTHORED_TOP := -268.0
@@ -64,7 +65,7 @@ var _label: RichTextLabel = null
 ## Seconds since the newest letter was heard; drives its fade-in.
 var _fresh_elapsed: float = 0.0
 var _hold_elapsed: float = 0.0
-var _active_hold_seconds: float = 4.0
+var _active_hold_seconds: float = 9.0
 var _fade_elapsed: float = 0.0
 ## Alpha the current dismissal started from, so a dismiss mid-fade never pops.
 var _dismiss_from_alpha: float = 1.0
@@ -76,10 +77,10 @@ func _ready() -> void:
 	_label.bbcode_enabled = true
 	_label.scroll_active = false
 	_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	_label.offset_top = AUTHORED_TOP
-	_label.offset_bottom = AUTHORED_TOP + LINE_HEIGHT
-	_label.offset_left = 24.0
-	_label.offset_right = -24.0
+	_label.offset_top = -264.0 if bottom_strip else AUTHORED_TOP
+	_label.offset_bottom = _label.offset_top + LINE_HEIGHT
+	_label.offset_left = 280.0 if bottom_strip else 24.0
+	_label.offset_right = -280.0 if bottom_strip else -24.0
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -119,6 +120,9 @@ func _bind_session() -> void:
 		var sender := office.get_node_or_null("OperatorKeySender") as OperatorKeySender
 		if sender != null and not sender.wire_response_sent.is_connected(_on_wire_response_sent):
 			sender.wire_response_sent.connect(_on_wire_response_sent)
+		var dispatch := office.get_node_or_null("WireDispatchRules") as WireDispatchRules
+		if dispatch != null and not dispatch.service_heard.is_connected(_on_wire_response_sent):
+			dispatch.service_heard.connect(_on_wire_response_sent)
 
 func _on_foreign_traffic_heard(text: String) -> void:
 	show_wire_line(text, true)
@@ -145,7 +149,7 @@ func show_wire_line(text: String, distant: bool = false) -> void:
 	_apply_text(rendered)
 
 ## Shows an exterior human voice or short inner reaction without the Morse prefix.
-func show_outside_line(text: String, duration: float = 5.5) -> void:
+func show_outside_line(text: String, duration: float = -1.0) -> void:
 	if text.is_empty() or _state == VoiceState.WHISPERING:
 		return
 	_perception_text = text
@@ -153,7 +157,7 @@ func show_outside_line(text: String, duration: float = 5.5) -> void:
 	_fresh_elapsed = letter_fade_seconds
 	_hold_elapsed = 0.0
 	_fade_elapsed = 0.0
-	_active_hold_seconds = duration
+	_active_hold_seconds = duration if duration >= 0.0 else TextPacing.reading_seconds(text, 6.5)
 	_active_prefix = ""
 	_state = VoiceState.HOLDING
 	if _label != null:
@@ -221,9 +225,10 @@ func _process(delta: float) -> void:
 		_:
 			pass
 
-## The sheet is in the player's hands: the voice stops being a reference.
+## A completed wire caption keeps its reading time when the player lifts the sheet.
 func _on_transcript_inspected(_text: String) -> void:
-	_dismiss()
+	if not is_holding():
+		_dismiss()
 
 ## Leaving the chair takes the ear with it.
 func _on_operator_stood() -> void:
@@ -326,8 +331,8 @@ func _apply_text(text: String) -> void:
 	var out := ""
 	if not text.is_empty():
 		out = _active_prefix + text
-		if GameLocale.is_ru() and _state == VoiceState.HOLDING and not _active_prefix.is_empty():
-			var gloss := GameLocale.wire_gloss_ru(_perception_text)
+		if _state == VoiceState.HOLDING and not _active_prefix.is_empty():
+			var gloss := GameLocale.wire_gloss(_perception_text)
 			if not gloss.is_empty():
 				out += "\n[font_size=17][color=#b8aa8e](%s)[/color][/font_size]" % gloss
 	_label.text = out

@@ -25,7 +25,7 @@ func _run() -> void:
 	office.shift_director.enabled = false
 	var session := office.session_controller
 	session.set_process(false)
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session._state = TelegraphSessionController.State.VERIFYING
 	session._post_signal_elapsed = 4.0
 	session.mark_transcript_verified()

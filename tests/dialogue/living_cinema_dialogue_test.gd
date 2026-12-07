@@ -280,8 +280,8 @@ func _run() -> void:
 			director.call("skip_to_ready")
 			var menu: Array = hud.call("get_visible_choice_texts")
 			var purse := hud.find_child("PurseBadge", true, false) as Label
-			_check(menu.size() == 5 and purse.visible and purse.text.begins_with("PURSE:"),
-				"Bar menu shows all five choices and the localized purse")
+			_check(menu.size() == 6 and menu[5].contains("20¢") and purse.visible and purse.text.begins_with("PURSE:"),
+				"Bar menu shows all six choices, the twenty-cent round and localized purse")
 			_press(viewport, KEY_5)
 			_check(director.call("get_current_node_id") == &"hub_prompt", "Fifth bar option returns to conversation")
 		if i == 1:

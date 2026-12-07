@@ -1,0 +1,128 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_entry_rule.gd" id="Rule"]
+
+[sub_resource type="Resource" id="Rule_held"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"train_17_held_in_error"])
+target_node_id = &"train_held"
+
+[sub_resource type="Resource" id="Rule_unsent"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"train_17_no_order_sent"])
+target_node_id = &"train_unsent"
+
+[sub_resource type="Resource" id="Rule_clear"]
+script = ExtResource("Rule")
+require_world_facts = Array[StringName]([&"train_17_routed_clear"])
+target_node_id = &"train_clear"
+
+[sub_resource type="Resource" id="Node_held"]
+script = ExtResource("Node")
+node_id = &"train_held"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"heard_hank_saloon_17"])
+next_node_id = &"greet"
+text_ru = "Семнадцатый простоял у сигнала. Кондуктор успел докурить две сигары."
+text_en = "Seventeen sat at the signal. The conductor had time for two cigars."
+
+[sub_resource type="Resource" id="Node_unsent"]
+script = ExtResource("Node")
+node_id = &"train_unsent"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"heard_hank_saloon_17"])
+next_node_id = &"greet"
+text_ru = "Семнадцатый ждал приказа. Так и не дождался."
+text_en = "Seventeen waited on its orders. They never came."
+
+[sub_resource type="Resource" id="Node_clear"]
+script = ExtResource("Node")
+node_id = &"train_clear"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"heard_hank_saloon_17"])
+next_node_id = &"greet"
+text_ru = "Семнадцатый прошёл вовремя. Кондуктор даже не слез с подножки."
+text_en = "Seventeen made its time. The conductor never even left the step."
+
+[sub_resource type="Resource" id="Choice_hank_round"]
+script = ExtResource("Choice")
+choice_id = &"hank_round"
+topic_key = &"hank_round_followup"
+text_ru = "О той выпивке. Что слышно про встречный?"
+text_en = "About that round. What did you hear about the westbound?"
+require_knowledge = Array[StringName]([&"heard_saloon_block_rumor"])
+next_node_id = &"hank_round"
+
+[sub_resource type="Resource" id="Node_hank_round"]
+script = ExtResource("Node")
+node_id = &"hank_round"
+actor_cue = &"talk_nod"
+text_ru = "За выпивку спасибо. Пока сосед не принял хвост встречного, считай путь занятым. А кто держал ключ на MJ — спроси Сайласа."
+text_en = "Obliged for the drink. Until the next station has the westbound's tail, reckon the line occupied. As for who held the key at MJ, ask Silas."
+next_node_id = &"greet"
+
+[sub_resource type="Resource" id="Choice_hank_lamp"]
+script = ExtResource("Choice")
+choice_id = &"choice_hank_lamp"
+text_ru = "Когда проверяешь фонарь?"
+text_en = "When do you check your lantern?"
+topic_key = &"hank_lamp"
+next_node_id = &"hank_lamp"
+
+[sub_resource type="Resource" id="Node_hank_lamp"]
+script = ExtResource("Node")
+node_id = &"hank_lamp"
+actor_cue = &"react_tell"
+grant_knowledge = Array[StringName]([&"heard_hank_lantern_check"])
+next_node_id = &"greet"
+text_ru = "Смотрю стекло и фитиль, пока светло. Если ждать до темноты, трещину заметишь только когда ветер погасит огонь."
+text_en = "I look to the glass and wick while I can see them. Wait till dark and you find the crack when the wind puts the flame out."
+
+[sub_resource type="Resource" id="Choice_hank_spur"]
+script = ExtResource("Choice")
+choice_id = &"choice_hank_spur"
+text_ru = "Ты обходишь и ветку MJ?"
+text_en = "Do you walk the MJ spur as well?"
+topic_key = &"hank_spur"
+next_node_id = &"hank_spur"
+
+[sub_resource type="Resource" id="Node_hank_spur"]
+script = ExtResource("Node")
+node_id = &"hank_spur"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"heard_hank_spur_limit"])
+next_node_id = &"greet"
+text_ru = "До стрелки. За воротами путь закрыт; старые шпалы там не держат костыль."
+text_en = "As far as the switch. Beyond the gate the road is closed; those old ties won't hold a spike."
+
+[sub_resource type="Resource" id="Choice_leave"]
+script = ExtResource("Choice")
+choice_id = &"hank_leave"
+text_ru = "[Кивнуть и уйти]"
+text_en = "[Nod and leave]"
+topic_key = &"hank_leave"
+is_silent_action = true
+next_node_id = &""
+
+[sub_resource type="Resource" id="Node_greet"]
+script = ExtResource("Node")
+node_id = &"greet"
+actor_cue = &"talk_nod"
+grant_knowledge = Array[StringName]([&"met_hank_day1", &"heard_hank_saloon_17"])
+choices = Array[ExtResource("Choice")]([SubResource("Choice_hank_lamp"), SubResource("Choice_hank_spur"), SubResource("Choice_hank_round"), SubResource("Choice_leave")])
+text_ru = "Согреюсь и снова к стрелке, Элиас. У Семнадцатого новый кондуктор: молчун, зато за часами следит."
+text_en = "I'll warm up and get back to the switch, Elias. Seventeen's got a new conductor. Quiet man, but he keeps his time."
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"hank_day1"
+npc_id = &"hank_miller"
+default_speaker_ru = "ХЭНК МИЛЛЕР"
+default_speaker_en = "HANK MILLER"
+entry_rules = Array[ExtResource("Rule")]([SubResource("Rule_held"), SubResource("Rule_unsent"), SubResource("Rule_clear")])
+default_entry_node_id = &"greet"
+nodes = Array[ExtResource("Node")]([SubResource("Node_held"), SubResource("Node_unsent"), SubResource("Node_clear"), SubResource("Node_hank_round"), SubResource("Node_hank_lamp"), SubResource("Node_hank_spur"), SubResource("Node_greet")])

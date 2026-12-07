@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "Пробирная Блэк-Крик — 19 октября 1885 г."
+title_en = "Black Creek Assay Office — October 19, 1885"
+body_ru = "Для управляющего участком.\n\nОбразцы руды и воды доставлены со штрека № 4 ветки MJ. Проба № 7 оставила рыжий осадок и отчётливый медный привкус. Для котла не брать; о пригодности для питья заключения не давать.\n\nЗапечатанный дубликат оставить в пробирной."
+body_en = "For the division superintendent.\n\nOre and water brought up from Drift No. 4, MJ spur. Sample No. 7 left a rust-colored deposit and a plain copper taste. Do not draw for the boiler; no opinion to be entered as to drinking.\n\nA sealed duplicate to remain in the assay room."

@@ -82,48 +82,34 @@ func _run() -> void:
 		_ok(radii.size() >= 5, "%s is faceted, not a drum (%d radii)" % [name, radii.size()])
 		_ok(box.size.x > 0.5 and box.size.z > 0.5, "%s reads at street distance" % name)
 
-	# --- screenshot 2c: the wanted bill lies in the west wall, not across it. ---
+	# The bill sits on the porch noticeboard; the cell lights are cut through the rear wall.
 	var poster: AABB = jail_boxes.get("WantedPoster", AABB(Vector3.INF, Vector3.ZERO))
-	_ok(poster.size.x < 0.002, "WantedPoster is flat in X (%.4f)" % poster.size.x)
-	# WestWall is centred at x -2.38 and 0.45 thick, so its outer face is -2.605.
-	_ok(absf(poster.position.x - (-2.605)) < 0.06,
-		"WantedPoster sits on the west wall face (x %.3f)" % poster.position.x)
-	_ok(poster.end.z < 2.60 and poster.position.z > -2.60,
-		"WantedPoster stays inside the wall's z span")
-	var backing: AABB = jail_boxes.get("WantedBackingBoard", AABB(Vector3.INF, Vector3.ZERO))
-	_ok(backing.size.x > 0.0 and backing.size.x < 0.06 and backing.size.z > poster.size.z,
-		"the bill has a sawn backing board behind it")
-
-	# --- screenshot 2d: the jail lights are apertures, not cards on stone. ---
-	# The front wall spans x -2.58..2.58, is 0.45 thick at z 3.0, and is built
-	# around a 1.72 m door bay plus a 0.30 x 0.80 light at |x| 1.44.
+	var backing: AABB = jail_boxes.get("WantedBackingBoard", AABB())
+	_ok(poster.size.z < 0.002, "WantedPoster is flat against the street-facing board")
+	_ok(absf(poster.position.z - backing.end.z) < 0.01, "WantedPoster touches its backing")
+	_ok(poster.position.x > backing.position.x and poster.end.x < backing.end.x,
+		"WantedPoster stays inside the board's width")
+	_ok(poster.position.y > backing.position.y and poster.end.y < backing.end.y,
+		"WantedPoster stays inside the board's height")
+	_ok(jail_boxes.has("MarshalBoard") and jail_boxes.has("JailSignIron"), "office mounts its name and blade signs")
+	_ok(jail_boxes.has("PorchBottomTread") and jail_boxes.has("PorchUpperTread"), "office has both approach treads")
 	var lining_ok := true
 	var bar_ok := true
 	var split_ok := true
-	for x in [-1.44, 1.44]:
-		var lining := _piece(jail_boxes, "SlitLining", x)
-		if lining == null:
-			lining_ok = false
-		else:
-			lining_ok = lining_ok \
-				and lining.size.x <= 0.31 and lining.position.y >= 1.74 \
-				and lining.position.z > 3.0
-		var bar := _piece(jail_boxes, "SlitBar", x)
-		if bar == null:
-			bar_ok = false
-		else:
-			bar_ok = bar_ok and absf(bar.get_center().x - x) < 0.05 \
-				and bar.size.y > 0.5 and bar.position.y > 1.5 and bar.position.z > 3.05
-	_ok(lining_ok, "both lights carry a dark lining set back inside the opening")
-	_ok(bar_ok, "one upright iron bar stands inside each light")
-	# Nothing may span the door opening, and nothing may lie across a light.
-	for name in jail_boxes:
-		if not name.begins_with("Front"):
-			continue
-		var box: AABB = jail_boxes[name]
-		if box.position.x < -0.80 and box.end.x > 0.80:
-			split_ok = false
-	_ok(split_ok, "no front-wall piece spans the oak door opening")
+	for side in ["W", "E"]:
+		var lining: AABB = jail_boxes.get("SlitLining" + side, AABB())
+		lining_ok = lining_ok and lining.size.x > 0.5 and lining.position.z > -4.0
+		for i in range(3):
+			var bar: AABB = jail_boxes.get("SlitBar%s%d" % [side, i], AABB())
+			bar_ok = bar_ok and bar.size.y > 0.65 and bar.end.z < lining.position.z - 0.2
+		var opening_center := lining.get_center()
+		opening_center.z = -4.0
+		for name in jail_boxes:
+			if name.begins_with("CellRear") and (jail_boxes[name] as AABB).has_point(opening_center):
+				split_ok = false
+	_ok(lining_ok, "both rear lights carry a dark lining inset in the stone")
+	_ok(bar_ok, "iron bars sit between the rear face and the dark lining")
+	_ok(split_ok, "stonework leaves the center of both rear lights open")
 
 	# --- work props: each one rests on what it stands on. ---
 	for pair in [["DepotCrateA", PLATFORM], ["DepotSack", PLATFORM],
@@ -184,8 +170,66 @@ func _run() -> void:
 	host.free()
 	props.queue_free()
 	jail.queue_free()
+	_check_telegraph_clearance()
 	print("-- Phase D dressing: %d failure(s)" % _fails)
 	quit(1 if _fails else 0)
+
+func _check_telegraph_clearance() -> void:
+	var builder := TownArchitectureBuilder.new()
+	root.add_child(builder)
+	builder.build_town()
+	var infra := builder.get_node("TelegraphAndLamps")
+	var shafts: Array[MeshInstance3D] = []
+	var segments: Array[MeshInstance3D] = []
+	var colliders: Array[Vector2] = []
+	for child in infra.get_children():
+		if child is StaticBody3D and String(child.name).begins_with("PoleCollision"):
+			colliders.append(Vector2(child.position.x, child.position.z))
+		if child is not MeshInstance3D or child.mesh is not CylinderMesh:
+			continue
+		if child.mesh.height > 7.0:
+			shafts.append(child)
+		if is_equal_approx(child.mesh.top_radius, 0.012):
+			segments.append(child)
+	_ok(shafts.size() == 6 and not segments.is_empty(), "all six poles and the wire spans are present")
+	var west_arrivals := 0
+	for segment in segments:
+		var axis: Vector3 = segment.transform.basis.y * segment.mesh.height * 0.5
+		var end: Vector3 = segment.position + axis
+		if segment.position.x < -18.0 and is_equal_approx(end.x, -18.0) and is_equal_approx(end.y, 6.71):
+			west_arrivals += 1
+	_ok(west_arrivals == 3, "all three western wires land on the third pole's insulators")
+	var aligned := colliders.size() == shafts.size()
+	for shaft in shafts:
+		var pos := Vector2(shaft.position.x, shaft.position.z)
+		aligned = aligned and pos in colliders
+		for step_x in [-28.0, -10.0, 10.0, 22.0]:
+			aligned = aligned and absf(pos.x - step_x) > 1.6
+	_ok(aligned, "pole collision aligns with the uprights, outside the four north steps")
+	_ok(infra.find_child("WeatheredBroadside", true, false) == null, "no redundant broadside on telegraph poles")
+	for shell_name in ["SmithyShell", "PressShell", "OfficeShell", "MarshalOfficeShell",
+			"MarshalPorch", "CalabooseShell", "DepotShell"]:
+		var shell := builder.find_child(shell_name, true, false) as StaticBody3D
+		var shape := shell.get_child(0) as CollisionShape3D
+		var half: Vector3 = shape.shape.size * 0.5
+		var bounds: AABB = shape.global_transform * AABB(-half, half * 2.0)
+		var clear := true
+		for shaft in shafts:
+			clear = clear and not bounds.intersects(shaft.global_transform * shaft.get_aabb())
+		for segment in segments:
+			var axis: Vector3 = segment.global_transform.basis.y * segment.mesh.height * 0.5
+			var at := segment.global_position
+			clear = clear and bounds.grow(0.012).intersects_segment(at - axis, at + axis) == null
+		_ok(clear, "poles and wires stay outside " + shell_name)
+	var roof := builder.find_child("GabledRoof", true, false) as MeshInstance3D
+	var roof_bounds: AABB = roof.global_transform * roof.get_aabb()
+	var over_roof := true
+	for segment in segments:
+		var axis: Vector3 = segment.global_transform.basis.y * segment.mesh.height * 0.5
+		var at := segment.global_position
+		over_roof = over_roof and roof_bounds.grow(0.012).intersects_segment(at - axis, at + axis) == null
+	_ok(over_roof, "wires clear the pitched smithy roof above its shell")
+	builder.free()
 
 func _piece(boxes: Dictionary, stem: String, x: float) -> AABB:
 	var best: AABB = AABB()

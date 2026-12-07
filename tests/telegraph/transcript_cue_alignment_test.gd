@@ -45,22 +45,22 @@ func _run() -> void:
 
 	# --- 4. The hook: W, A, T on the heard letter ends; C, H, E, R hurried ---
 	var water_ends := MorseLetterTiming.letter_end_fractions(scen3.transmission_data.true_message, _alphabet)
-	if not assert_condition(water_ends.size() == 5, "WATER has five letter ends"): return
+	if not assert_condition(water_ends.size() == 7, "The hook has two call-sign glyphs and five WATER glyphs"): return
 	var cues := scen3.transcript_reveal_cues
-	if not assert_condition(cues.size() == 7, "The hook sheet has seven glyphs"): return
-	for i in range(3):
+	if not assert_condition(cues.size() == 9, "The hook sheet has two call-sign glyphs and seven WATCHER glyphs"): return
+	for i in range(5):
 		if not assert_condition(absf(cues[i] - water_ends[i]) <= TOLERANCE,
-				"Hook cue %d matches the end of heard '%s'" % [i, scen3.transmission_data.true_message[i]]): return
+				"Hook cue %d matches the end of heard '%s'" % [i, scen3.transmission_data.true_message.replace(" ", "")[i]]): return
 
-	var t_end := water_ends[2]
+	var t_end := water_ends[4]
 	var tail_ok := true
 	var tail_steps: PackedFloat32Array = PackedFloat32Array()
-	for i in range(3, 7):
+	for i in range(5, 9):
 		tail_steps.append(cues[i] - cues[i - 1])
 		if cues[i] <= t_end or cues[i] > 1.0 + 0.0001:
 			tail_ok = false
 	if not assert_condition(tail_ok, "Hook tail C-H-E-R starts strictly after the heard T and stays within 1.0"): return
-	if not assert_condition(absf(cues[6] - 1.0) <= 0.0001, "The last written glyph is authorized exactly at signal end"): return
+	if not assert_condition(absf(cues[8] - 1.0) <= 0.0001, "The last written glyph is authorized exactly at signal end"): return
 	var step_spread := absf(tail_steps[0] - tail_steps[1]) + absf(tail_steps[1] - tail_steps[2]) + absf(tail_steps[2] - tail_steps[3])
 	if not assert_condition(step_spread <= 0.002, "Hook tail C-H-E-R is evenly spaced"): return
 

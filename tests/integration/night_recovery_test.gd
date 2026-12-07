@@ -12,6 +12,7 @@ func _run() -> void:
 		root.add_child(office)
 		await process_frame
 		office.get_node("IntroCard").skip_immediately()
+		(office.get_node("LampLife") as LampLife).set_wick_immediate(1.0)
 		var director := office.shift_director
 		var session := office.session_controller
 		director.set_process(false)
@@ -31,10 +32,10 @@ func _run() -> void:
 		check(session.get_state() == TelegraphSessionController.State.VERIFYING, "Unread first order waits for inspection")
 		# The route deadline reads the session's post-signal clock; both advance
 		# together in production, so interleave them here the same way.
-		_advance_night(session, director, 46.0)
+		_advance_night(session, director, director.route_deadline_seconds + 0.5)
 		check(director.get_slot_index() == 1, "Unread first order deadline advances the night")
 		check(root.get_node("KnowledgeState").knows(&"lapsed_baseline_train_17"), "Unread order records lapse rather than fabricated filing")
-		director.advance(director.wait_seconds_before_call[1] + 1.0)
+		_advance_night(session, director, director.wait_seconds_before_call[1] + 1.0)
 		session.telegraph_key.press()
 		director.advance(director.get_answer_total_seconds() + 0.05)
 		session.scheduler.advance_time(20.0)
@@ -44,19 +45,19 @@ func _run() -> void:
 		# Plan 4.4: the routed copy is filed before the night moves on.
 		office.copy_commit_desk.commit_option(&"file_as_copied")
 		session.advance_consequence(5.0)
-		director.advance(director.wait_seconds_before_call[2] + 1.0)
+		_advance_night(session, director, director.wait_seconds_before_call[2] + 1.0)
 		if outcome == "missed":
 			# ROADMAP 2.5: the critical call cannot be missed — the sender keeps
 			# calling on tightening intervals until it is answered. This branch
 			# proves the relentlessness, then lets the waited-out copy lapse.
 			var calls_before := director.calls_sent_total
-			director.advance(40.0)
+			_advance_night(session, director, 40.0)
 			check(director.get_phase() == ShiftDirector.Phase.CALLING, "The critical call cannot be missed")
 			check(director.calls_sent_total >= calls_before + 5, "The critical sender keeps calling on tightening intervals")
 			check(not office.dawn_evidence.is_revealed(), "An unanswered critical call invents no copied document")
 			session.telegraph_key.press()
 			director.advance(director.get_answer_total_seconds() + 0.05)
-			session.scheduler.advance_time(4.0)
+			session.scheduler.advance_time(session.scheduler.get_total_duration_seconds() + 0.5)
 			_drain_paper(paper)
 			session._process(session.get_commit_deadline_seconds() + 0.1)
 			check(office.copy_commit_desk.get_result_text() == "UNFILED", "The waited-out critical copy visibly lapses")
@@ -66,7 +67,7 @@ func _run() -> void:
 		else:
 			session.telegraph_key.press()
 			director.advance(director.get_answer_total_seconds() + 0.05)
-			session.scheduler.advance_time(4.0)
+			session.scheduler.advance_time(session.scheduler.get_total_duration_seconds() + 0.5)
 			_drain_paper(paper)
 			if outcome == "lapsed":
 				session._process(session.get_commit_deadline_seconds() + 0.1)
@@ -101,7 +102,7 @@ func _run() -> void:
 		check(director.is_shift_over() and not office.office_door.is_locked(), "%s path reaches unlocked exit" % outcome)
 		# Check pen topology remains rigid while its tip reaches the written ink.
 		office.shift_director.enabled = false
-		office.load_scenario_by_index(2)
+		office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 		session.start_transmission()
 		var writer := session.transcript_paper.get_writer_rig()
 		var nib := writer.get_node("Sleeve/Wrist/Hand/Pen/Nib") as Node3D
@@ -126,12 +127,13 @@ func _drain_paper(p: TranscriptPaper) -> void:
 		p.advance_paper(0.25)
 		guard += 1
 
-## Session and director advance one production-like step at a time so the
+## Scheduler, session and director advance together so the time audit ends and the
 ## shared t0 clock and the deadline owner never see each other out of order.
 func _advance_night(session: TelegraphSessionController, director: ShiftDirector, seconds: float) -> void:
 	var remaining := seconds
 	while remaining > 0.0:
 		var step := minf(remaining, 0.25)
+		session.scheduler.advance_time(step)
 		session._process(step)
 		director.advance(step)
 		remaining -= step

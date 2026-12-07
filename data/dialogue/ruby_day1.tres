@@ -1,0 +1,174 @@
+[gd_resource type="Resource" script_class="DialogueGraphData" format=3]
+
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_entry_rule.gd" id="Rule"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_choice_data.gd" id="Choice"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_node_data.gd" id="Node"]
+[ext_resource type="Script" path="res://scripts/dialogue/dialogue_graph_data.gd" id="Graph"]
+
+[sub_resource type="Resource" id="Rule_repeat"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"met_ruby_day1"])
+target_node_id = &"greet_repeat"
+
+[sub_resource type="Resource" id="Rule_silas"]
+script = ExtResource("Rule")
+require_knowledge = Array[StringName]([&"met_silas_day1"])
+target_node_id = &"greet_after_silas"
+
+[sub_resource type="Resource" id="Choice_c_ruby_faro"]
+script = ExtResource("Choice")
+choice_id = &"c_ruby_faro"
+text_ru = "За этим столом держат Фаро?"
+text_en = "You deal Faro at this green cloth?"
+topic_key = &"ruby_faro"
+next_node_id = &"faro_1"
+
+[sub_resource type="Resource" id="Choice_c_ruby_pike"]
+script = ExtResource("Choice")
+choice_id = &"c_ruby_pike"
+text_ru = "Кто из местных сидит здесь вечерами?"
+text_en = "Who from town warms these chairs?"
+topic_key = &"ruby_pike"
+next_node_id = &"pike_reply"
+
+[sub_resource type="Resource" id="Choice_c_ruby_silas"]
+script = ExtResource("Choice")
+choice_id = &"c_ruby_silas"
+text_ru = "Сайлас мрачнеет от слов о восемьдесят пятом."
+text_en = "Silas turns cold when eighty-five comes up."
+topic_key = &"ruby_silas"
+require_any_knowledge = Array[StringName]([&"met_silas_day1", &"heard_silas_mj_1885"])
+next_node_id = &"silas_grief_1"
+
+[sub_resource type="Resource" id="Choice_c_ruby_play_faro"]
+script = ExtResource("Choice")
+choice_id = &"c_ruby_play_faro"
+text_ru = "Разложим партию в Фаро?"
+text_en = "Deal me a hand of Faro?"
+topic_key = &""
+action_id = &"open_faro_table"
+is_silent_action = true
+on_select_cue = &"talk_nod"
+next_node_id = &""
+
+[sub_resource type="Resource" id="Choice_c_ruby_leave"]
+script = ExtResource("Choice")
+choice_id = &"c_ruby_leave"
+text_ru = "[Отойти от стола]"
+text_en = "[Step back from the table]"
+is_silent_action = true
+on_select_cue = &"talk_nod"
+next_node_id = &""
+
+[sub_resource type="Resource" id="Choice_c_ruby_direct"]
+script = ExtResource("Choice")
+choice_id = &"c_ruby_direct"
+text_ru = "Пайк здесь говорит о закрытой ветке?"
+text_en = "Does Pike talk about the closed spur in here?"
+require_knowledge = Array[StringName]([&"saloon_found_courage"])
+next_node_id = &"ruby_direct"
+
+[sub_resource type="Resource" id="Node_greet_after_silas"]
+script = ExtResource("Node")
+node_id = &"greet_after_silas"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_ruby_day1"])
+next_node_id = &"hub_prompt"
+text_ru = "Сайлас уже прощупал тебя взглядом, новичок? Не пугайся — он ворчит на всех, у кого пальцы в чернилах."
+text_en = "Silas already size you up from the rail, new boy? Don't mind him—he growls at anyone carrying ink on his thumbs."
+
+[sub_resource type="Resource" id="Node_greet_default"]
+script = ExtResource("Node")
+node_id = &"greet_default"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"met_ruby_day1"])
+next_node_id = &"hub_prompt"
+text_ru = "Тихий час до вечерней раздачи. Я Руби, держу здесь стол Фаро. Подходи, ключник, карты пока не кусаются."
+text_en = "Quiet hour before the evening deal. I'm Ruby—I run the Faro cloth here. Step up, tapper, the deck doesn't bite yet."
+
+[sub_resource type="Resource" id="Node_greet_repeat"]
+script = ExtResource("Node")
+node_id = &"greet_repeat"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_ruby_play_faro"), SubResource("Choice_c_ruby_faro"), SubResource("Choice_c_ruby_pike"), SubResource("Choice_c_ruby_silas"), SubResource("Choice_c_ruby_leave"), SubResource("Choice_c_ruby_direct")])
+text_ru = "Снова заглянул на зелёное сукно? Вечером здесь будет тесно, а пока можно спокойно перекинуться словом."
+text_en = "Back by the green baize? Room gets loud come sundown, so catch your breath while the chairs are still mine."
+
+[sub_resource type="Resource" id="Node_hub_prompt"]
+script = ExtResource("Node")
+node_id = &"hub_prompt"
+actor_cue = &"idle_prop"
+choices = Array[ExtResource("Choice")]([SubResource("Choice_c_ruby_play_faro"), SubResource("Choice_c_ruby_faro"), SubResource("Choice_c_ruby_pike"), SubResource("Choice_c_ruby_silas"), SubResource("Choice_c_ruby_leave"), SubResource("Choice_c_ruby_direct")])
+text_ru = "Что тебя привело к столу — любопытство или желание испытать удачу?"
+text_en = "What brings you to the cloth—curiosity, or an itch to test your luck?"
+
+[sub_resource type="Resource" id="Node_faro_1"]
+script = ExtResource("Node")
+node_id = &"faro_1"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+next_node_id = &"faro_2"
+text_ru = "Фаро — честная игра, пока коробка не подпилена. Запомни, ключник: на Западе смотри не в зубы дилеру, а на его манжету."
+text_en = "Faro's an honest game till someone files the box. Remember this, tapper—out West, watch a slicker's cuff, not his grin."
+
+[sub_resource type="Resource" id="Node_faro_2"]
+script = ExtResource("Node")
+node_id = &"faro_2"
+actor_cue = &"idle_prop"
+rapport_delta = 1
+next_node_id = &"hub_prompt"
+text_ru = "По слухам, скоро с денверского сойдёт один холёный картёжник. Вот тогда и проверим, как ты считаешь до четырёх."
+text_en = "Word says a dandy cardsharp's riding in from Denver soon. We'll see then if you can count to four past a fancy cravat."
+
+[sub_resource type="Resource" id="Node_pike_reply"]
+script = ExtResource("Node")
+node_id = &"pike_reply"
+actor_cue = &"talk_nod"
+sfx_cue = &"cloth_wipe"
+grant_knowledge = Array[StringName]([&"heard_ruby_pike_faro"])
+next_node_id = &"hub_prompt"
+text_ru = "Сторож Холлис Пайк с ветки MJ. Кладёт на сукно потухший фонарь и упрямо ставит на семь и одиннадцать — шахтёрская примета."
+text_en = "Watchman Hollis Pike off the MJ spur. Sets his dead lantern on the cloth and bets seven and eleven—stubborn miner's luck."
+
+[sub_resource type="Resource" id="Node_silas_grief_1"]
+script = ExtResource("Node")
+node_id = &"silas_grief_1"
+actor_cue = &"react_tell"
+pause_before = 0.38
+cinematic_bars = true
+grant_knowledge = Array[StringName]([&"heard_ruby_silas_grief"])
+next_node_id = &"silas_grief_2"
+text_ru = "Не дави на Сайласа с четвёртым стволом. Четырнадцатого октября восемьдесят пятого под сланцем остался его брат Томас."
+text_en = "Go easy on Silas about Shaft Four. October fourteenth, eighty-five, his brother Thomas never walked back out of that slate."
+
+[sub_resource type="Resource" id="Node_silas_grief_2"]
+script = ExtResource("Node")
+node_id = &"silas_grief_2"
+actor_cue = &"idle_prop"
+sfx_cue = &"cloth_wipe"
+cinematic_bars = true
+next_node_id = &"hub_prompt"
+text_ru = "С той осени он и племянницу Нору один тянет, и не выносит разговоров про старый ключ. Будь с ним помягче."
+text_en = "Been raising his niece Nora ever since, and he can't stomach talk of the old station key. Tread light around that wound."
+
+[sub_resource type="Resource" id="Node_ruby_direct"]
+script = ExtResource("Node")
+node_id = &"ruby_direct"
+actor_cue = &"talk_nod"
+text_ru = "За столом он говорит только ставку. Раз оговорился: провода там ещё висят, хоть поездов давно нет."
+text_en = "At my table he names his bet and nothing else. Slipped once: the wires are still hanging out there, trains or no trains."
+grant_knowledge = Array[StringName]([&"asked_ruby_about_dead_spur"])
+next_node_id = &"hub_prompt"
+
+[resource]
+script = ExtResource("Graph")
+graph_id = &"ruby_day1"
+npc_id = &"ruby_delacroix"
+default_speaker_ru = "РУБИ ДЕЛАКРУА"
+default_speaker_en = "RUBY DELACROIX"
+entry_rules = Array[ExtResource("Rule")]([SubResource("Rule_repeat"), SubResource("Rule_silas")])
+default_entry_node_id = &"greet_default"
+nodes = Array[ExtResource("Node")]([SubResource("Node_greet_after_silas"), SubResource("Node_greet_default"), SubResource("Node_greet_repeat"), SubResource("Node_hub_prompt"), SubResource("Node_faro_1"), SubResource("Node_faro_2"), SubResource("Node_pike_reply"), SubResource("Node_silas_grief_1"), SubResource("Node_silas_grief_2"), SubResource("Node_ruby_direct")])

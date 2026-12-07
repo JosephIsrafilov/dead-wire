@@ -43,11 +43,12 @@ func _run() -> void:
 	var world := town.get_world_3d()
 	var probes := [
 		["street between the tracks and the walk", Vector3(-6.0, 0.10, 24.0), &"wet_mud"],
-		["south boardwalk deck", Vector3(-2.0, 0.34, 32.0), &"boardwalk"],
-		["north boardwalk deck", Vector3(14.0, 0.34, 14.0), &"boardwalk"],
-		["creek bridge deck", Vector3(46.5, 0.43, 23.0), &"wood_bridge"],
+		["south boardwalk deck", Vector3(BlackCreekLayout.CROSSING_X, 0.34, BlackCreekLayout.SOUTH_WALK_Z), &"boardwalk"],
+		["north boardwalk deck", Vector3(14.0, 0.34, BlackCreekLayout.NORTH_WALK_Z), &"boardwalk"],
+		["east end of the north boardwalk", Vector3(26.34, 0.20, BlackCreekLayout.NORTH_WALK_Z), &"stairs"],
+		["creek bridge deck", BlackCreekLayout.BRIDGE + Vector3.UP * 0.43, &"wood_bridge"],
 		["depot apron ramp", Vector3(4.4, 0.25, -4.95), &"stairs"],
-		["south walk riser", Vector3(-2.0, 0.10, 30.22), &"stairs"],
+		["south walk riser", Vector3(BlackCreekLayout.CROSSING_X, 0.16, BlackCreekLayout.SOUTH_WALK_Z - 1.78), &"stairs"],
 		["ballast between the rails", Vector3(-14.0, 0.12, -18.0), &"ballast"],
 		["running rail head", Vector3(-14.0, 0.12, -18.72), &"rail"],
 		["visible cinders beyond the sleepers", Vector3(-40.0, 0.05, -15.0), &"ballast"],

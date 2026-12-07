@@ -13,7 +13,9 @@ const WIRE_GLOSSES_RU: Dictionary = {
 	"BC FREIGHT 71 EAST": "БЛЭК-КРИК: ТОВАРНЫЙ 71 — НА ВОСТОК",
 	"MJ WATER": "МДЖ: ВОДА",
 	"DN TO RS 17 ON TIME AUDITOR": "ДАНМОР → РЕДСТОУН: 17 ПО РАСПИСАНИЮ, РЕВИЗОР",
+	"DN RS 17 TIME AUD": "ДАНМОР → РЕДСТОУН: 17 ПО РАСПИСАНИЮ, РЕВИЗОР",
 	"RS TO DN 4 DEAD WHO KEYED MJ": "РЕДСТОУН → ДАНМОР: 4-Я ЛИНИЯ МЕРТВА, КТО СТУЧАЛ С МДЖ",
+	"RS DN 4 DEAD WHO MJ": "РЕДСТОУН → ДАНМОР: 4-Я ЛИНИЯ МЕРТВА, КТО СТУЧАЛ С МДЖ",
 	"WHERE IS 17": "ГДЕ 17-Й",
 	"71 CLEARED": "71-Й ПРОПУЩЕН",
 	"SAID WHAT": "ЧТО ПЕРЕДАЛИ",
@@ -24,6 +26,26 @@ const WIRE_GLOSSES_RU: Dictionary = {
 	"OS 17": "ОТМЕТЬТЕ 17-Й",
 	"GO": "СЛУШАЮ",
 	"CR CR": "ВЫЗОВ БЛЭК-КРИК",
+}
+
+const WIRE_GLOSSES_EN: Dictionary = {
+	"BC TRAIN 17 CLEAR EAST": "Black Creek: Clear Passenger No. 17 East",
+	"BC FREIGHT 71 EAST": "Black Creek: Freight No. 71 heading East",
+	"MJ WATER": "Mine Junction (Line 4): WATER",
+	"DN TO RS 17 ON TIME AUDITOR": "Dunmore → Redstone: No. 17 on time, auditor aboard",
+	"DN RS 17 TIME AUD": "Dunmore → Redstone: No. 17 on time, auditor aboard",
+	"RS TO DN 4 DEAD WHO KEYED MJ": "Redstone → Dunmore: Line 4 is dead, who keyed MJ?",
+	"RS DN 4 DEAD WHO MJ": "Redstone → Dunmore: Line 4 is dead, who keyed MJ?",
+	"WHERE IS 17": "Where is Train 17?",
+	"71 CLEARED": "71 cleared onto main line",
+	"SAID WHAT": "Say again — what word?",
+	"WATER TO HAND": "WATER acknowledged",
+	"WHAT IS WATCHER": "What is WATCHER?",
+	"LINE CLOSED": "Line closed for the watch",
+	"GN": "Good night — end of watch",
+	"OS 17": "Report Train 17 passed",
+	"GO": "Go ahead — listening",
+	"CR CR": "Calling Black Creek Station",
 }
 
 static var _cached_lang: String = ""
@@ -65,6 +87,53 @@ static func wire_gloss_ru(wire_text: String) -> String:
 		return String(WIRE_GLOSSES_RU[key])
 	return ""
 
+static func _watch_gloss(key: String) -> String:
+	match key:
+		"BC TRAIN 17 ON TIME EAST":
+			return pick("Поезд 17 по расписанию, на восток", "Train 17 on time, eastbound")
+		"RS DN WORK 14 WEST":
+			return pick("Редстоун — Данмору: рабочий 14 вышел на запад", "Redstone to Dunmore: Work Extra 14 out west")
+		"DN RS 14 IN":
+			return pick("Данмор — Редстоуну: 14 прибыл, перегон свободен", "Dunmore to Redstone: 14 in, block clear")
+		"BC MAIL 1 EAST":
+			return pick("Почтовый 1, на восток", "Mail No. 1, eastbound")
+		"MJ ORE 4 CLEAR EAST":
+			return pick("MJ: пропустить рудный 4 на восток", "MJ: Clear Ore No. 4 east")
+		"DN SAYS HOLD MJ DEAD":
+			return pick("Данмор: держать. Ветка MJ отключена", "Dunmore says hold. MJ is dead")
+		"DN BC HOLD ALL":
+			return pick("Данмор — Блэк-Крику: задержать все поезда", "Dunmore to Black Creek: Hold all trains")
+		"BC SLEEPING":
+			return pick("Блэк-Крик спит", "Black Creek is sleeping")
+		"BC TRAIN 14 CLEAR EAST":
+			return pick("Блэк-Крик: пропустить поезд 14 на восток", "Black Creek: Clear Train 14 east")
+		"MJ FREIGHT 71 CLEAR EAST":
+			return pick("MJ: пропустить товарный 71 на восток", "MJ: Clear Freight 71 east")
+		"DN LINE 4 DEAD", "LINE 4 IS DEAD":
+			return pick("Линия 4 мертва", "Line 4 is dead")
+		"WHERE IS 14":
+			return pick("Где 14-й?", "Where is Train 14?")
+		"WHO SENT MJ":
+			return pick("Кто передал MJ?", "Who sent MJ?")
+		"DN RS 14 ON TIME":
+			return pick("Данмор → Редстоун: 14-й по расписанию", "Dunmore → Redstone: 14 on time")
+		"RS DN MJ WIRE HUMS":
+			return pick("Редстоун → Данмор: провод MJ гудит", "Redstone → Dunmore: MJ wire hums")
+		"NOTED STAY BY":
+			return pick("Принято. Оставайтесь у аппарата", "Noted. Stand by")
+		"OS 14":
+			return pick("Отметьте проход 14-го", "Report Train 14 passed")
+	return ""
+
+static func wire_gloss(wire_text: String) -> String:
+	var key := wire_text.strip_edges().to_upper()
+	var watch := _watch_gloss(key)
+	if not watch.is_empty():
+		return watch
+	if is_ru():
+		return String(WIRE_GLOSSES_RU.get(key, ""))
+	return String(WIRE_GLOSSES_EN.get(key, ""))
+
 static func _normalize(lang: String) -> String:
 	var clean := lang.strip_edges().to_lower()
 	return clean if clean in SUPPORTED else LANG_RU
@@ -76,8 +145,9 @@ static func refresh_office_locale(office: Node) -> void:
 		"SeatedStationController", "TimetableCard", "OperatorCard", "DispatchLedger",
 		"DutySheet", "Bookcase/BookshelfInspect", "RoutingBoard", "CopyCommitDesk",
 		"MorseReferenceCard", "DawnEvidence", "ServiceShutterEvent", "LampLife",
-		"DeskAmendment", "ShiftDirector", "SouthDoor/DoorController",
-		"TelegraphSessionController/TapeRegister", "RoomPropsInteract", "WindowGlassMirror",
+		"DeskAmendment", "ShiftDirector", "SouthDoor/DoorController", "StationGalvanometer", "TrackBlockBoard",
+		"DispatcherCitationNotice", "KeyRhythmIndicator", "TrainSheetLog",
+		"TelegraphSessionController/TapeRegister", "RoomPropsInteract", "WindowGlassMirror", "NightGuidance",
 	]:
 		var n := office.get_node_or_null(node_path)
 		if n != null and n.has_method("refresh_locale"):

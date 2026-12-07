@@ -19,7 +19,7 @@ func _run() -> void:
 	office.operator_seat.sit()
 	await create_timer(1.0).timeout
 	await _shot("seated")
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	office.session_controller.start_transmission()
 	for ratio in [0.25, 0.5, 0.75]:
 		office.session_controller.scheduler.advance_time(0.9)
@@ -44,14 +44,14 @@ func _run() -> void:
 	await process_frame
 	_view(Vector3(0.45, 0, -1.1), Vector3(0.72, 1.5, -2.85))
 	await _shot("figure")
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	office.session_controller.start_transmission()
 	office.session_controller.scheduler.advance_time(4.0)
 	office.session_controller.mark_transcript_verified()
 	office.copy_commit_desk.select_option(1)
 	_view(Vector3(0.95, 0, 0.45), Vector3(0.95, 0.84, 1.35))
 	await _shot("filing_watcher")
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	office.session_controller.start_transmission()
 	office.session_controller.scheduler.advance_time(4.0)
 	office.session_controller.lapse_commit()

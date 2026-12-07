@@ -46,6 +46,7 @@ const VARIANT_WATCHER: StringName = &"watcher"
 const VARIANT_LAPSED: StringName = &"lapsed"
 const VARIANT_AMENDED: StringName = &"amended"
 
+var night_two := false
 var interactable: Interactable = null
 var _revealed: bool = false
 var _inspected: bool = false
@@ -114,6 +115,10 @@ func reset_for_new_watch() -> void:
 
 func _read_variant() -> StringName:
 	var knowledge := _get_knowledge_state()
+	if night_two:
+		if knowledge != null and knowledge.knows(&"amendment_entered_n2_hook"):
+			return VARIANT_AMENDED
+		return VARIANT_WATCHER if knowledge != null and knowledge.knows(&"committed_heard_n2_hook") else VARIANT_LAPSED
 	if knowledge != null:
 		# Sealing the heard copy outranks the plain amendment record: both
 		# facts are learned on a true-word correction.
@@ -129,6 +134,8 @@ func _read_variant() -> StringName:
 
 func _build_document(variant_id: StringName) -> String:
 	var knowledge := _get_knowledge_state()
+	if night_two:
+		return _night_two_document(variant_id, knowledge)
 	var saw_yard := knowledge != null and knowledge.knows(SilenceThree.KNOWLEDGE_SAW_YARD)
 	var saw_window := knowledge != null and knowledge.knows(KNOW_SAW_WINDOW)
 	if GameLocale.is_ru():
@@ -191,6 +198,18 @@ PREPARED: E. CRANE / NIGHT DESK
 			text += WINDOW_MARGIN_LINE
 	return text
 
+func _night_two_document(variant_id: StringName, knowledge: KnowledgeStateStore) -> String:
+	var heading := GameLocale.pick(
+		"СТАНЦИЯ БЛЭК-КРИК\nПЕРЕДАЧА СМЕНЫ · 15 АПРЕЛЯ 1890\n\nВНЕПЛАНОВАЯ ПЕРЕДАЧА · ЛИНИЯ 4\n\n",
+		"BLACK CREEK STATION\nNIGHT HANDOVER · APRIL 15, 1890\n\nUNSCHEDULED TRAFFIC · LINE 4\n\n")
+	var record := GameLocale.pick("Копия не подшита.", "No copy filed.")
+	if variant_id == VARIANT_AMENDED:
+		record = GameLocale.pick("Правка внесена. Подшито: %s.", "Amendment entered. Filed: %s.") \
+			% (knowledge.recall_value(&"filed_word_n2_hook", "") if knowledge != null else "")
+	elif variant_id == VARIANT_WATCHER:
+		record = GameLocale.pick("HEARD — подшито как записано.", "HEARD — filed as written.")
+	return heading + record + "\n\n" + _sign_on_line(knowledge)
+
 func _sign_on_line(knowledge: KnowledgeStateStore) -> String:
 	if knowledge == null or not knowledge.knows(KNOW_SIGNED_ON):
 		return GameLocale.pick("В ЖУРНАЛЕ НЕ РАСПИСАЛСЯ.", "NOT SIGNED ON IN THE LEDGER.")
@@ -206,11 +225,12 @@ func _update_labels() -> void:
 	match _variant_id:
 		VARIANT_WATER, VARIANT_AMENDED:
 			var knowledge := _get_knowledge_state()
-			result.text = knowledge.recall_value(KNOW_FILED_WORD, "") if knowledge != null else ""
+			var key := &"filed_word_n2_hook" if night_two else KNOW_FILED_WORD
+			result.text = knowledge.recall_value(key, "") if knowledge != null else ""
 			stamp.text = GameLocale.pick("ИСПРАВЛЕНО", "AMENDED")
 			subtitle.text = GameLocale.pick("НОЧНАЯ КОПИЯ / ХРАНИТЬ", "NIGHT COPY / RETAIN")
 		VARIANT_WATCHER:
-			result.text = "WATCHER"
+			result.text = "HEARD" if night_two else "WATCHER"
 			stamp.text = GameLocale.pick("КАК ЗАПИСАНО", "AS WRITTEN")
 			subtitle.text = GameLocale.pick("БЕЗ НОМЕРА ПОЕЗДА", "NO TRAIN NUMBER")
 		_:

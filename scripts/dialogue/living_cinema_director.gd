@@ -7,7 +7,7 @@ signal choice_selected(choice_id: StringName)
 signal dialogue_ended(actor: PSXNpcActor, graph_id: StringName)
 
 const CAMERA_SECONDS := 0.35
-const REVEAL_RATE := 88.0
+const REVEAL_RATE := TextPacing.DIALOGUE_CHARS_PER_SEC
 const MAX_ROUTER_HOPS := 8
 const GLASS_CONTACT_SECONDS := 0.42
 const GLASS_CLINK := [
@@ -243,15 +243,25 @@ func _advance_time(seconds: float) -> void:
 				return
 			var glyph := _line.unicode_at(_visible_chars)
 			_visible_chars += 1
-			if _beat_pending and glyph not in [32, 44, 46, 63, 33, 8212]:
+			if _beat_pending and glyph not in [32, 44, 46, 63, 33, 8212, 8230]:
 				_beat_pending = false
 				_speaking_beat()
 			match glyph:
-				44, 8212: # Comma, em dash.
-					_reveal_time -= 0.035
+				44, 8212:
+					_reveal_time -= 0.14
 					_beat_pending = true
-				46, 63, 33: # Period, question mark, exclamation mark.
-					_reveal_time -= 0.075
+				8230:
+					_reveal_time -= 0.38
+					_beat_pending = true
+				46:
+					if _line.substr(_visible_chars - 1, 3) == "...":
+						_visible_chars += 2
+						_reveal_time -= 0.38
+					else:
+						_reveal_time -= 0.26
+					_beat_pending = true
+				63, 33:
+					_reveal_time -= 0.26
 					_beat_pending = true
 		_hud.set_visible_chars(_visible_chars)
 
@@ -266,7 +276,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
 		match key:
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
 				if _phase == Phase.READY and not _choices.is_empty():
 					get_viewport().set_input_as_handled()
 					select_choice_index(key - KEY_1)

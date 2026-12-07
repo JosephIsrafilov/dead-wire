@@ -15,7 +15,7 @@ border_width_bottom = 2
 border_color = Color(0.22, 0.16, 0.1, 1)
 
 [node name="AmendmentEditor" type="CanvasLayer"]
-layer = 12
+layer = 22
 visible = false
 script = ExtResource("1_editor")
 

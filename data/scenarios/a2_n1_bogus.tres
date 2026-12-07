@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="TelegraphScenarioData" format=3]
+
+[ext_resource type="Script" path="res://scripts/telegraph/session/telegraph_scenario_data.gd" id="1_scen"]
+[ext_resource type="Script" path="res://scripts/telegraph/transmission_data.gd" id="2_trans"]
+[ext_resource type="Script" path="res://scripts/telegraph/session/telegraph_commit_option.gd" id="3_commit"]
+
+[sub_resource type="Resource" id="Transmission"]
+script = ExtResource("2_trans")
+transmission_id = &"trans_a2_bogus_mj_ore"
+true_message = "MJ ORE 4 CLEAR EAST"
+elias_perception = "MJ ORE 4 CLEAR EAST"
+written_transcript = "MJ ORE 4 CLEAR EAST"
+
+[sub_resource type="Resource" id="File"]
+script = ExtResource("3_commit")
+action_id = &"file_as_copied"
+display_label = "FILE AS COPIED"
+world_fact = "a2_mj_ore_copy_filed"
+knowledge_fact = "filed_a2_bogus_mj_ore"
+result_text = "COPY FILED"
+
+[resource]
+script = ExtResource("1_scen")
+scenario_id = "a2_bogus_mj_ore"
+transmission_data = SubResource("Transmission")
+requires_routing = true
+expected_routing_action = "HOLD"
+correct_world_fact = "a2_mj_ore_held"
+incorrect_world_fact = "a2_mj_ore_cleared_in_error"
+routing_lapsed_world_fact = "a2_mj_ore_no_order_sent"
+routing_lapsed_knowledge_fact = "lapsed_a2_bogus_mj_ore"
+misroute_wire_signal = "DN BC HOLD ALL"
+requires_transcript_verification = true
+transcript_reveal_cues = PackedFloat32Array(0.05303030, 0.15909091, 0.23484848, 0.30303030, 0.33333333, 0.46212121, 0.55303030, 0.62121212, 0.65151515, 0.71212121, 0.78030303, 0.83333333, 0.89393939, 0.95454545, 1.00000000)
+commit_options = [SubResource("File")]
+commit_deadline_seconds = 30.0
+commit_lapsed_world_fact = "a2_mj_ore_copy_unfiled"
+commit_lapsed_knowledge_fact = "unfiled_a2_bogus_mj_ore"
+consequence_hold_seconds = 2.5

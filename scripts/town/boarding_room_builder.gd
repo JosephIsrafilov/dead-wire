@@ -46,18 +46,40 @@ func build_room() -> void:
 	chair.rotation_degrees.y = 95.0
 	add_child(chair)
 	BoardingMaterialLibrary.apply_recursive(self)
+	_build_case_pinboard()
 	refresh_locale()
 
+func _build_case_pinboard() -> void:
+	var board := CasePinBoard.new()
+	board.name = "CasePinBoard"
+	board.position = Vector3(1.52, 1.63, -1.34)
+	board.rotation_degrees.y = -90.0
+	add_child(board)
+	var target := _add_interactable(board, &"case_pinboard", Vector3(0, 0, 0.09), Vector3(1.22, 0.88, 0.18))
+	target.collision_layer = 2
+	target.collision_mask = 0
+
 func refresh_locale() -> void:
+	var board := get_node_or_null("CasePinBoard") as CasePinBoard
+	if board != null:
+		board.refresh_locale()
 	for id_key in _interactables:
 		var act := _interactables[id_key] as Interactable
 		if act == null:
 			continue
 		match id_key:
 			&"bed":
-				act.prompt_text = GameLocale.pick("Лечь спать до полудня", "Sleep Until Morning")
+				var campaign := get_node_or_null("/root/CampaignState") as CampaignStateStore
+				if campaign != null and campaign.phase == CampaignStateStore.PHASE_DAY_TOWN and campaign.day_index >= 1:
+					var next_night := campaign.day_index + 1
+					act.prompt_text = GameLocale.pick("Выйти на ночную смену (Ночь %d · 23:00)" % next_night,
+						"Rest Until Night Watch (Night %d · 11:00 P.M.)" % next_night)
+				else:
+					act.prompt_text = GameLocale.pick("Лечь спать до полудня", "Sleep Until Morning")
 			&"washstand":
 				act.prompt_text = GameLocale.pick("Умыться холодной водой", "Wash Face at Basin")
+			&"case_pinboard":
+				act.prompt_text = GameLocale.pick("Осмотреть доску расследования [J]", "Inspect Investigation Board [J]")
 			&"notebook":
 				act.prompt_text = GameLocale.pick("Открыть тетрадь записей", "Read Case Notebook")
 			&"calendar":

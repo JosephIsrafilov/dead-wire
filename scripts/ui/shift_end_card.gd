@@ -23,10 +23,12 @@ var body_label: RichTextLabel = null
 var footer_label: Label = null
 var card_root: Control = null
 var dawn_button: Button = null
+var rest_to_day_button: Button = null
 var again_button: Button = null
 var title_button: Button = null
 
 var _is_running: bool = false
+var _leaving_for_town := false
 
 func _ready() -> void:
 	# The end card outlives the world it reports on, so it must keep running even
@@ -41,18 +43,25 @@ func _ready() -> void:
 	if card_root != null:
 		card_root.modulate.a = 0.0
 
+var night_two := false
+
 func _apply_locale() -> void:
 	if dawn_button != null:
 		dawn_button.text = GameLocale.pick(
 			"Выйти на рассвет (Блэк-Крик)",
-			"Walk Home at Dawn (Black Creek)"
+			"Walk Out at Dawn (Black Creek)"
 		)
+	if rest_to_day_button != null:
+		rest_to_day_button.text = GameLocale.pick(
+			"Отоспаться до полудня (в город, 11:30)", "Sleep Till Noon (Main Street, 11:30 A.M.)")
 	if again_button != null:
 		again_button.text = GameLocale.pick("Ещё одна смена", "Stand Another Watch")
 	if title_button != null:
 		title_button.text = GameLocale.pick("В главное меню", "Return to Title")
 	if footer_label != null:
 		footer_label.text = GameLocale.pick("6:00 — Станция Блэк-Крик", "6:00 A.M. — Black Creek Station")
+		if night_two:
+			footer_label.text = GameLocale.pick("ДЕНЬ 2 · РАССВЕТ · БЛЭК-КРИК", "DAY 2 · DAWN · BLACK CREEK")
 
 func _find_nodes() -> void:
 	if fade_rect == null:
@@ -67,6 +76,8 @@ func _find_nodes() -> void:
 		footer_label = get_node_or_null("CenterContainer/VBoxContainer/FooterLabel") as Label
 	if dawn_button == null:
 		dawn_button = get_node_or_null("CenterContainer/VBoxContainer/ButtonRow/DawnButton") as Button
+	if rest_to_day_button == null:
+		rest_to_day_button = get_node_or_null("CenterContainer/VBoxContainer/ButtonRow/RestToDayButton") as Button
 	if again_button == null:
 		again_button = get_node_or_null("CenterContainer/VBoxContainer/ButtonRow/AgainButton") as Button
 	if title_button == null:
@@ -75,6 +86,8 @@ func _find_nodes() -> void:
 func _connect_buttons() -> void:
 	if dawn_button != null and not dawn_button.pressed.is_connected(continue_to_dawn):
 		dawn_button.pressed.connect(continue_to_dawn)
+	if rest_to_day_button != null and not rest_to_day_button.pressed.is_connected(continue_to_day):
+		rest_to_day_button.pressed.connect(continue_to_day)
 	if again_button != null and not again_button.pressed.is_connected(stand_another_watch):
 		again_button.pressed.connect(stand_another_watch)
 	if title_button != null and not title_button.pressed.is_connected(return_to_title):
@@ -82,7 +95,13 @@ func _connect_buttons() -> void:
 
 ## Preserves WorldState + KnowledgeState and walks out at dawn into Black Creek (M2-A).
 func continue_to_dawn(save_path: String = CampaignStateStore.DEFAULT_SAVE_PATH) -> bool:
-	if not is_inside_tree():
+	return _leave_for_town(false, save_path)
+
+func continue_to_day(save_path: String = CampaignStateStore.DEFAULT_SAVE_PATH) -> bool:
+	return _leave_for_town(true, save_path)
+
+func _leave_for_town(rest_to_day: bool, save_path: String) -> bool:
+	if not is_inside_tree() or _leaving_for_town:
 		return false
 	var tree := get_tree()
 	if tree == null or tree.root == null:
@@ -90,8 +109,15 @@ func continue_to_dawn(save_path: String = CampaignStateStore.DEFAULT_SAVE_PATH) 
 	var world := tree.root.get_node_or_null("WorldState") as WorldStateStore
 	var knowledge := tree.root.get_node_or_null("KnowledgeState") as KnowledgeStateStore
 	var campaign := tree.root.get_node_or_null("CampaignState") as CampaignStateStore
+	if rest_to_day and (campaign == null or campaign.phase != CampaignStateStore.PHASE_NIGHT):
+		return false
+	_leaving_for_town = true
+	_set_buttons_live(false)
 	if campaign != null:
-		campaign.begin_dawn_from_shift(world, knowledge, save_path)
+		# The skip writes only the final daytime checkpoint, not an intermediate dawn save.
+		campaign.begin_dawn_from_shift(world, knowledge, "" if rest_to_day else save_path)
+		if rest_to_day:
+			campaign.complete_sleep_to_day(world, knowledge, save_path, &"saloon_porch")
 	tree.paused = false
 	return SceneTransitionManager.go(tree, DAWN_TOWN_SCENE)
 
@@ -125,6 +151,9 @@ func play(title: String, record: String, footer: String = "") -> void:
 		return
 	_is_running = true
 	_find_nodes()
+	if rest_to_day_button != null and is_inside_tree():
+		var campaign := get_tree().root.get_node_or_null("CampaignState") as CampaignStateStore
+		rest_to_day_button.visible = campaign != null and campaign.phase == CampaignStateStore.PHASE_NIGHT
 
 	# Plan 9.6: an empty title or record is not shown at all — the walk-out is
 	# the dark, the hour and the two ways on.
@@ -160,7 +189,7 @@ func play(title: String, record: String, footer: String = "") -> void:
 		fade_completed.emit())
 
 func _set_buttons_live(live: bool) -> void:
-	for button in [dawn_button, again_button, title_button]:
+	for button in [dawn_button, rest_to_day_button, again_button, title_button]:
 		if button == null:
 			continue
 		button.disabled = not live

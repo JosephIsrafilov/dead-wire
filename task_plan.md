@@ -1,9 +1,11 @@
+> **[ARCHIVE — October 2026 M1 record]** Superseded by `docs/plans/next/ACTIVE_ROADMAP.md` v4.1 (`P1 → P7`).
+
 # DEAD WIRE — исследование и проход игровых механик
 
 ## Задача
 На основе настоящих developer sources и текущего кода улучшить понятность/агентность/надёжность M1.
 Сохранить1894/PSX, существующий instrument pass и hand work. TRUE / perception / transcript раздельны;
-объективная лента только MARK/GAP; content в resources; нет нового города/ночей/боёв до playtest.
+объективная лента только MARK/GAP; content в resources. (Историческая рамка M1; актуальная кампания города и ночей ведётся по docs/plans/next/ACTIVE_ROADMAP.md v4.1.)
 
 ## Фазы
 - [x] Исследовать процедурный/investigative horror по primary-source текстам.

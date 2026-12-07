@@ -14,7 +14,7 @@ var _timber: StandardMaterial3D
 func build(timber: StandardMaterial3D) -> void:
 	_timber = timber
 	var post := Node3D.new()
-	post.position = Vector3(3.95, 0.0, 26.4)
+	post.position = BlackCreekLayout.GUIDEPOST
 	post.rotation.y = PI + 0.28
 	add_child(post)
 	_box(post, Vector3(0, 1.15, 0), Vector3(0.16, 2.30, 0.16), timber)
@@ -45,6 +45,9 @@ func build(timber: StandardMaterial3D) -> void:
 	refresh_locale()
 
 func refresh_locale() -> void:
+	var paper := get_node_or_null("chronicle_paper_Interactable") as Interactable
+	if paper != null:
+		paper.prompt_text = GameLocale.pick("Читать газету", "Read the Chronicle")
 	for i in DIRECTIONS.size():
 		var text := GameLocale.pick(DIRECTIONS[i][0], DIRECTIONS[i][1])
 		_labels[i * 2].text = text
@@ -52,7 +55,7 @@ func refresh_locale() -> void:
 
 func _build_newspaper() -> void:
 	var stand := Node3D.new()
-	stand.position = Vector3(-11.1, 0.30, 13.93)
+	stand.position = BlackCreekLayout.NEWS_STAND
 	add_child(stand)
 	for x in [-0.33, 0.33]:
 		for z in [-0.18, 0.18]:

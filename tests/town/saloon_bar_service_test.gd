@@ -106,6 +106,7 @@ func _run() -> void:
 	event.pressed = true
 	player.get_viewport().push_input(event)
 	_check(is_equal_approx(campaign.intoxication_level, 0.28), "Standing ray plus E drinks directly from the bar")
+	facts[&"saloon_warmth_day"] = campaign.day_index
 	_check(world.snapshot() == facts and not interaction.cursor_mode, "WorldState and standing cursor invariant hold")
 	campaign.intoxication_level = 1.0
 	var peak_roll := 0.0

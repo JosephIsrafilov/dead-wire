@@ -12,7 +12,7 @@ func _run() -> void:
 	office.shift_director.enabled = false
 	var session := office.session_controller
 	session.set_process(false)
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session._state = TelegraphSessionController.State.VERIFYING
 	session.mark_transcript_verified()
 	office.copy_commit_desk.select_option(0)

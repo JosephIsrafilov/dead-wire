@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Telegraph Session Controller Test Suite (Gate 12 / F2 contract) ---")
 
 	# Set up WorldState singleton node on root
@@ -57,15 +58,15 @@ func _init() -> void:
 	key.press()
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.RECEIVING, "Key press transitions to RECEIVING"): return
 
-	# Advance time through 13.60s (TRAIN 17 schedule duration). The synchronous
+	# Advance time through the whole Train 17 schedule. The synchronous
 	# jump authorizes every cue at once, so the sheet legitimately lands in
 	# COPYING with a backlog rather than being instantly complete.
-	scheduler.advance_time(14.0)
+	scheduler.advance_time(30.0)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COPYING, "t0 with unfinished sheet enters COPYING"): return
 	_drain_paper(paper)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.VERIFYING, "Finished copy transitions to VERIFYING"): return
 	if not assert_condition(copy_finished_ids.size() == 1 and copy_finished_ids[0] == "baseline_train_17", "copy_finished fired exactly once for the physical sheet"): return
-	if not assert_condition(paper.get_transcript_text() == "TRAIN 17 CLEAR EAST", "Paper text set to written_transcript"): return
+	if not assert_condition(paper.get_transcript_text() == "BC TRAIN 17 ON TIME EAST", "Paper text set to written_transcript"): return
 	if not assert_condition(paper.is_ready_to_inspect(), "Paper is physically complete"): return
 	if not assert_condition(controller.mark_transcript_verified(), "Transcript verification unlocks routing"): return
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Verified transcript transitions to AWAITING_ROUTE"): return
@@ -91,7 +92,7 @@ func _init() -> void:
 	knowledge.reset_for_new_game()
 	controller.load_scenario(scen1)
 	key.press()
-	scheduler.advance_time(14.0)
+	scheduler.advance_time(30.0)
 	_drain_paper(paper)
 	controller.mark_transcript_verified()
 	controller.submit_routing_decision("HOLD")
@@ -148,12 +149,12 @@ func _init() -> void:
 	key.press()
 
 	# Run transmission (3.60s)
-	scheduler.advance_time(4.0)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COPYING, "Scenario 3 reaches COPYING at t0"): return
 	_drain_paper(paper)
 
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.VERIFYING, "Scenario 3 reaches VERIFYING"): return
-	if not assert_condition(paper.get_transcript_text() == "WATCHER", "Paper displays WATCHER"): return
+	if not assert_condition(paper.get_transcript_text() == "MJ WATCHER", "Paper displays WATCHER"): return
 	if not assert_condition(sounder.down_clicks_played > 0, "Sounder played clicks during transmission"): return
 	if not assert_condition(not controller.submit_amendment("WATER"), "Commit before inspection is a no-op"): return
 	controller.mark_transcript_verified()
@@ -185,7 +186,7 @@ func _init() -> void:
 	scen3_fast.commit_deadline_seconds = 0.5
 	controller.load_scenario(scen3_fast)
 	key.press()
-	scheduler.advance_time(4.0)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COPYING, "Automatic timeout branch starts in COPYING"): return
 	controller._process(0.6)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.CONSEQUENCE, "Commit deadline lapses from COPYING"): return
@@ -202,7 +203,7 @@ func _init() -> void:
 	knowledge.reset_for_new_game()
 	controller.load_scenario(scen3)
 	key.press()
-	scheduler.advance_time(4.0)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
 	_drain_paper(paper)
 	controller.mark_transcript_verified()
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.AWAITING_COMMIT, "Timeout branch reaches AWAITING_COMMIT"): return
@@ -220,7 +221,7 @@ func _init() -> void:
 	knowledge.reset_for_new_game()
 	controller.load_scenario(scen3)
 	key.press()
-	scheduler.advance_time(4.0)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
 	_drain_paper(paper)
 	controller.mark_transcript_verified()
 	controller.advance_post_signal(controller.get_commit_deadline_seconds() + 0.1)
@@ -231,7 +232,7 @@ func _init() -> void:
 	# 7. Unread order lapses without pretending it was verified.
 	controller.load_scenario(scen1)
 	controller.start_transmission()
-	scheduler.advance_time(14.0)
+	scheduler.advance_time(30.0)
 	_drain_paper(paper)
 	if not assert_condition(not controller.submit_routing_decision("CLEAR EAST"), "Unread order still rejects player routing"): return
 	if not assert_condition(controller.lapse_routing(), "Unread order can lapse without verification"): return
@@ -255,7 +256,7 @@ func _init() -> void:
 	if not assert_condition(paper.get_written_glyph_count() == prefix, "No ink appears while standing"): return
 	controller.notify_operator_seated()
 	if not assert_condition(paper.is_writing(), "Returning resumes the sheet without resetting it"): return
-	scheduler.advance_time(6.0)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() - scheduler.get_elapsed_seconds() + 0.1)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COPYING, "t0 lands in COPYING after the return"): return
 	if not assert_condition(controller.get_post_signal_elapsed() == 0.0, "t0 starts the post-signal clock at zero"): return
 	_drain_paper(paper)
@@ -275,7 +276,7 @@ func _init() -> void:
 	controller.load_scenario(scen1)
 	key.press()
 	controller.notify_operator_stood()
-	scheduler.advance_time(14.0)
+	scheduler.advance_time(30.0)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COPYING, "Sheet unfinished at t0 (operator away)"): return
 	controller._process(2.1)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COMPLETE, "Grace lapse completes the session"): return
@@ -295,7 +296,7 @@ func _init() -> void:
 	knowledge.reset_for_new_game()
 	controller.load_scenario(scen1)
 	key.press()
-	scheduler.advance_time(14.0)
+	scheduler.advance_time(30.0)
 	_drain_paper(paper)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.VERIFYING, "Scenario 1 waits for inspection"): return
 	controller.load_scenario(scen2)
@@ -313,7 +314,7 @@ func _init() -> void:
 	controller.commit_warning_seconds = 10.0
 	controller.load_scenario(scen3)
 	key.press()
-	scheduler.advance_time(4.0)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
 	_drain_paper(paper)
 	controller.mark_transcript_verified()
 	controller.advance_post_signal(controller.get_commit_deadline_seconds() - controller.commit_warning_seconds + 0.1)
@@ -332,7 +333,7 @@ func _init() -> void:
 	key.press()
 	# The operator is away: the sheet stays open at t0 and the grace runs.
 	controller.notify_operator_stood()
-	scheduler.advance_time(4.0)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() + 0.1)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COPYING, "Away operator leaves the copy open at t0"): return
 	controller.advance_post_signal(controller.unfinished_copy_grace_seconds - controller.copy_grace_warning_seconds + 0.1)
 	if not assert_condition(warnings.count(TelegraphSessionController.WARNING_COPY_GRACE) == 1, "Grace warning fires at its threshold"): return

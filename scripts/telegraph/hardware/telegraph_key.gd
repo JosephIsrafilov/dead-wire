@@ -32,6 +32,15 @@ signal key_released(hold_seconds: float)
 var interactable: Interactable = null
 var lever_mesh: Node3D = null
 
+var cold_delay_seconds: float = 0.0
+var _glass_delay_seconds: float = 0.0
+var cramp_delay_seconds: float:
+	get:
+		return _glass_delay_seconds + cold_delay_seconds
+	set(value):
+		_glass_delay_seconds = value
+var _pending_contacts: Array[float] = []
+var _cramp_age := 0.0
 var press_count: int = 0
 var _is_animating: bool = false
 var _is_held: bool = false
@@ -80,6 +89,12 @@ func set_prompt_message(msg: String) -> void:
 func press() -> void:
 	if not is_enabled:
 		return
+	if cramp_delay_seconds > 0.0:
+		if _pending_contacts.is_empty():
+			_cramp_age = 0.0
+		_pending_contacts.append(cramp_delay_seconds)
+		key_touched.emit()
+		return
 	press_count += 1
 	_animate_press()
 	key_touched.emit()
@@ -93,7 +108,32 @@ func _on_interacted() -> void:
 	_animate_press()
 	key_touched.emit()
 
+func advance_cramp(delta: float) -> void:
+	if _pending_contacts.is_empty() or delta <= 0.0:
+		return
+	_cramp_age += delta
+	var pending_count := _pending_contacts.size()
+	var contacts := 0
+	for i in range(pending_count - 1, -1, -1):
+		_pending_contacts[i] -= delta
+		if _pending_contacts[i] <= 0.000001:
+			_pending_contacts.remove_at(i)
+			contacts += 1
+	if contacts > 0:
+		if not _is_held:
+			if _active_tween != null and _active_tween.is_valid():
+				_active_tween.kill()
+			_is_animating = false
+			set_press_amount(1.0)
+			_animate_press(true)
+		for i in contacts:
+			press_count += 1
+			key_pressed.emit()
+	elif not _is_animating and not _is_held:
+		set_press_amount(0.08 + 0.08 * sin(_cramp_age * TAU * 19.0))
+
 func _process(delta: float) -> void:
+	advance_cramp(delta)
 	if _is_held:
 		_hold_elapsed += maxf(delta, 0.0)
 		set_press_amount(move_toward(_press_amount, 1.0, delta / maxf(press_down_time, 0.01)))
@@ -146,7 +186,7 @@ func _animate_release() -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void: _is_animating = false)
 
-func _animate_press() -> void:
+func _animate_press(at_contact := false) -> void:
 	if lever_mesh == null:
 		lever_mesh = get_node_or_null("Lever") as Node3D
 	if lever_mesh == null or _is_animating or _is_held:
@@ -164,8 +204,9 @@ func _animate_press() -> void:
 	var tween := create_tween()
 	_active_tween = tween
 	var rebound_time := 0.022
-	tween.tween_method(set_press_amount, 0.0, 1.0, press_down_time) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if not at_contact:
+		tween.tween_method(set_press_amount, 0.0, 1.0, press_down_time) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_method(set_press_amount, 1.0, 1.0 - contact_rebound, rebound_time) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_method(set_press_amount, 1.0 - contact_rebound, 1.0, rebound_time) \

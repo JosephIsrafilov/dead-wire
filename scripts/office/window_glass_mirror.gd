@@ -125,7 +125,10 @@ func _toggle_window_lean() -> void:
 	refresh_locale()
 
 func _looking_at_glass() -> bool:
-	if not _lean_target.enabled or _player == null or _player.camera == null:
+	return _lean_target.enabled and is_looking_at_pane()
+
+func is_looking_at_pane() -> bool:
+	if _glass == null or _player == null or _player.camera == null:
 		return false
 	var camera := _player.camera
 	var direction := (_glass.global_position - camera.global_position).normalized()

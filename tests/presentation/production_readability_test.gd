@@ -32,14 +32,16 @@ func _run() -> void:
 		root.size = size
 		for mode in [1, 0]:
 			office.apply_presentation_mode(mode)
+			var profile := ReadabilityPolicy.profile(size.y, mode)
 			await process_frame
 			if not require(office.get_viewport() is SubViewport
-					and office.get_viewport().size == Vector2i(960, 540),
-					"World and UI share a 960x540 viewport in mode %d at %s" % [mode, size]): return
+					and office.get_viewport().size == size
+					and office.get_viewport().size_2d_override == ReadabilityPolicy.UI_SIZE,
+					"UI keeps native output in mode %d at %s" % [mode, size]): return
 			if not require((office.get_viewport().get_parent() as Control).get_global_rect().size.is_equal_approx(Vector2(size)),
 					"The final frame fills the window without cropping in mode %d at %s" % [mode, size]): return
-			if not require(office.get_viewport().scaling_3d_scale == 1.0 and grade.visible
-					and float(material.get_shader_parameter("pixel_size")) == 1.0,
+			if not require(is_equal_approx(office.get_viewport().scaling_3d_scale, profile.scale) and grade.visible
+					and is_equal_approx(float(material.get_shader_parameter("pixel_size")), profile.pixel_size),
 					"The render grid is graded once in mode %d at %s" % [mode, size]): return
 		office.apply_presentation_mode(2)
 		await process_frame
@@ -51,7 +53,7 @@ func _run() -> void:
 	root.size = Vector2i(2560, 1440)
 	for i in 5:
 		await process_frame
-	if not require(office.get_viewport().size == Vector2i(960, 540), "Window resize preserves the internal grid"): return
+	if not require(office.get_viewport().size == root.size, "Native UI output follows window resize"): return
 	office.queue_free()
 	await process_frame
 	if not require(root.content_scale_size == original_size and root.content_scale_mode == original_mode,

@@ -58,6 +58,7 @@ signal creaked(position: Vector3)
 const HUSH_FIRST_STEP_DB: float = -3.0
 
 var creaks_played: int = 0
+var scripted_hush_enabled := true
 var is_hushed: bool = false
 ## The pre-call hush happens once per watch, before the first call of slot 0.
 var first_call_hush_done: bool = false
@@ -133,8 +134,9 @@ func advance(delta: float) -> void:
 		_hush_elapsed += delta
 		if _hush_elapsed >= pre_call_hush_seconds:
 			release_hush()
-	_maybe_hush_before_first_call()
-	_maybe_hush_before_core_hook()
+	if scripted_hush_enabled:
+		_maybe_hush_before_first_call()
+		_maybe_hush_before_core_hook()
 	_cooldown = maxf(0.0, _cooldown - delta)
 
 	var player := office.player if office != null else null
@@ -157,7 +159,7 @@ func advance(delta: float) -> void:
 
 	_armed = false
 	_dwell = 0.0
-	if _critical_writing_window():
+	if _critical_writing_window() or (director != null and not director.is_room_quiet()):
 		# The wire has the room: no decorative settling during the core hook.
 		return
 	if _cooldown > 0.0:

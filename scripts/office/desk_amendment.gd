@@ -54,6 +54,7 @@ func _build_target() -> void:
 	_target.interacted.connect(begin)
 	paper.add_child(_target)
 	_resting_pen = paper.get_node_or_null("RestingPen") as Node3D
+	office.session_controller.scheduler.playback_started.connect(_on_wire_started)
 
 func get_pending(scenario_id: String) -> String:
 	return str(_pending.get(scenario_id, ""))
@@ -67,9 +68,13 @@ func get_target() -> Interactable:
 
 ## Whether the pen may go to the copy now: seated, the copy finished and
 ## awaiting filing, a correction possible for it, none written yet.
-func can_amend() -> bool:
-	if office == null or writing or office.is_world_view_blocked():
+func can_amend(allow_open_viewer: bool = false) -> bool:
+	if office == null or writing or office.is_world_view_blocked(allow_open_viewer):
 		return false
+	if allow_open_viewer:
+		var pressure := _pressure()
+		if pressure != null and not pressure.can_read():
+			return false
 	var session := office.session_controller
 	var scenario := session.get_current_scenario() if session != null else null
 	if scenario == null or session.get_state() != TelegraphSessionController.State.AWAITING_COMMIT:
@@ -83,6 +88,9 @@ func can_amend() -> bool:
 
 func begin() -> bool:
 	if not can_amend():
+		return false
+	var pressure := _pressure()
+	if pressure != null and not pressure.try_read():
 		return false
 	var paper := _paper()
 	var amendment := paper.get_amendment() if paper != null else null
@@ -105,11 +113,14 @@ func begin() -> bool:
 
 func refresh_locale() -> void:
 	if _target != null:
-		_target.prompt_text = GameLocale.pick("Взять перо для правки", "Pick Up Pen to Correct")
+		var pressure := _pressure()
+		_target.prompt_text = OfficeSurvivalPressure.dark_copy() if pressure != null and not pressure.can_read() \
+			else GameLocale.pick("Взять перо для правки", "Pick Up Pen to Correct")
 
 func _process(delta: float) -> void:
 	if _target != null:
 		var open := can_amend()
+		refresh_locale()
 		_target.enabled = open
 		_target.is_actionable = open
 		# An off target leaves the ray's layer, so reading the copy is never
@@ -128,7 +139,10 @@ func advance(delta: float) -> void:
 	var rig := paper.get_writer_rig() if paper != null else null
 	if amendment == null or rig == null:
 		return
-	rig.advance_presentation(delta)
+	var pressure := _pressure()
+	var drag := pressure.pen_resistance() if pressure != null else 0.0
+	rig.cramp_tremor_intensity = clampf((0.65 if _is_core_hook_scenario() else 0.0) + drag * 0.35, 0.0, 1.0)
+	rig.advance_presentation(delta * lerpf(1.0, 0.78, drag))
 	if _cramp_hold > 0.0:
 		_cramp_hold = maxf(_cramp_hold - maxf(delta, 0.0), 0.0)
 		return
@@ -152,11 +166,19 @@ func _input(event: InputEvent) -> void:
 	elif key.keycode == KEY_BACKSPACE:
 		if not _finishing:
 			amendment.erase_letter()
-	elif not _finishing and key.keycode >= KEY_A and key.keycode <= KEY_Z \
-			and amendment.word.length() < AmendmentText.MAX_LETTERS:
-		amendment.type_letter(char(key.keycode))
-		_maybe_trigger_cramp(amendment.word.length())
+	elif not _finishing and amendment.word.length() < AmendmentText.MAX_LETTERS:
+		var letter_code := _resolve_latin_keycode(key)
+		if letter_code >= KEY_A and letter_code <= KEY_Z:
+			amendment.type_letter(char(letter_code))
+			_maybe_trigger_cramp(amendment.word.length())
 	get_viewport().set_input_as_handled()
+
+static func _resolve_latin_keycode(key: InputEventKey) -> int:
+	if key.keycode >= KEY_A and key.keycode <= KEY_Z:
+		return key.keycode
+	if key.physical_keycode >= KEY_A and key.physical_keycode <= KEY_Z:
+		return key.physical_keycode
+	return 0
 
 ## Enter: the word stands once its last letter is inked. An empty or invalid
 ## word is not a correction; the pen simply waits.
@@ -217,11 +239,16 @@ func _maybe_trigger_cramp(word_len: int) -> void:
 		_cramp_player.pitch_scale = 0.82
 		_cramp_player.bus = &"Foley" if AudioServer.get_bus_index(&"Foley") >= 0 else &"Master"
 		add_child(_cramp_player)
-	if _cramp_player.is_inside_tree() and DisplayServer.get_name() != "headless":
+	if _cramp_player.is_inside_tree() and DisplayServer.get_name() != "headless" \
+			and not office.session_controller.scheduler.is_playing():
 		_cramp_player.play()
 	var murmur := office.get_node_or_null("MurmurCaption") as MurmurCaption if office != null else null
 	if murmur != null:
-		murmur.show_outside_line("Hand's stiff...", 2.6)
+		murmur.show_outside_line(GameLocale.pick("Рука не слушается...", "Hand's stiff..."), 2.6)
+
+func _on_wire_started(_schedule: MorsePlaybackScheduleData) -> void:
+	if _cramp_player != null:
+		_cramp_player.stop()
 
 ## While the pen is on the paper, the room's own keys stay with the pen.
 func _block_room(blocked: bool) -> void:
@@ -233,8 +260,16 @@ func _block_room(blocked: bool) -> void:
 		office._on_document_closed("desk_amendment")
 	var controller := office.player.get_node_or_null("InteractionController") as InteractionController
 	if controller != null:
-		var hint := "Type a word  [Backspace] Erase  [Enter] Keep on sheet  [Esc] Cancel" if blocked else ""
+		var hint := ""
+		if blocked:
+			hint = GameLocale.pick(
+				"Впишите слово (лат.)  [Backspace] Стереть  [Enter] Оставить  [Esc] Отмена",
+				"Type word  [Backspace] Erase  [Enter] Keep on sheet  [Esc] Cancel"
+			)
 		controller.set_persistent_hint(hint)
+
+func _pressure() -> OfficeSurvivalPressure:
+	return office.get_node_or_null("OfficeSurvivalPressure") as OfficeSurvivalPressure if office != null else null
 
 func _paper() -> TranscriptPaper:
 	return office.session_controller.transcript_paper if office != null and office.session_controller != null else null

@@ -185,15 +185,6 @@ func skip_immediately() -> void:
 		_interaction.refresh_reticle()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var murmur := _office.get_node_or_null("MurmurCaption") as MurmurCaption if _office != null else null
-	if murmur != null and DisplayServer.get_name() != "headless":
-		murmur.show_outside_line(
-			GameLocale.pick(
-				"Фух... снова сырой уголь и ветер в щелях. Ладно, Крейн, отсиди эту ночь — и в койку.",
-				"Damp coal smoke and drafts through every plank. All right, Crane... get through the watch and get some sleep."
-			),
-			4.6
-		)
 	arrival_finished.emit()
 
 func _process(delta: float) -> void:
@@ -269,15 +260,6 @@ func _finish() -> void:
 		_interaction.refresh_reticle()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	var murmur := _office.get_node_or_null("MurmurCaption") as MurmurCaption if _office != null else null
-	if murmur != null and DisplayServer.get_name() != "headless":
-		murmur.show_outside_line(
-			GameLocale.pick(
-				"Фух... снова сырой уголь и ветер в щелях. Ладно, Крейн, отсиди эту ночь — и в койку.",
-				"Damp coal smoke and drafts through every plank. All right, Crane... get through the watch and get some sleep."
-			),
-			4.6
-		)
 	arrival_finished.emit()
 
 func _clear_entry_fade() -> void:

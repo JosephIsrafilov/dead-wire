@@ -8,7 +8,6 @@ extends Node3D
 ## cottonwoods. Every clip is a licensed recording already in the project pool;
 ## nothing here is synthesised, and no prop sits on a walk line.
 
-const HUM := preload("res://audio/sfx/ambience/wire_sing.wav")
 const SALOON := preload("res://audio/sfx/town/saloon_through_wall.wav")
 const CREEK := preload("res://audio/sfx/town/creek_rush_loop.wav")
 const WREN := preload("res://audio/sfx/town/morning_birds_wake.wav")
@@ -24,6 +23,7 @@ const MIST_LAYERS: Array[Dictionary] = [
 ]
 
 var _steam: GPUParticles3D
+var _street_dust: GPUParticles3D
 var _saloon: AudioStreamPlayer3D
 var _puffs: ImageTexture
 var _birds: Array[Node3D] = []
@@ -33,10 +33,9 @@ var _lantern_rest: Array[Vector3] = []
 var _grass: Array[Node3D] = []
 var _mist: Array[MeshInstance3D] = []
 var _wren: AudioStreamPlayer3D
-var _wren_wait := 18.0
 var _headless := false
 var _creek_reach: AudioStreamPlayer3D
-var _wire: AudioStreamPlayer3D
+var _audio: TownLivingAmbience
 var _elapsed := 0.0
 
 func build(builder: Node3D, train: Node3D, depot: Vector3, night: bool) -> void:
@@ -49,20 +48,21 @@ func build(builder: Node3D, train: Node3D, depot: Vector3, night: bool) -> void:
 		set_process(false)
 	_puffs = _soft_particle()
 	if not night:
+		_street_dust = _build_street_dust()
 		_plume(self, depot + Vector3(2.10, 5.43, 1.55), Color(0.50, 0.51, 0.52, 0.34), 0.9, 0.43)
-		_plume(self, Vector3(1.72, 9.025, 45.25), Color(0.54, 0.53, 0.52, 0.35), 1.20, 0.45)
-		_plume(self, Vector3(34.58, 7.79, 40.79), Color(0.56, 0.55, 0.54, 0.34), 1.0, 0.45)
+		_plume(self, BlackCreekLayout.SALOON + Vector3(3.72, 9.025, 3.75), Color(0.54, 0.53, 0.52, 0.35), 1.20, 0.45)
+		_plume(self, BlackCreekLayout.BOARDING + Vector3(3.58, 7.79, 0.29), Color(0.56, 0.55, 0.54, 0.34), 1.0, 0.45)
 		# Kowalski's forge chimney tops out at local (-3.25, 7.73, -2.25) on a shop
 		# placed at (-46, 0, 13). A banked fire gives a thin, slow thread, so this
 		# plume is roughly half the width of the stove plumes above, not a bonfire.
-		_plume(self, Vector3(-49.25, 7.80, 10.75), Color(0.58, 0.57, 0.55, 0.30), 0.62, 0.30)
+		_plume(self, BlackCreekLayout.SMITHY + Vector3(-3.25, 7.80, -2.25), Color(0.58, 0.57, 0.55, 0.30), 0.62, 0.30)
 		_steam = _plume(train, Vector3(-3.1, 0.86, 0.50), Color(0.81, 0.83, 0.85, 0.39), 1.0, 0.27)
 		_steam.emitting = false
-		_saloon = _loop("SaloonThroughWall", SALOON, Vector3(-0.1, 1.62, 34.6), -22.5, 12.0, 2.2)
+		_saloon = _loop("SaloonThroughWall", SALOON, BlackCreekLayout.SALOON + Vector3(1.9, 1.62, -6.9), -22.5, 12.0, 2.2)
 		# The creek emitter lives on the bridge (36 m reach). A second, quieter bed
 		# at the southern reach makes the water audible from the east boardwalk long
 		# before the player reaches the timbers.
-		_creek_reach = _loop("CreekReach", CREEK, Vector3(45.4, 0.16, 2.0), -19.0, 40.0, 7.0)
+		_creek_reach = _loop("CreekReach", CREEK, Vector3(BlackCreekLayout.CREEK_X - 1.6, 0.16, 2.0), -19.0, 40.0, 7.0)
 		if not _headless:
 			_creek_reach.play()
 		_wren = _one_shot("CottonwoodWren", WREN, Vector3(56.5, 5.20, 19.5), -20.0, 62.0, 8.5)
@@ -72,9 +72,12 @@ func build(builder: Node3D, train: Node3D, depot: Vector3, night: bool) -> void:
 		_bind_sign(builder.find_child("CopperMuleSaloon", true, false), "Print_saloon", Vector3(3.96, 2.875, -8.69))
 		_bind_sign(builder.find_child("MillerMercantile", true, false), "Print_post", Vector3(3.30, 2.875, -7.99))
 	_collect_wind_catchers(builder)
-	_wire = _loop("DepotWire", HUM, depot + Vector3(-5.0, 3.6, 4.0), -22.0, 21.0, 4.8)
-	if not _headless:
-		_wire.play()
+	_audio = TownLivingAmbience.new()
+	_audio.name = "TownLivingAmbience"
+	add_child(_audio)
+	var bell := builder.find_child("ChapelBell", true, false) as AudioStreamPlayer3D
+	var bridge := builder.find_child("CreekAudio", true, false) as AudioStreamPlayer3D
+	_audio.mount(_wren, bell, _saloon, _creek_reach, depot, bridge)
 
 ## Grass tufts and hanging lanterns take the same gust, so the street reads as one
 ## windy place instead of a set of independently animated props.
@@ -82,18 +85,12 @@ func _collect_wind_catchers(builder: Node3D) -> void:
 	for tuft in get_tree().get_nodes_in_group(&"town_sway_grass"):
 		if tuft is Node3D and builder.is_ancestor_of(tuft):
 			_grass.append(tuft as Node3D)
-	for flame in get_tree().get_nodes_in_group(&"town_oil_flame"):
-		if not (flame is Node3D) or not builder.is_ancestor_of(flame):
+	for fixture in get_tree().get_nodes_in_group(&"town_swing_lantern"):
+		var lantern := fixture as Node3D
+		if lantern == null or not builder.is_ancestor_of(lantern) or lantern.global_position.z > 35.0:
 			continue
-		# `TownOilLight.cage()` and `.mount()` both hang the fixture under its own
-		# hook, and that fixture node is the flame's parent — so yawing it swings
-		# lantern and wick together about the hanger. Interior lamps are skipped:
-		# they sit south of z 36, inside the boarding house or the saloon.
-		var hang := flame.get_parent() as Node3D
-		if hang == null or (flame as Node3D).global_position.z > 35.0:
-			continue
-		_lanterns.append(hang)
-		_lantern_rest.append(hang.rotation)
+		_lanterns.append(lantern)
+		_lantern_rest.append(lantern.rotation)
 
 func _bind_sign(building: Node3D, mesh_prefix: String, hinge: Vector3) -> void:
 	if building == null:
@@ -114,17 +111,13 @@ func _bind_sign(building: Node3D, mesh_prefix: String, hinge: Vector3) -> void:
 func apply_preset(preset: StringName) -> void:
 	if _steam != null:
 		_steam.emitting = preset == &"DAWN"
+	if _street_dust != null:
+		_street_dust.visible = preset in [&"DAY_CLEAR", &"DAY_GOLDEN"]
+		_street_dust.emitting = _street_dust.visible and not _headless
 	for plane in _mist:
 		plane.visible = preset == &"DAWN"
-	if _saloon != null:
-		if preset in [&"DAY_CLEAR", &"DAY_GOLDEN", &"DUSK"]:
-			if not _saloon.playing and not _headless:
-				_saloon.play()
-		else:
-			_saloon.stop()
-	if _wren != null and preset in [&"NIGHT_APPROACH", &"DUSK"]:
-		_wren.stop()
-		_wren_wait = 18.0
+	if _audio != null:
+		_audio.apply_preset(preset)
 
 func _loop(title: String, stream: AudioStream, p: Vector3, gain: float,
 		distance: float, reference: float) -> AudioStreamPlayer3D:
@@ -177,7 +170,7 @@ func _creek_mist() -> void:
 		# the DAWN gate cannot find it by name.
 		sheet.name = "CreekMist%d" % _mist.size()
 		sheet.mesh = quad
-		sheet.position = Vector3(47.0, float(spec["y"]), float(spec["z"]))
+		sheet.position = Vector3(BlackCreekLayout.CREEK_X, float(spec["y"]), float(spec["z"]))
 		sheet.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
 		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sheet.visible = false
@@ -236,6 +229,48 @@ func _soft_particle() -> ImageTexture:
 			img.set_pixel(x, y, Color(1, 1, 1, pow(maxf(1.0 - edge, 0.0), 1.55)))
 	return ImageTexture.create_from_image(img)
 
+func _build_street_dust() -> GPUParticles3D:
+	var dust := GPUParticles3D.new()
+	dust.name = "MainStreetDust"
+	dust.position = Vector3(-4.0, 0.94, BlackCreekLayout.AVENUE_Z)
+	dust.amount = 350
+	dust.lifetime = 9.0
+	dust.preprocess = 8.0
+	dust.visibility_aabb = AABB(Vector3(-43, -1.1, -7), Vector3(91, 3.2, 14))
+	dust.emitting = false
+	dust.visible = false
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(39.0, 0.70, 5.1)
+	process.direction = Vector3(1.0, 0.06, -0.22)
+	process.spread = 16.0
+	process.gravity = Vector3(0.019, 0.012, -0.006)
+	process.initial_velocity_min = 0.18
+	process.initial_velocity_max = 0.40
+	process.scale_min = 0.35
+	process.scale_max = 1.0
+	process.color = Color(0.98, 0.82, 0.61, 0.38)
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.24, 0.65, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0.72), Color(1, 1, 1, 0)])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	process.color_ramp = ramp
+	dust.process_material = process
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.albedo_texture = _puffs
+	var mote := QuadMesh.new()
+	mote.size = Vector2(0.069, 0.047)
+	mote.material = material
+	dust.draw_pass_1 = mote
+	add_child(dust)
+	return dust
+
 func _crow() -> Node3D:
 	var bird := Node3D.new()
 	bird.visible = false
@@ -287,17 +322,4 @@ func _process(delta: float) -> void:
 			bird.rotation.y = -PI * 0.5
 			for j in 2:
 				(bird.get_child(j) as Node3D).rotation.z = (j * 2.0 - 1.0) * sin(time * 10.8) * 0.40
-	_tick_wren(delta)
 
-## One wren call every 26-54 s. The recording is a real Carolina wren (TDC, CC0)
-## already shipped for the boarding house; the long gaps and the -20 dB placement
-## keep it a distant neighbour rather than a soundtrack loop.
-func _tick_wren(delta: float) -> void:
-	if _wren == null:
-		return
-	_wren_wait -= delta
-	if _wren_wait > 0.0:
-		return
-	_wren_wait = 26.0 + fposmod(_elapsed * 7.31, 28.0)
-	if _wren.stream != null and not _headless:
-		_wren.play()

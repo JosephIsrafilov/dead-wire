@@ -168,10 +168,11 @@ func _night_copy(vp: Node, px: Vector2) -> void:
 	# Footer: signature and the rule that the citations quote.
 	_label(vp, "Rec'd by", Vector2(22, px.y - 50), 10, HORIZONTAL_ALIGNMENT_LEFT, 60)
 	_line(vp, Vector2(70, px.y - 38), 120, 1.0, INK_PRINT.lerp(Color.WHITE, 0.3))
-	_label(vp, "Messages shall be copied in full at the moment of receipt. Errors of copy", Vector2(0, px.y - 30), 7,
-		HORIZONTAL_ALIGNMENT_CENTER, w, INK_PRINT.lerp(Color(0.8, 0.75, 0.6), 0.25))
-	_label(vp, "against the register are chargeable to the operator.  — Rule 7.", Vector2(0, px.y - 21), 7,
-		HORIZONTAL_ALIGNMENT_CENTER, w, INK_PRINT.lerp(Color(0.8, 0.75, 0.6), 0.25))
+	_label(vp, "Messages shall be copied in full at the moment of receipt.", Vector2(22, px.y - 30), 7,
+		HORIZONTAL_ALIGNMENT_CENTER, w - 44, INK_PRINT.lerp(Color(0.8, 0.75, 0.6), 0.25))
+	_label(vp, "Errors against the register are chargeable to the operator. — Rule 7.",
+		Vector2(26, px.y - 21), 5,
+		HORIZONTAL_ALIGNMENT_CENTER, w - 52, INK_PRINT.lerp(Color(0.8, 0.75, 0.6), 0.25))
 
 ## The division map on the office wall: the line through Black Creek, the
 ## mine spur and the reservoir that feeds the town — the story's geography,

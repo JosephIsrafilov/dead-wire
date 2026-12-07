@@ -61,7 +61,7 @@ const REARM_MARGIN: float = 0.02
 
 const PROMPT_SIT: String = "Sit at the Operator's Desk"
 const PROMPT_STAND: String = "Stand Up"
-const HINT_SEATED: String = "Rise From the Chair  ·  W A S D"
+const HINT_SEATED: String = "Rise From the Chair  ·  [Tab]"
 
 var interactable: Interactable = null
 var is_seated: bool = false

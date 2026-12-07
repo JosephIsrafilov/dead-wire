@@ -6,6 +6,7 @@ func _run() -> void:
 	root.add_child(office)
 	await process_frame
 	office.get_node("IntroCard").skip_immediately()
+	(office.get_node("LampLife") as LampLife).set_wick_immediate(1.0)
 	office.shift_director.enabled = false
 	office.session_controller.set_process(false)
 	office.session_controller.scheduler.auto_process = false
@@ -33,6 +34,7 @@ func _run() -> void:
 	office.operator_seat.approach_duration = 0.0
 	office.operator_seat.sit()
 	office.load_scenario_by_index(0)
+	var baseline := office.session_controller.get_current_scenario().transmission_data.written_transcript
 	check(office.session_controller.start_transmission(), "Start baseline in the seated office")
 	office.player.aim_at(office.window_observation.global_position)
 	office.session_controller.scheduler.advance_time(30.0)
@@ -42,17 +44,25 @@ func _run() -> void:
 	check(paper.get_interactable().is_actionable, "Returning to the completed copy offers reading")
 	paper.get_interactable().interact()
 	check(viewer.is_open(), "Look-away copy can be opened")
-	var ray := office.player.get_node("Head/Camera3D/InteractionRay") as RayCast3D
-	# The chair takes the body over on the next frames; aim once he is seated.
-	await process_frame
-	await process_frame
-	office.player.aim_at(paper.global_position)
-	await physics_frame
-	ray.force_raycast_update()
-	check(ray.get_collider() == paper.get_interactable(), "Real seated ray reaches active paper, not the invisible archived area")
 	viewer.close_document()
+	await physics_frame
+	await physics_frame
+	await process_frame
+	office.player._update_camera_pose()
+	var station := office.get_node("SeatedStationController") as SeatedStationController
+	var cam := office.player.camera
+	var target := paper.get_interactable()
+	var shape := target.get_node("CollisionShape3D") as CollisionShape3D
+	var camera_area := cam.get_viewport().get_visible_rect()
+	var point := cam.unproject_position(shape.global_position)
+	station._pointer_inside = true
+	station._hovering_nav = false
+	station._mouse_pos = point * station.get_viewport().get_visible_rect().size / camera_area.size
+	station._update_mouse_raycast()
+	check(camera_area.has_point(point) and station._hovered_target == target,
+		"Real seated ray reaches active paper, not the invisible archived area")
 	office.load_scenario_by_index(1)
-	check(paper.get_display_text() == "TRAIN 17 CLEAR EAST", "Loading next order keeps the finished record")
+	check(paper.get_display_text() == baseline, "Loading next order keeps the finished record")
 	office.session_controller.start_transmission()
 	for i in 8: paper.advance_paper(0.1)
 	var archived := paper.get_node_or_null("PreviousSheet/Interactable") as Interactable
@@ -61,7 +71,7 @@ func _run() -> void:
 		var state := office.session_controller.get_state()
 		archived.interact()
 		check(viewer.is_open() and viewer.get_current_doc_id() == "previous_transcript", "Old copy remains readable while the next is being written")
-		check(viewer.body_label.text == "TRAIN 17 CLEAR EAST", "Archived read shows only the old visible ink")
+		check(viewer.body_label.text == baseline, "Archived read shows only the old visible ink")
 		check(office.session_controller.get_state() == state, "Archived inspection never verifies the new telegram")
 		viewer.close_document()
 	office.queue_free()

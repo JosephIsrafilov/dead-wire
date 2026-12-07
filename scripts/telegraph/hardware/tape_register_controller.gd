@@ -444,6 +444,59 @@ func get_tape_text_for_viewer() -> String:
 				_render_ink(evs)])
 	return "\n".join(takes)
 
+## Pure MARK/GAP group cadence per word on the exposed strip (never accesses text).
+## American Morse internal spaces (< INTER_LETTER_GAP_UNITS) stay inside one group.
+static func count_word_groups(events: Array[TapeInkEvent]) -> PackedInt32Array:
+	var groups := PackedInt32Array()
+	var in_group := false
+	var current_word := 0
+	for event in events:
+		if event.kind == MorseTimingEvent.Kind.MARK:
+			if not in_group:
+				current_word += 1
+				in_group = true
+		else:
+			var units := int(floor(event.duration_units))
+			if units >= AmericanMorseEncoder.INTER_WORD_GAP_UNITS:
+				if current_word > 0:
+					groups.append(current_word)
+					current_word = 0
+				in_group = false
+			elif units >= AmericanMorseEncoder.INTER_LETTER_GAP_UNITS:
+				in_group = false
+	if current_word > 0:
+		groups.append(current_word)
+	return groups
+
+func get_latest_fed_group_summary() -> String:
+	for idx in range(_segments.size() - 1, -1, -1):
+		var segment: Dictionary = _segments[idx]
+		var visible_count := _visible_event_count(segment)
+		if visible_count <= 0:
+			continue
+		var evs: Array[TapeInkEvent] = segment.events
+		var fed: Array[TapeInkEvent] = evs.slice(0, visible_count)
+		var counts := count_word_groups(fed)
+		if counts.is_empty():
+			continue
+		var parts := PackedStringArray()
+		for c in counts:
+			parts.append(str(c))
+		var joined := " + ".join(parts)
+		return GameLocale.pick(
+			"Последняя полоса: %s групп знаков",
+			"Latest strip: %s mark groups"
+		) % joined
+	return ""
+
+func get_viewer_footer() -> String:
+	var base := GameLocale.pick(
+		"[E / Esc / ПКМ] Отложить · На ленте все вызовы · ? — обрыв",
+		"[E / Esc] Put Down · Calls and replies share the tape · ? marks a cut signal"
+	)
+	var cadence := get_latest_fed_group_summary()
+	return "%s · %s" % [cadence, base] if not cadence.is_empty() else base
+
 func _render_ink(events: Array[TapeInkEvent]) -> String:
 	var out := ""
 	for event in events:

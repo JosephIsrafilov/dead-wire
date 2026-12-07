@@ -9,6 +9,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Route Explanation Test Suite ---")
 	var scene: PackedScene = ResourceLoader.load("res://scenes/telegraph/routing_board.tscn")
 	if not assert_condition(scene != null, "routing_board.tscn loads"): return
@@ -22,7 +23,7 @@ func _run() -> void:
 	var hold_plate := board.get_node_or_null("HoldLabel3D") as Label3D
 	if not assert_condition(clear_plate.text == "CLEAR EAST" and hold_plate.text == "HOLD", "Each notch carries the order it gives"): return
 	var clear_stop := board.get_node_or_null("ClearStopInteractable") as Interactable
-	if not assert_condition(clear_stop != null and clear_stop.prompt_text.ends_with("CLEAR EAST"), "Aiming at a notch names the order it would give"): return
+	if not assert_condition(clear_stop != null and clear_stop.prompt_text.begins_with("CLEAR EAST —"), "Aiming at a notch names the order it would give"): return
 
 	var rules := board.rules_text
 	if not assert_condition(rules.contains("STOP") and rules.contains("dismissed"), "The rules are strict and say how the signal stands"): return

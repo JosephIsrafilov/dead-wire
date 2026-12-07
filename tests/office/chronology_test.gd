@@ -26,6 +26,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Chronology Test Suite ---")
 	if not _canon_in_design_doc(): return
 	if not _night_is_april_1890(): return
@@ -68,7 +69,7 @@ func _night_is_april_1890() -> bool:
 	var intro := FileAccess.get_file_as_string("res://scenes/ui/intro_card.tscn")
 	if not _a(intro.contains("%s %d" % [NIGHT_MONTH, NIGHT_YEAR]),
 			"The title card is dated %s %d" % [NIGHT_MONTH, NIGHT_YEAR]): return false
-	var menu := FileAccess.get_file_as_string("res://scenes/ui/main_menu.tscn")
+	var menu := FileAccess.get_file_as_string("res://scripts/ui/main_menu.gd")
 	if not _a(menu.contains("%s %d" % [NIGHT_MONTH, NIGHT_YEAR]),
 			"The main menu is dated %s %d" % [NIGHT_MONTH, NIGHT_YEAR]): return false
 	return true
@@ -77,7 +78,7 @@ func _night_is_april_1890() -> bool:
 func _documents_never_postdate_the_night() -> bool:
 	var books := (load("res://scripts/office/bookshelf_inspect.gd") as GDScript).new() as BookshelfInspect
 	if not _a(books != null, "The bookshelf instantiates"): return false
-	var shelf: String = books.SHELF_TEXT
+	var shelf: String = books.get_shelf_text()
 	books.free()
 	var years := _years_in(shelf)
 	if not _a(not years.is_empty(), "The shelf prints at least one date to check (%s)" % str(years)): return false
@@ -107,7 +108,7 @@ func _documents_never_postdate_the_night() -> bool:
 ## nobody withdrew it. Same year as the flood, earlier month: June, not October.
 func _quarantine_precedes_the_disaster() -> bool:
 	var books := (load("res://scripts/office/bookshelf_inspect.gd") as GDScript).new() as BookshelfInspect
-	var shelf: String = books.SHELF_TEXT
+	var shelf: String = books.get_shelf_text()
 	books.free()
 	var marker := shelf.find("QUARANTINE")
 	if not _a(marker >= 0, "The shelf carries the quarantine notice"): return false

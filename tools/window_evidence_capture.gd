@@ -42,7 +42,7 @@ func _run() -> void:
 
 	# Drive the whole night quickly to the core-hook commit.
 	office.session_controller.allow_key_start = true
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	check(session.start_transmission(), "Transmission starts for the window case")
 	session.scheduler.advance_time(4.0)
 	_drain(paper)
@@ -92,7 +92,7 @@ func _run() -> void:
 	office.operator_seat.sit()
 	check(office.operator_seat.is_settled(), "Operator settled back at the chair for the pre-aimed case")
 	office.session_controller.allow_key_start = true
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	check(session.start_transmission(), "Pre-aimed case transmission starts")
 	session.scheduler.advance_time(4.0)
 	_drain(paper)

@@ -40,7 +40,7 @@ func _run() -> void:
 	session.scheduler.cancel()
 
 	# A critical copy (scenario 3) on the wire: nothing else stays audible.
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	if not _a(session.start_transmission() and gate.is_critical_live(), "A critical copy is on the wire"): return
 	gate.advance(1.0)
 	# What the player hears is what the buses do, not the gate's own number:

@@ -28,10 +28,12 @@ func _run() -> void:
 
 	if player != null:
 		# 1. Drop into CreekBed on north side of bridge and walk west out onto dry ground
-		await _walk_segment(player, Vector3(46.8, -0.35, 16.0), Vector2(41.8, 16.0),
+		await _walk_segment(player, BlackCreekLayout.BRIDGE + Vector3(-0.2, -0.35, -7),
+			Vector2(BlackCreekLayout.CREEK_X - 5.2, BlackCreekLayout.AVENUE_Z - 7),
 			"Creek escape westbound climbs out onto dry bank")
 		# 2. Drop into CreekBed south of bridge and walk east out onto dry ground
-		await _walk_segment(player, Vector3(47.2, -0.35, 30.0), Vector2(52.2, 30.0),
+		await _walk_segment(player, BlackCreekLayout.BRIDGE + Vector3(0.2, -0.35, 7),
+			Vector2(BlackCreekLayout.CREEK_X + 5.2, BlackCreekLayout.AVENUE_Z + 7),
 			"Creek escape eastbound climbs out onto dry bank")
 
 	# 3. Verify wading feedback in RU and EN (with cooldown reset between checks)
@@ -46,7 +48,9 @@ func _run() -> void:
 		_check(not wet_line.is_empty() and wet_line.to_lower().contains(expected_sub),
 			"Creek wade swearing/wet thought localized: " + locale)
 
-	# 4. Verify chapel door interaction works after chapel relocation
+	# 4. Outside opening hours the chapel still gives a delayed latch thought.
+	# Daytime entry is exercised by chapel_interior_test.gd.
+	campaign.phase = CampaignStateStore.PHASE_DAWN_WALK
 	var chapel_door := town.builder.get_town_interactable(&"chapel_door")
 	_check(chapel_door != null, "Chapel door registers an interactable")
 	if chapel_door != null:
@@ -58,7 +62,8 @@ func _run() -> void:
 			_check(town.thoughts.get_current_text().is_empty(), "Chapel latch leaves a pause: " + locale)
 			await create_timer(town.door_knock.thought_delay_seconds + 0.10).timeout
 			var chapel_line := town.thoughts.get_current_text()
-			_check(not chapel_line.is_empty(), "Chapel door interaction produces localized thought: " + locale)
+			var latch := "щеколда" if locale == "ru" else "latch"
+			_check(chapel_line.to_lower().contains(latch), "Chapel door interaction produces localized thought: " + locale)
 
 	GameLocale.clear_test_override()
 	town.queue_free()

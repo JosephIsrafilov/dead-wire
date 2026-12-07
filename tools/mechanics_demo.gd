@@ -26,7 +26,7 @@ func _run() -> void:
 	office.operator_seat.sit_duration = 0.0
 	office.operator_seat.approach_duration = 0.0
 	office.operator_seat.sit()
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	var session := office.session_controller
 	session.start_transmission()
 	await _wait(4.8)

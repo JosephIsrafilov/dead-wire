@@ -40,7 +40,7 @@ void fragment() {
 	color *= mix(vec3(1.0), highlight_tint, hi_mask);
 
 	// Organic edge vignette
-	vec2 offset = SCREEN_UV - 0.5;
+	vec2 offset = snapped_uv - 0.5;
 	color *= 1.0 - clamp(vignette, 0.0, 0.35) * dot(offset, offset) * 2.0;
 
 	// Fine mid/shadow grain + shadow-weighted 4x4 Bayer ordered dither

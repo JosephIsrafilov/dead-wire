@@ -16,6 +16,7 @@ var _viewport: SubViewport = null
 var _backdrop: TitleBackdrop3D = null
 var _grade_rect: ColorRect = null
 var _fade_overlay: ColorRect = null
+var _presentation_mode := ReadabilityPolicy.Mode.READABLE
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -23,13 +24,12 @@ func _ready() -> void:
 	_build_live_diorama()
 	_build_dark_veil()
 	_build_fade_overlay()
+	get_window().size_changed.connect(_resize_diorama)
+	apply_presentation_mode(GameSettings.load_settings().presentation_mode)
 
 func _build_live_diorama() -> void:
 	_container = SubViewportContainer.new()
 	_container.name = "DioramaFrame"
-	_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_container.stretch = true
-	_container.stretch_shrink = 2
 	_container.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_container)
@@ -38,13 +38,7 @@ func _build_live_diorama() -> void:
 	_viewport.name = "DioramaViewport"
 	_viewport.own_world_3d = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	_viewport.size = Vector2i(640, 360)
-	_viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
-	_viewport.msaa_3d = Viewport.MSAA_DISABLED
-	_viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-	_viewport.use_taa = false
-	_viewport.use_debanding = false
-	_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	ReadabilityPolicy.configure_viewport(_viewport)
 	_container.add_child(_viewport)
 
 	_backdrop = BACKDROP_SCENE.instantiate() as TitleBackdrop3D
@@ -53,6 +47,7 @@ func _build_live_diorama() -> void:
 		_backdrop.sounder_pulse.connect(func() -> void: sounder_pulse.emit())
 
 	var grade_layer := CanvasLayer.new()
+	grade_layer.name = "PSXDither"
 	grade_layer.layer = 1
 	_viewport.add_child(grade_layer)
 	_grade_rect = ColorRect.new()
@@ -60,17 +55,31 @@ func _build_live_diorama() -> void:
 	_grade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	mat.shader = PSX_GRADE_SHADER
-	mat.set_shader_parameter("pixel_size", 1.0)
-	mat.set_shader_parameter("levels", 32.0)
 	mat.set_shader_parameter("color_saturation", 0.88)
 	mat.set_shader_parameter("shadow_tint", Vector3(0.004, 0.007, 0.016))
 	mat.set_shader_parameter("highlight_tint", Vector3(1.03, 0.99, 0.93))
 	mat.set_shader_parameter("shadow_crush_factor", 0.94)
-	mat.set_shader_parameter("vignette", 0.24)
-	mat.set_shader_parameter("grain", 0.024)
-	mat.set_shader_parameter("dither_strength", 1.25)
 	_grade_rect.material = mat
 	grade_layer.add_child(_grade_rect)
+
+func apply_presentation_mode(mode: int) -> void:
+	_presentation_mode = mode as ReadabilityPolicy.Mode
+	_resize_diorama()
+
+func _resize_diorama() -> void:
+	# The title's outer canvas uses the project's canvas_items stretch. Only
+	# the diorama output needs a native-size texture; menu input stays logical.
+	_viewport.size = get_window().size.max(Vector2i.ONE)
+	var profile := ReadabilityPolicy.profile(_viewport.size.y, _presentation_mode)
+	ReadabilityPolicy.apply_viewport_profile(_viewport, profile)
+	_viewport.scaling_3d_scale = profile.scale
+	_grade_rect.visible = profile.grade_enabled
+	ReadabilityPolicy.apply_grade_to_material(_grade_rect.material as ShaderMaterial, profile)
+	_resize_diorama_container.call_deferred()
+
+func _resize_diorama_container() -> void:
+	_container.size = Vector2(_viewport.size)
+	_container.scale = size / Vector2(_viewport.size)
 
 func _build_dark_veil() -> void:
 	var shade := TextureRect.new()

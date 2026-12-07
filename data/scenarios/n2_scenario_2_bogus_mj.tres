@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="TelegraphScenarioData" format=3]
+
+[ext_resource type="Script" path="res://scripts/telegraph/session/telegraph_scenario_data.gd" id="1_scen"]
+[ext_resource type="Script" path="res://scripts/telegraph/transmission_data.gd" id="2_trans"]
+[ext_resource type="Script" path="res://scripts/telegraph/session/telegraph_commit_option.gd" id="3_commit"]
+
+[sub_resource type="Resource" id="Transmission"]
+script = ExtResource("2_trans")
+transmission_id = &"trans_n2_02_bogus_mj"
+true_message = "MJ FREIGHT 71 CLEAR EAST"
+elias_perception = "MJ FREIGHT 71 CLEAR EAST"
+written_transcript = "MJ FREIGHT 71 CLEAR EAST"
+
+[sub_resource type="Resource" id="Amend"]
+script = ExtResource("3_commit")
+action_id = &"amend_copy"
+display_label = "AMEND COPY"
+requires_correction = true
+world_fact = "n2_bogus_mj_copy_amended"
+knowledge_fact = "amended_n2_bogus_mj_hold"
+result_text = "CORRECTION FILED"
+
+[sub_resource type="Resource" id="File"]
+script = ExtResource("3_commit")
+action_id = &"file_as_copied"
+display_label = "FILE AS COPIED"
+world_fact = "n2_bogus_mj_copy_filed"
+knowledge_fact = "filed_n2_bogus_mj_hold"
+result_text = "COPY FILED"
+
+[resource]
+script = ExtResource("1_scen")
+scenario_id = "n2_bogus_mj_hold"
+transmission_data = SubResource("Transmission")
+requires_routing = true
+expected_routing_action = "HOLD"
+attention_event_id = ""
+requires_transcript_verification = true
+critical_copy = true
+transcript_reveal_cues = PackedFloat32Array(0.03825137, 0.11475410, 0.18579235, 0.23497268, 0.25683060, 0.28961749, 0.35519126, 0.40983607, 0.44262295, 0.53551913, 0.61202186, 0.67759563, 0.72677596, 0.74863388, 0.79234973, 0.84153005, 0.87978142, 0.92349727, 0.96721311, 1.00000000)
+commit_options = [SubResource("Amend"), SubResource("File")]
+correct_world_fact = "n2_bogus_mj_held"
+incorrect_world_fact = "n2_bogus_mj_cleared_in_error"
+routing_lapsed_world_fact = "n2_bogus_mj_no_order_sent"
+routing_lapsed_knowledge_fact = "lapsed_n2_bogus_mj_hold"
+misroute_wire_signal = "WHO SENT MJ"
+commit_deadline_seconds = 35.0
+commit_lapsed_world_fact = "n2_bogus_mj_copy_unfiled"
+commit_lapsed_knowledge_fact = "unfiled_n2_bogus_mj_hold"
+consequence_hold_seconds = 2.5
+amendment_wrong_world_fact = "n2_bogus_mj_copy_amended"
+amendment_knowledge_fact = "amended_n2_bogus_mj_hold"
+filed_word_world_fact = "n2_bogus_mj_filed_word"
+filed_word_knowledge_key = "filed_word_n2_bogus_mj"
+amendment_result_text = "CORRECTION FILED"

@@ -17,7 +17,6 @@ const SFX_SOUNDER_DOWN := preload("res://audio/sfx/telegraph/sounder_down.wav")
 const SFX_SOUNDER_UP := preload("res://audio/sfx/telegraph/sounder_up.wav")
 const SFX_WIND := preload("res://audio/sfx/ambience/wind_window.wav")
 const SFX_ROOM_TONE := preload("res://audio/sfx/ambience/room_tone.wav")
-const MUSIC_DRONE := preload("res://audio/music/menu_dread_ambient.wav")
 
 @export var office_scene_path: String = OFFICE_SCENE
 
@@ -50,7 +49,6 @@ var _ui_fx_player: AudioStreamPlayer = null
 var _wire_pulse_player: AudioStreamPlayer = null
 var _wind_player: AudioStreamPlayer = null
 var _room_player: AudioStreamPlayer = null
-var _music_player: AudioStreamPlayer = null
 
 func _ready() -> void:
 	_find_nodes()
@@ -313,9 +311,6 @@ func _setup_audio() -> void:
 
 	_wind_player = _make_loop_player(SFX_WIND, &"Ambience", -27.0)
 	_room_player = _make_loop_player(SFX_ROOM_TONE, &"Ambience", -31.0)
-	_music_player = _make_loop_player(MUSIC_DRONE, &"Music", -34.0)
-	if _music_player != null:
-		create_tween().tween_property(_music_player, "volume_db", -9.0, 2.8).set_trans(Tween.TRANS_SINE)
 
 func _make_loop_player(stream: AudioStream, bus_name: StringName, db: float) -> AudioStreamPlayer:
 	if stream == null:
@@ -411,6 +406,8 @@ func continue_campaign() -> bool:
 	var target := "res://scenes/town/black_creek_exterior.tscn"
 	if campaign.phase == CampaignStateStore.PHASE_NIGHT:
 		target = office_scene_path
+		if campaign.day_index >= 2:
+			IntroCard.spare_next_card = true
 	return SceneTransitionManager.go(tree, target)
 
 func _on_begin_pressed() -> void:

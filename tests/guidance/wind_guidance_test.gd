@@ -1,7 +1,7 @@
 extends SceneTree
-## The slowing register teaches itself: in the quiet between calls Elias
-## thinks about winding it, ahead of the ledger hint, whenever the side key
-## is actually due.
+## During training the slowing register gets a thought: in the quiet between calls Elias
+## thinks about winding it whenever the side key
+## is actually due. Later watches leave that diagnosis to the operator.
 ##   godot --headless --audio-driver Dummy --path . --script tests/guidance/wind_guidance_test.gd
 
 var _assertions: int = 0
@@ -24,11 +24,12 @@ func _run() -> void:
 	# Slot 0, line quiet: a run-down spring owns the thought.
 	register.spring_tension = 0.5
 	guidance._refresh_visible_context()
-	if not _a(guidance._context == &"wind",
-		"A run-down register takes the thought context between calls"): return
+	if not _a(guidance._context == &"" and register.needs_winding(),
+		"A seated operator gets the winding instruction from the duty strip"): return
 	guidance.advance_guidance(2.0)
-	if not _a(guidance.current_text.contains("wind"),
-		"The wind thought is spoken from guidance data, got '%s'" % guidance.current_text): return
+	var copy := SeatedHudCopy.duty_texts(office, SeatedStationController.View.DESK, SeatedStationController.View)
+	if not _a(guidance.current_text.is_empty() and str(copy.sub).contains("wind"),
+		"Winding stays visible without a duplicate thought"): return
 
 	# The same moment on a healthy spring: no wind thought, no wind interactable.
 	register.wind()
@@ -38,8 +39,7 @@ func _run() -> void:
 
 	# The fixture advances the watch in one call, not the register's frame clock.
 	register._process(1.0)
-	# Miss the first call to reach slot 1's ledger window; the slowing
-	# register outranks the ledger hint.
+	# Miss the first call: the training thought must not follow into slot 1.
 	var encoder := AmericanMorseEncoder.new()
 	var compiler := MorseScheduleCompiler.new()
 	var call_sequence := encoder.encode(director.call_sign, director.alphabet)
@@ -52,12 +52,12 @@ func _run() -> void:
 		"Fixture: the missed call moves the watch to slot 1's quiet"): return
 	register.spring_tension = 0.5
 	guidance._refresh_visible_context()
-	if not _a(guidance._context == &"wind",
-		"The wind hint outranks the ledger hint while the register needs winding"): return
+	if not _a(guidance._context == &"" and register.needs_winding(),
+		"In slot 1 the winding key remains due without a thought hint"): return
 	register.wind()
 	guidance._refresh_visible_context()
-	if not _a(guidance._context == &"ledger",
-		"A wound register hands the thought back to checking the ledger"): return
+	if not _a(guidance._context == &"" and not register.needs_winding(),
+		"Winding remains effective without switching to a ledger hint"): return
 
 	office.queue_free()
 	# The office's presentation frame is freed one frame after the office

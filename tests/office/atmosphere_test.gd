@@ -14,6 +14,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Office Atmosphere Test Suite ---")
 
 	var scene: PackedScene = ResourceLoader.load("res://scenes/office/m1_office.tscn")
@@ -47,7 +48,7 @@ func _run() -> void:
 	for _step in 120:
 		wick_life.advance(1.0 / 60.0)
 	if not assert_condition(is_equal_approx(wick_life.wick, 1.0), "Turning the wick brings the lamp up to full"): return
-	if not assert_condition(not wick_act.can_interact(), "A lit lamp offers no second turn"): return
+	if not assert_condition(wick_act.can_interact() and wick_act.get_prompt() == LampLife.PROMPT_DIM, "A lit lamp can be dimmed again"): return
 	wick_life.set_wick_immediate(0.3)
 	office.shift_director.open_line()
 	for _step in 180:
@@ -143,12 +144,12 @@ func _run() -> void:
 	session.scheduler.advance_time(total)
 	_drain_paper(paper)
 	if not assert_condition(not paper.is_writing(), "Writing stops when the message ends"): return
-	if not assert_condition(paper.get_display_text() == "TRAIN 17 CLEAR EAST", "The finished pad reads the full transcript"): return
+	if not assert_condition(paper.get_display_text() == "BC TRAIN 17 ON TIME EAST", "The finished pad reads the full transcript"): return
 
 	# --- the core hook, watched live -----------------------------------------
-	var hook := office.get_scenario_list()[2]
-	if not assert_condition(hook.transmission_data.true_message == "WATER", "Scenario 3 signal is WATER"): return
-	if not assert_condition(hook.transmission_data.written_transcript == "WATCHER", "Scenario 3 transcript is WATCHER"): return
+	var hook := office.get_scenario_list().back() as TelegraphScenarioData
+	if not assert_condition(hook.transmission_data.true_message == "MJ WATER", "Final signal contains MJ WATER"): return
+	if not assert_condition(hook.transmission_data.written_transcript == "MJ WATCHER", "Final transcript contains MJ WATCHER"): return
 	paper.begin_writing(hook.transmission_data.written_transcript)
 	paper.set_writing_progress(0.45)
 	# The motion to each contact takes a moment; a partial drain leaves a
@@ -158,7 +159,7 @@ func _run() -> void:
 	if partial.is_empty():
 		paper.advance_paper(0.6)
 		partial = paper.get_display_text()
-	if not assert_condition(partial.length() > 0 and "WATCHER".begins_with(partial), "WATCHER appears letter by letter, got '%s'" % partial): return
+	if not assert_condition(partial.length() > 0 and "MJ WATCHER".begins_with(partial), "WATCHER appears letter by letter, got '%s'" % partial): return
 
 	# --- the window figure never blinks in on screen -------------------------
 	var window_event := office.window_observation
@@ -347,6 +348,8 @@ func _run() -> void:
 		wick_life.advance(0.1)
 	if not assert_condition(wick_life.wick < wick_life.trim_threshold and wick_life.wick >= wick_life.sink_floor, "A burning wick sinks, never below its floor (%.2f)" % wick_life.wick): return
 	if not assert_condition(wick_act.can_interact() and wick_act.prompt_text == LampLife.PROMPT_TRIM, "A sunk wick asks to be trimmed"): return
+	while wick_life.wick >= 0.72:
+		wick_life.advance(0.1)
 	wick_act.interact()
 	for _step in 120:
 		wick_life.advance(1.0 / 60.0)

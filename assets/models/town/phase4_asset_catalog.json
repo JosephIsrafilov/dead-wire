@@ -91,9 +91,9 @@
       "interaction": {
         "id": "horse_trough",
         "world_point": [
-          23.5,
+          22.75,
           0.55,
-          29.4
+          26.75
         ],
         "reserved_clearance": [
           2.3,
@@ -119,9 +119,9 @@
       "interaction": {
         "id": "chapel_bell",
         "world_point": [
-          -46,
-          8.72,
-          35.9
+          -34,
+          10.5,
+          36.9
         ],
         "reserved_clearance": [
           2.6,

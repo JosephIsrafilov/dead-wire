@@ -4,7 +4,7 @@
 
 ### Как запустить
 1. Распакуйте весь ZIP-архив целиком в любую папку с правами на запись (не запускайте прямо из архива).
-2. Запустите `dead-wire-windows-beta-x86_64.exe` (редактор Godot не требуется).
+2. Запустите `FORM19.exe` (редактор Godot не требуется).
 3. Если Windows SmartScreen покажет предупреждение о неизвестном издателе — это неподписанная бета-сборка без коммерческого сертификата; продолжайте запуск только если доверяете отправителю.
 
 ### Что в этой сборке
@@ -43,7 +43,7 @@
 
 ### Start here
 1. Extract the complete ZIP to a writable folder (do not launch directly from inside the archive).
-2. Double-click `dead-wire-windows-beta-x86_64.exe` (no Godot editor required).
+2. Double-click `FORM19.exe` (no Godot editor required).
 3. If Windows SmartScreen warns about an unknown publisher, this unsigned playtest build has no publisher certificate; continue only if you trust the sender.
 
 ### What is in this build

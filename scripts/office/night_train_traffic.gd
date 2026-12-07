@@ -49,6 +49,9 @@ var _rumble: AudioStreamPlayer3D = null
 var _steam: AudioStreamPlayer3D = null
 var _cup_player: AudioStreamPlayer3D = null
 
+var _work_train: Node3D
+var _work_target_x := 64.0
+
 var _armed_17: bool = false
 var _delay_17: float = 0.0
 var _done_17: bool = false
@@ -59,6 +62,7 @@ var _t17_steamed: bool = false
 var _t17_cup_nudged: bool = false
 var _t17_whistled: bool = false
 var _t17_reacted: bool = false
+var _t71_reacted: bool = false
 
 var _armed_71: bool = false
 var _delay_71: float = 0.0
@@ -70,6 +74,7 @@ func _ready() -> void:
 	_build_trains()
 	_resolve_refs()
 	_connect_signals()
+	_bind_block_traffic.call_deferred()
 
 func _resolve_refs() -> void:
 	var office := get_parent()
@@ -87,6 +92,29 @@ func _connect_signals() -> void:
 	if _director != null and not _director.shift_closed.is_connected(_on_shift_closed):
 		_director.shift_closed.connect(_on_shift_closed)
 
+func _bind_block_traffic() -> void:
+	var rules := get_parent().get_node_or_null("WireDispatchRules") as WireDispatchRules
+	if rules != null:
+		rules.block_changed.connect(_on_block_changed)
+
+func _on_block_changed(occupied: bool) -> void:
+	if not occupied:
+		_work_target_x = -64.0
+		return
+	if _work_train == null:
+		_work_train = Node3D.new()
+		_work_train.name = "WestboundWorkExtra"
+		add_child(_work_train)
+		var engine := LOCOMOTIVE.instantiate() as Node3D
+		engine.rotation.y = PI
+		_work_train.add_child(engine)
+		var van := BAGGAGE_MAIL_CAR.instantiate() as Node3D
+		van.position.x = 9.0
+		_work_train.add_child(van)
+	_work_train.position = Vector3(30.0, 0.0, line_z)
+	_work_target_x = -32.0
+	_work_train.show()
+
 func _on_session_completed(scen: TelegraphScenarioData) -> void:
 	if scen == null:
 		return
@@ -98,6 +126,8 @@ func _on_session_completed(scen: TelegraphScenarioData) -> void:
 		_delay_71 = 1.2
 
 func _on_shift_closed() -> void:
+	if _work_train != null:
+		_work_train.hide()
 	_armed_17 = false
 	_armed_71 = false
 	_t17_time = -1.0
@@ -143,6 +173,7 @@ func trigger_freight_71_now(held: bool) -> void:
 	_armed_71 = false
 	_mode_71 = "stand" if held else "gone"
 	_t71_time = 0.0
+	_t71_reacted = false
 	_freight71.visible = true
 	_freight71.position = Vector3(0.0, 0.0, -5.5 if held else 0.0)
 	if _can_play_audio() and _wire_idle():
@@ -155,6 +186,10 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 func advance(delta: float) -> void:
+	if _work_train != null and _work_train.visible:
+		_work_train.position.x = move_toward(_work_train.position.x, _work_target_x, 7.0 * delta)
+		if _work_train.position.x <= -62.0:
+			_work_train.hide()
 	if delta <= 0.0:
 		return
 	var in_waiting := _director == null or _director.get_phase() == ShiftDirector.Phase.WAITING
@@ -184,7 +219,8 @@ func _resolve_and_launch_71() -> void:
 	if world != null and bool(world.get_fact(&"freight_held_correctly", false)):
 		trigger_freight_71_now(true)
 	elif world != null and bool(world.get_fact(&"freight_cleared_in_error", false)):
-		trigger_freight_71_now(false)
+		# A dispatcher's emergency stop keeps the freight on the siding.
+		trigger_freight_71_now(bool(world.get_fact(&"a2_emergency_stop_attention_hold_freight", false)))
 	else:
 		_done_71 = true
 		_armed_71 = false
@@ -280,6 +316,8 @@ func _advance_freight_71(delta: float) -> void:
 	if _t71_time < 0.0 or _freight71 == null or not _freight71.visible:
 		return
 	_t71_time += delta
+	if not _t71_reacted and _t71_time >= 3.5 and _wire_idle() and _can_play_audio():
+		_react_to_freight_71()
 	if _mode_71 == "stand":
 		var t := clampf(_t71_time / 4.2, 0.0, 1.0)
 		var eased := 1.0 - pow(1.0 - t, 2.0)
@@ -289,6 +327,20 @@ func _advance_freight_71(delta: float) -> void:
 		if _t71_time >= 8.0:
 			_t71_time = -1.0
 			_freight71.visible = false
+
+func _react_to_freight_71() -> void:
+	_t71_reacted = true
+	var murmur := get_parent().get_node_or_null("MurmurCaption") as MurmurCaption
+	if murmur == null:
+		return
+	var line := GameLocale.pick(
+		"Семьдесят первый встал на боковой. Сцепки гремят, красный фонарь качается в тумане.",
+		"Seventy-One stopped on the siding. Couplings clank; the red lantern sways in the fog."
+	) if _mode_71 == "stand" else GameLocale.pick(
+		"Семьдесят первый ушёл на закрытую рудничную ветку. Со стрелок донёсся скрежет.",
+		"Seventy-One took the closed mine branch. A grinding sound carried back from the points."
+	)
+	murmur.show_outside_line(line, 4.8)
 
 func _world_state() -> WorldStateStore:
 	return get_tree().root.get_node_or_null("WorldState") as WorldStateStore if is_inside_tree() else null

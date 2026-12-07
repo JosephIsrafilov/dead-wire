@@ -12,6 +12,7 @@ func _init() -> void:
 
 func _run() -> void:
 	print("--- Starting Missed Call Test Suite ---")
+	GameLocale.lock_language_for_test("en")
 	MainMenu.clear_state()
 	var office: M1OfficeController = load("res://scenes/office/m1_office.tscn").instantiate()
 	if not _a(office != null, "The office instantiates"): return
@@ -65,14 +66,14 @@ func _run() -> void:
 
 	# --- 3. The critical call cannot be missed: it escalates until answered ---
 	scheduler.advance_time(surrender.total_duration_seconds + 0.1)
-	director._advance_to_slot(2)
+	director._advance_to_slot(director.get_scenario_count() - 1)
 	# Forcing a slot directly from WAITING keeps the old phase timer (the
 	# director never does this in the real flow — transitions come from other
 	# phases); the fixture resets it like a fresh slot would.
 	director._phase_timer = 0.0
-	if not _a(director.get_slot_index() == 2 and director.get_phase() == ShiftDirector.Phase.WAITING,
+	if not _a(director.get_slot_index() == director.get_scenario_count() - 1 and director.get_phase() == ShiftDirector.Phase.WAITING,
 		"The hook slot waits for its call"): return
-	director.advance(director.wait_seconds_before_call[2] + 1.0)
+	director.advance(director.get_current_wait_seconds() + 1.0)
 	if not _a(director.get_phase() == ShiftDirector.Phase.CALLING, "The hook calls"): return
 	var calls: Array[int] = []
 	director.call_started.connect(func(_slot: int, number: int) -> void: calls.append(number))

@@ -60,7 +60,12 @@ func _on_figure_started() -> void:
 	if figure == null or _office == null:
 		return
 	var stage := int(figure.call("get_stage")) if figure.has_method("get_stage") else STAGE_CLOSE_WINDOW
+	# Silence Three and the filing outcome can each stage a close appearance.
+	# A glance at the earlier one must not silence the later reveal.
 	if stage == STAGE_CLOSE_WINDOW:
+		_reaction_stage_b_done = false
+		if _pending_reveal_stage == STAGE_CLOSE_WINDOW:
+			_pending_reveal_stage = -1
 		var lamp_life := _office.get_node_or_null("LampLife") as LampLife
 		if lamp_life != null:
 			lamp_life.gust(0.55)
@@ -145,8 +150,8 @@ func _fire_reveal(stage: int) -> void:
 	if murmur != null:
 		murmur.show_outside_line(
 			GameLocale.pick(
-				"Блять... твою мать, кто это пялится в окно?!",
-				"Jesus Christ... who the hell is staring straight through that glass?!"
+				"Господи Боже... кто стоит прямо за стеклом?!",
+				"Merciful God... who is standing pressed right against the glass?!"
 			),
 			5.4
 		)

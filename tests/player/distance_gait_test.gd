@@ -7,7 +7,7 @@ func _run() -> void:
 	player.set_physics_process(false)
 	player.breathing_enabled = false
 	await process_frame
-	check(player.move_speed <= 1.5 and player.move_speed >= 1.0, "Office walking is deliberate, not a 2.35 m/s glide")
+	check(is_equal_approx(player.move_speed, 1.78), "Office walking uses the tuned stride, not a 2.35 m/s glide")
 	check(player.footstep_step_distance <= 0.75, "A walking step is shorter than one metre")
 	if failures: quit(1); return
 	player.velocity = Vector3(player.move_speed,0,0)

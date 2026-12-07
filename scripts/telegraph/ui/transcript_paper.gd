@@ -1,6 +1,8 @@
 class_name TranscriptPaper
 extends Node3D
 
+var read_guard: Callable
+
 signal transcript_inspected(text: String)
 signal transcript_closed()
 signal previous_transcript_inspected(text: String, incomplete: bool)
@@ -837,9 +839,10 @@ func get_glyph_contact(glyph_index: int) -> Vector3:
 	return lbl.position + lbl.basis * Vector3(x * lbl.pixel_size, -y * lbl.pixel_size, 0.0005)
 
 func _on_interacted() -> void:
-	transcript_inspected.emit(get_display_text())
+	if not read_guard.is_valid() or read_guard.call():
+		transcript_inspected.emit(get_display_text())
 
 ## Archived ink is a record, never a verification event for the current session.
 func _on_previous_interacted() -> void:
-	if not _previous_text.is_empty():
+	if not _previous_text.is_empty() and (not read_guard.is_valid() or read_guard.call()):
 		previous_transcript_inspected.emit(_previous_text, _previous_incomplete)

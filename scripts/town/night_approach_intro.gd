@@ -18,7 +18,7 @@ const BAR_RATIO: float = 0.105
 const DEPOT_ENTRANCE := TownArchitectureBuilder.DEPOT_ORIGIN + TownArchitectureBuilder.DEPOT_DOOR
 
 @export var enabled: bool = true
-@export var duration_seconds: float = 14.5
+@export var duration_seconds: float = 20.5
 
 var _exterior: BlackCreekExteriorController = null
 var _player: PlayerController = null
@@ -190,10 +190,12 @@ func refresh_locale() -> void:
 		_order_body.text = GameLocale.pick(
 			"Э. Крейну принять смену у Джеда Мерсера. Станция Блэк-Крик, позывной BC.\n"
 			+ "Ветка MJ закрыта с октября 1885 г.\n"
-			+ "Слушайте провод. Записывайте то, что приходит.",
+			+ "Слушайте провод. Записывайте то, что приходит.\n\n"
+			+ "[На полях карандашом: «P01/W · Блэк-Крик · пять лет спустя»]",
 			"E. Crane to relieve Jed Mercer at Black Creek, call BC.\n"
 			+ "Mine Junction (MJ) has been closed since October 1885.\n"
-			+ "Keep the wire. Copy what comes."
+			+ "Keep the wire. Copy what comes.\n\n"
+			+ "[Pencilled in the margin: \"P01/W · Black Creek · five years on\"]"
 		)
 	if _title_label != null:
 		_title_label.text = "FORM 19"
@@ -317,7 +319,7 @@ func _apply_state(t: float) -> void:
 	if _veil != null:
 		_veil.color.a = 1.0 - clampf(t / 1.25, 0.0, 1.0)
 
-	var bar_retract := clampf((t - 12.6) / 1.7, 0.0, 1.0)
+	var bar_retract := clampf((t - 18.7) / 1.7, 0.0, 1.0)
 	bar_retract = bar_retract * bar_retract * (3.0 - 2.0 * bar_retract)
 	var cur_bar := BAR_RATIO * (1.0 - bar_retract)
 	if _top_bar != null:
@@ -326,13 +328,13 @@ func _apply_state(t: float) -> void:
 		_bot_bar.anchor_top = 1.0 - cur_bar
 
 	if _loc_label != null:
-		_loc_label.modulate.a = _window_alpha(t, 1.15, 2.05, 4.05, 4.85)
+		_loc_label.modulate.a = _window_alpha(t, 1.15, 2.05, 5.55, 6.15)
 	if _order_panel != null:
-		_order_panel.modulate.a = _window_alpha(t, 5.05, 5.85, 8.35, 9.20)
+		_order_panel.modulate.a = _window_alpha(t, 6.20, 7.00, 13.50, 14.00)
 	if _title_box != null:
-		_title_box.modulate.a = _window_alpha(t, 9.50, 10.35, 12.45, 13.45)
+		_title_box.modulate.a = _window_alpha(t, 14.00, 14.85, 18.35, 19.35)
 	if _skip_label != null:
-		_skip_label.modulate.a = _window_alpha(t, SKIP_UNLOCK_SECONDS, 2.4, 12.1, 12.8) * 0.8
+		_skip_label.modulate.a = _window_alpha(t, SKIP_UNLOCK_SECONDS, 2.4, 18.3, 19.0) * 0.8
 
 	_update_camera(t)
 	if DisplayServer.get_name() != "headless":
@@ -353,18 +355,18 @@ func _update_camera(t: float) -> void:
 	var cam_pos: Vector3
 	var look_at_pt: Vector3
 	var fov: float
-	if t < 4.9:
-		var progress := smoothstep(0.0, 4.9, t)
+	if t < 6.2:
+		var progress := smoothstep(0.0, 6.2, t)
 		cam_pos = Vector3(-14.2, 0.63, -16.35).lerp(Vector3(-10.1, 1.02, -16.55), progress)
 		look_at_pt = Vector3(15.0, 1.50, -15.35).lerp(Vector3(8.0, 1.58, -14.8), progress)
 		fov = 52.0
-	elif t < 9.4:
-		var progress := smoothstep(4.9, 9.4, t)
+	elif t < 14.0:
+		var progress := smoothstep(6.2, 14.0, t)
 		cam_pos = Vector3(-9.8, 3.24, -20.6).lerp(Vector3(-7.8, 3.28, -20.3), progress)
 		look_at_pt = Vector3(-1.7, 4.08, -10.5)
 		fov = lerpf(62.0, 57.0, progress)
 	else:
-		var progress := smoothstep(9.4, duration_seconds, t)
+		var progress := smoothstep(14.0, duration_seconds, t)
 		var eye_pos := Vector3(-10.5, 1.70, 22.0)
 		var eye_fov := 65.0
 		if _player != null and _player.camera != null:

@@ -13,6 +13,9 @@ Non-negotiable in short:
   If nothing, it isn't the next task (bugs and invariants excepted).
 - Visual work: before/after frames from the same cameras, looked at by you. Stop
   after each phase and show the owner; don't chain phases unattended.
+- Strict quality bar (owner rule, 2026-12-03): never accept "just placed / tests green / good enough" ("лишь бы стояло"). Every model, head, hand/grip, posture, texture, light, sound, and UI element must be genuinely well-crafted ("at least excellent"). Inspect full-res close-ups critically and reject flaws rather than glossing over them.
+- Prefer free CC0 / Public Domain assets first (owner rule, 2026-12-04): before building complex 3D props, instruments, furniture, or audio from scratch, search Poly Haven, Sketchfab CC0, Quaternius, Kenney, Freesound CC0, or Library of Congress PD, adapt cleanly to PSX (`300–900` tris, `256×256 NEAREST`, Cycles Vertex AO), and log provenance in `docs/third_party_assets.md`. Author from scratch only for room architecture or unique story items unavailable in CC0.
+- No blind cosmetic loops (owner rule, 2026-12-04): prioritize real playable progression (Night 2+ / Day 2+, systemic horror, consequences) and live owner playtest feedback over chaining micro-polish on already-accepted Day 1 rooms.
 - Research real 1880s–1890s period references before building or rebuilding
   telegraph hardware, signal gear, furniture, stationery, or town buildings.
 - Never revert or stage the owner's uncommitted work; explicit paths only.
@@ -44,7 +47,7 @@ godot --path . --script tools/first_night_playthrough.gd -- --capture
 godot --headless --path . --import
 
 # Windows Beta release build + validated .zip packaging
-godot --headless --path . --export-release "Windows Beta x86_64" ".dream-loop/export_check/dead-wire-windows-beta-x86_64.exe"
+godot --headless --path . --export-release "Windows Beta x86_64" ".dream-loop/export_check/FORM19.exe"
 .venv-tools/Scripts/python.exe tools/package_windows_beta.py .dream-loop/export_check --output builds/windows-beta
 
 # Lint production scripts (tests/tools are exempt — established style; max 1000 lines/file)
@@ -131,4 +134,4 @@ tools/watch_tests.sh [filter]
 - `gdlintrc` at repo root: 120 cols, 1000 max lines/file, `class-definitions-order`/`max-returns`/
   `max-public-methods` disabled. Run gdlint on `scripts/` only. Keep `m1_office_controller.gd` under 1000 lines by extracting helpers.
 - Python tools go in `.venv-tools` (PEP 668: no system pip).
-- **Milestone transition rule**: M1 Night 1 (`FORM 19`) and M2-A (Dawn walk, Boarding House & Black Creek Phases 1–3) are accepted by the owner; next development proceeds strictly along `docs/plans/next/ACTIVE_ROADMAP.md` v3.0 (**Stage 0: screenshot/calendar bugfixes & baseline commit → Stage 1: redesigned 3D Window Figure & M1 opening polish → Stage 2: PSX NPC pipeline, Living Cinema dialogue, Copper Mule Wave 1 & town well/Flint → Stage 3: Nights 2–3 & Days 2–3 → Stage 4: Faro-Duel 1890, Day 4 Protest & Nights 4–5 → Stage 5: Saloon Wave 3, Night 6, Quiet Saturday & Sunday Trial → Stage 6: Audio/balance/release**), still respecting GDD §28 guardrails against empty open-world bloat or free physics on every prop.
+- **Milestone transition rule**: M1 Night 1 (`FORM 19`) and M2-A (Dawn walk, Boarding House & Black Creek Phases 1–3) are accepted by the owner; next development proceeds strictly along `docs/plans/next/ACTIVE_ROADMAP.md` v4.1 (**P1: 3D NPC bank → P2: RDR1×RDR2 Black Creek & 9 enterable interiors → P3: Campaign core [J] Notebook / $4.00 economy / Night 1 onboarding → P4: Act I Days 1–3 & Nights 2–3 → P5: Act II Days 4–5 & Nights 4–5 → P6: Act III Night 6, Quiet Saturday & Sunday Trial → P7: Audio/balance/release**), still respecting GDD §28 guardrails against empty open-world bloat or free physics on every prop.

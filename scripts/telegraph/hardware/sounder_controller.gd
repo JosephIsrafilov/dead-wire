@@ -7,12 +7,19 @@ signal sounder_clacked_up(event_index: int)
 @export var down_sound: AudioStream = preload("res://audio/sfx/telegraph/sounder_down.wav")
 @export var up_sound: AudioStream = preload("res://audio/sfx/telegraph/sounder_up.wav")
 @export var volume_db: float = -3.0
+var volume_offset_db: float = 0.0:
+	set(value):
+		volume_offset_db = value
+		if _player_down != null:
+			_player_down.volume_db = volume_db + value
+		if _player_up != null:
+			_player_up.volume_db = volume_db + value
 ## The wire has its own bus so the transmission mix can be balanced against
 ## the room without touching anyone else's fader. Calls, nags and closing ride
 ## the same sounder and therefore the same bus.
 @export var bus: StringName = &"Telegraph"
-## Brass never strikes twice the same: ±1.5% pitch per stroke. Pitch only —
-## onset timing, the information, is untouched.
+## Brass never strikes twice the same: ±1.5% pitch and ±0.6 dB per stroke.
+## Onset timing, the information, is untouched.
 const PITCH_SPREAD: float = 0.015
 
 ## The armature physically strikes the anvil on every mark and lifts on every
@@ -125,7 +132,7 @@ func _setup_audio_players() -> void:
 		_player_down = AudioStreamPlayer3D.new()
 		_player_down.name = "AudioPlayerDown"
 		_player_down.stream = down_sound
-		_player_down.volume_db = volume_db
+		_player_down.volume_db = volume_db + volume_offset_db
 		_player_down.pitch_scale = 1.0
 		_player_down.max_distance = 15.0
 		_player_down.bus = bus
@@ -135,7 +142,7 @@ func _setup_audio_players() -> void:
 		_player_up = AudioStreamPlayer3D.new()
 		_player_up.name = "AudioPlayerUp"
 		_player_up.stream = up_sound
-		_player_up.volume_db = volume_db
+		_player_up.volume_db = volume_db + volume_offset_db
 		_player_up.pitch_scale = 1.0
 		_player_up.max_distance = 15.0
 		_player_up.bus = bus
@@ -181,6 +188,7 @@ func play_down(event_index: int = -1) -> void:
 	_armature_down = true
 	if _player_down != null and is_inside_tree():
 		_player_down.pitch_scale = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD)
+		_player_down.volume_db = volume_db + volume_offset_db + randf_range(-0.6, 0.6)
 		_player_down.play()
 	sounder_clicked_down.emit(event_index)
 
@@ -191,6 +199,7 @@ func play_up(event_index: int = -1) -> void:
 	_armature_down = false
 	if _player_up != null and is_inside_tree():
 		_player_up.pitch_scale = 1.0 + randf_range(-PITCH_SPREAD, PITCH_SPREAD)
+		_player_up.volume_db = volume_db + volume_offset_db + randf_range(-0.6, 0.6)
 		_player_up.play()
 	sounder_clacked_up.emit(event_index)
 

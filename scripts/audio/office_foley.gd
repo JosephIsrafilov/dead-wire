@@ -108,7 +108,11 @@ func _bind() -> void:
 	var pen := _source("Pen", pen_stream, transcript.global_position, -30.0)
 	if transcript.writer_rig != null:
 		transcript.writer_rig.glyph_contact.connect(func(_i):
-			_play_varied_stream(pen, pen_stream, pen_variants))
+			if not TensionDirector.wire_busy(office):
+				_play_varied_stream(pen, pen_stream, pen_variants))
+	var scheduler := office.session_controller.scheduler
+	if scheduler != null:
+		scheduler.playback_started.connect(func(_schedule): pen.stop())
 	if key != null:
 		var click := _source("KeyClick", key_stream, key.global_position, -16.0)
 		key.key_touched.connect(func():
@@ -118,7 +122,9 @@ func _bind() -> void:
 	# The stamp sound is the physical contact of the press, never the intent
 	# a deadline may still reject (B1), and never the acceptance itself.
 	office.copy_commit_desk.stamp_contact.connect(func(_id):
-		stamp.play()
+		stamp.global_position = office.copy_commit_desk.global_position
+		if not office.session_controller.scheduler.is_playing():
+			stamp.play()
 		office.player.contact_nudge(1.35))
 	# The lever meeting its stop is felt only by the hand on it.
 	office.routing_board.lever_stopped.connect(func():
@@ -129,8 +135,8 @@ func _bind() -> void:
 	office.routing_board.route_accepted.connect(func(_a): _play_varied(lever))
 	if lamp_life != null:
 		var wick := _source("Wick", wick_stream, lamp.global_position, -20.0)
-		lamp_life.wick_turned_up.connect(wick.play.bind(0.0))
-		lamp_life.wick_turned_down.connect(wick.play.bind(0.0))
+		lamp_life.wick_turned_up.connect(_play_varied.bind(wick))
+		lamp_life.wick_turned_down.connect(_play_varied.bind(wick))
 	# Plan 9.3: the nib on the ledger page as Elias signs on.
 	var ledger := office.get_node_or_null("DispatchLedger") as DispatchLedger
 	if ledger != null:
@@ -144,11 +150,11 @@ func _bind() -> void:
 		var winder := _source("RegisterWind", winding_stream, register.global_position, -18.0)
 		register.register_wound.connect(func(): _play_varied(winder))
 	var latch := _source("Latch", latch_stream, Vector3(-1.6, 1.0, 2.25), -15.0)
-	office.office_door.door_rattled.connect(latch.play.bind(0.0))
+	office.office_door.door_rattled.connect(_play_varied.bind(latch))
 	# Plan 8.5: the latch as the handle lets it go, the hinges as the leaf moves.
-	office.office_door.latch_released.connect(latch.play.bind(0.0))
+	office.office_door.latch_released.connect(_play_varied.bind(latch))
 	var hinge := _source("Hinge", hinge_stream, Vector3(-2.05, 1.2, 2.3), -17.0)
-	office.office_door.leaf_swinging.connect(hinge.play.bind(0.0))
+	office.office_door.leaf_swinging.connect(_play_varied.bind(hinge))
 	var chair_sound := _source("Chair", chair_stream, chair.global_position, -22.0)
 	office.operator_seat.seated.connect(func():
 		chair_sound.pitch_scale = 1.0

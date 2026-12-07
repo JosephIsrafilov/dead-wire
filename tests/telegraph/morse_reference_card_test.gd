@@ -13,9 +13,10 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Morse Reference Card Test Suite ---")
 	var alphabet := load("res://data/morse/m1_american_morse_alphabet.tres") as AmericanMorseAlphabetData
-	if not assert_condition(alphabet != null and alphabet.entries.size() == 18, "Alphabet resource loads with 18 entries"): return
+	if not assert_condition(alphabet != null and alphabet.entries.size() == 25, "Alphabet resource loads with 25 entries"): return
 
 	var card := (load("res://scenes/telegraph/morse_reference_card.tscn") as PackedScene).instantiate() as MorseReferenceCard
 	root.add_child(card)
@@ -35,7 +36,7 @@ func _run() -> void:
 		if not assert_condition(_row_pattern(card_text, symbol) == truth, "Card face matches the wire for %s ('%s')" % [symbol, truth]): return
 		if not assert_condition(_row_pattern(viewer_text, symbol) == truth, "Viewer face matches the wire for %s ('%s')" % [symbol, truth]): return
 		checked += 1
-	if not assert_condition(checked == 18, "All 18 symbols checked, got %d" % checked): return
+	if not assert_condition(checked == 25, "All 25 symbols checked, got %d" % checked): return
 
 	# Regression traps: the hand-typed mistakes must never come back.
 	if not assert_condition(not card_text.contains("·———·"), "No three-dash numeral pattern on the card"): return

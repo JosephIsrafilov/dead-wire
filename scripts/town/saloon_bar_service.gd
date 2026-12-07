@@ -5,9 +5,11 @@ const CATALOG := preload("res://data/town/saloon_drinks.tres")
 const CLINK := preload("res://audio/sfx/foley/cup_clink.wav")
 const POUR := preload("res://audio/sfx/town/water_splash_basin.wav")
 const SLIDE := preload("res://audio/sfx/foley/sheet_slide.wav")
+const ROUND_PRICE := 20
 const WOOD_KNOCK := preload("res://audio/sfx/foley/bottle_knock.wav")
 
 var _campaign: CampaignStateStore
+var _world: WorldStateStore
 var _knowledge: KnowledgeStateStore
 var _player: PlayerController
 var _director: LivingCinemaDirector
@@ -23,11 +25,14 @@ func configure(player: PlayerController, director: LivingCinemaDirector, hud: Li
 	_hud = hud
 	_fx = fx
 	_campaign = get_node("/root/CampaignState") as CampaignStateStore
+	_world = get_node("/root/WorldState") as WorldStateStore
 	_knowledge = get_node("/root/KnowledgeState") as KnowledgeStateStore
 	_director.set_action_handler(handle_action, can_afford)
 	_director.node_entered.connect(_on_node_entered)
 
 func handle_action(action_id: StringName, _choice: DialogueChoiceData) -> StringName:
+	if action_id == &"buy_hall_round":
+		return _buy_hall_round()
 	if action_id == &"sip_served_drink":
 		if is_instance_valid(_served):
 			_served.consume()
@@ -54,9 +59,24 @@ func handle_action(action_id: StringName, _choice: DialogueChoiceData) -> String
 	return drink.served_node_id
 
 func can_afford(action_id: StringName) -> bool:
+	if action_id == &"buy_hall_round":
+		return _round_bought_today() or _campaign.wallet_cents >= ROUND_PRICE
 	var drink := _get_order(action_id)
 	return drink == null or _campaign.wallet_cents >= drink.price_cents \
 		or (drink.accepts_token and _campaign.saloon_tokens > 0)
+
+func _round_bought_today() -> bool:
+	return _world.get_fact(&"saloon_round_day", 0) == _campaign.day_index
+
+func _buy_hall_round() -> StringName:
+	if _round_bought_today():
+		return &"hall_round_already"
+	if not _campaign.adjust_wallet(-ROUND_PRICE):
+		return &"drink_no_credit"
+	_world.set_fact(&"saloon_round_day", _campaign.day_index)
+	_campaign.npc_trust[&"hank_miller"] = int(_campaign.npc_trust.get(&"hank_miller", 0)) + 1
+	_play_foley(CLINK, -14.0)
+	return &"hall_round_rumor"
 
 func _get_order(action_id: StringName) -> SaloonDrinkData:
 	var action := str(action_id)
@@ -94,6 +114,9 @@ func _on_drink_consumed(drink: SaloonDrinkData) -> void:
 		_handoff.kill()
 	_campaign.intoxication_level = clampf(_campaign.intoxication_level + drink.intoxication_delta, 0.0, 1.0)
 	_knowledge.learn(&"had_drink_at_copper_mule")
+	if drink.intoxication_delta > 0.0 and _world.get_fact(&"saloon_warmth_day", 0) != _campaign.day_index:
+		_world.set_fact(&"saloon_warmth_day", _campaign.day_index)
+		_knowledge.learn(&"saloon_found_courage")
 	_player.contact_nudge(0.8)
 	_fx.dip_for_drink()
 	_play_foley(POUR, -24.0, 1.46)

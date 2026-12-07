@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/town/chapel_document.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title_ru = "Блэк-Крик и Уэстерн — Ведомость кассира"
+title_en = "Black Creek & Western — Wages Ledger"
+body_ru = "Апрель 1890 г. Обычная смена — $1.75.\n\nВычеты за аванс заносить отдельно; каждому давать расписку с датой. Пропущенную смену не записывать как отработанную.\n\nКассу запирать по окончании расчёта."
+body_en = "April 1890. Ordinary watch — $1.75.\n\nEnter deductions for advances separately; give each man a dated receipt. A missed watch is not to be entered as served.\n\nLock the wicket at the close of reckoning."

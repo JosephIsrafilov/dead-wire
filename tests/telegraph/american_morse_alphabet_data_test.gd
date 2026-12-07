@@ -22,19 +22,19 @@ func _init() -> void:
 	var fixture_errors: PackedStringArray = fixture.get_validation_errors()
 	if not assert_condition(fixture_errors.is_empty(), "Fixture has zero validation errors"): return
 
-	# 4. Fixture contains exactly 18 entries
-	if not assert_condition(fixture.entries.size() == 18, "Fixture contains exactly 18 entries"): return
+	# 4. Fixture contains exactly 25 entries
+	if not assert_condition(fixture.entries.size() == 25, "Fixture contains exactly 25 entries"): return
 
 	# 5. Set of symbols exactly matches the required M1 set
 	var expected_symbols: Array[String] = [
-		"A", "C", "D", "E", "F", "G", "H", "I", "L", "N", "O", "R", "S", "T", "U", "W", "1", "7"
+		"A", "C", "D", "E", "F", "G", "H", "I", "L", "N", "O", "R", "S", "T", "U", "W", "1", "7", "B", "J", "K", "M", "P", "Y", "4"
 	]
 	var found_symbols: Array[String] = []
 	for entry in fixture.entries:
 		if entry != null:
 			found_symbols.append(entry.symbol)
 
-	if not assert_condition(found_symbols.size() == 18, "Found exactly 18 non-null entry symbols"): return
+	if not assert_condition(found_symbols.size() == 25, "Found exactly 25 non-null entry symbols"): return
 	for sym in expected_symbols:
 		if not assert_condition(found_symbols.has(sym), "Expected symbol '%s' is present in fixture" % sym): return
 	for sym in found_symbols:
@@ -112,12 +112,12 @@ func _init() -> void:
 	var invalid_seq_errors := invalid_seq_char.get_validation_errors()
 	if not assert_condition(invalid_seq_errors.size() > 0, "Invalid child sequence produces validation error"): return
 
-	# 15. All 18 sequences pass MorseSequenceData validation
+	# 15. All 25 sequences pass MorseSequenceData validation
 	for entry in fixture.entries:
 		var seq_errs := entry.sequence.get_validation_errors()
 		if not assert_condition(seq_errs.is_empty(), "Sequence for '%s' is valid MorseSequenceData" % entry.symbol): return
 
-	# 16. All 18 sequences start and end with MARK
+	# 16. All 25 sequences start and end with MARK
 	for entry in fixture.entries:
 		var evs: Array[MorseTimingEvent] = entry.sequence.events
 		if not assert_condition(evs[0].kind == MorseTimingEvent.Kind.MARK, "Symbol '%s' starts with MARK" % entry.symbol): return
@@ -125,6 +125,13 @@ func _init() -> void:
 
 	# 17 & 18. Exact sequences of kind/duration and total durations
 	var expected_specs: Dictionary = {
+		"B": {"events": [[MorseTimingEvent.Kind.MARK, 3], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1]], "duration": 9},
+		"J": {"events": [[MorseTimingEvent.Kind.MARK, 3], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 3], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1]], "duration": 11},
+		"K": {"events": [[MorseTimingEvent.Kind.MARK, 3], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 3]], "duration": 9},
+		"M": {"events": [[MorseTimingEvent.Kind.MARK, 3], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 3]], "duration": 7},
+		"P": {"events": [[MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1]], "duration": 9},
+		"Y": {"events": [[MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 2], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1]], "duration": 8},
+		"4": {"events": [[MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 3]], "duration": 11},
 		"A": {"events": [[MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 3]], "duration": 5},
 		"C": {"events": [[MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 2], [MorseTimingEvent.Kind.MARK, 1]], "duration": 6},
 		"D": {"events": [[MorseTimingEvent.Kind.MARK, 3], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1], [MorseTimingEvent.Kind.GAP, 1], [MorseTimingEvent.Kind.MARK, 1]], "duration": 7},

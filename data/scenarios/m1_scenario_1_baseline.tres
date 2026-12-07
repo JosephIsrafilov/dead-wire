@@ -7,9 +7,9 @@
 [sub_resource type="Resource" id="Resource_trans1"]
 script = ExtResource("2_trans")
 transmission_id = &"trans_m1_01_train_17"
-true_message = "BC TRAIN 17 CLEAR EAST"
-elias_perception = "BC TRAIN 17 CLEAR EAST"
-written_transcript = "BC TRAIN 17 CLEAR EAST"
+true_message = "BC TRAIN 17 ON TIME EAST"
+elias_perception = "BC TRAIN 17 ON TIME EAST"
+written_transcript = "BC TRAIN 17 ON TIME EAST"
 
 [sub_resource type="Resource" id="Resource_amend1"]
 script = ExtResource("3_commit")
@@ -43,7 +43,7 @@ attention_event_id = ""
 attention_event_start_time = 0.0
 completion_fact = ""
 requires_transcript_verification = true
-transcript_reveal_cues = PackedFloat32Array(0.05625, 0.1125, 0.16875, 0.225, 0.275, 0.3125, 0.3625, 0.46875, 0.55625, 0.63125, 0.6875, 0.7125, 0.7625, 0.81875, 0.8625, 0.9125, 0.9625, 1.0)
+transcript_reveal_cues = PackedFloat32Array(0.05454545, 0.10909091, 0.16363636, 0.21818182, 0.26666667, 0.30303030, 0.35151515, 0.45454545, 0.53939394, 0.60000000, 0.64848485, 0.70303030, 0.73939394, 0.80000000, 0.82424242, 0.86666667, 0.91515152, 0.96363636, 1.00000000)
 commit_options = [SubResource("Resource_amend1"), SubResource("Resource_file1")]
 commit_deadline_seconds = 30.0
 commit_lapsed_world_fact = "train_17_copy_unfiled"

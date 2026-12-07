@@ -23,7 +23,7 @@ signal clock_ticked(tick_count: int)
 @export var wire_stream: AudioStream = preload("res://audio/sfx/ambience/wire_sing.wav")
 @export var dread_music_stream: AudioStream = preload("res://audio/music/watch_dread_ambient.wav")
 @export var wire_volume_db: float = -22.0
-@export var dread_music_volume_db: float = -14.0
+@export var dread_music_volume_db: float = -4.0
 @export var wire_position: Vector3 = Vector3(-1.5, 2.7, -3.4)
 ## Through the closed pane only the low hum reaches the room; with the door
 ## open the wire is brighter and nearer.
@@ -62,6 +62,7 @@ signal clock_ticked(tick_count: int)
 var room_tone_player: AudioStreamPlayer = null
 var wind_player: AudioStreamPlayer3D = null
 var stove_player: AudioStreamPlayer3D = null
+var stove_cooling_db: float = 0.0
 var clock_player: AudioStreamPlayer3D = null
 var wire_player: AudioStreamPlayer3D = null
 var dread_music_player: AudioStreamPlayer = null
@@ -100,7 +101,7 @@ func _apply_levels() -> void:
 	if wind_player != null:
 		wind_player.volume_db = wind_volume_db + _hush_db + _wind_drift
 	if stove_player != null:
-		stove_player.volume_db = stove_volume_db + _hush_db + _stove_drift
+		stove_player.volume_db = stove_volume_db + _hush_db + _stove_drift + stove_cooling_db
 	if clock_player != null:
 		clock_player.volume_db = clock_volume_db + _hush_db
 	if dread_music_player != null:
@@ -208,7 +209,9 @@ func start() -> void:
 	_play_loop(wind_player)
 	_play_loop(stove_player)
 	_play_loop(wire_player)
-	_play_loop(dread_music_player)
+	var campaign := get_node_or_null("/root/CampaignState") as CampaignStateStore
+	if not get_parent() is M1OfficeController or campaign == null or campaign.day_index <= 1:
+		_play_loop(dread_music_player)
 	var door := get_node_or_null("../SouthDoor/DoorController")
 	if door != null and door.has_signal(&"door_opened") and not door.door_opened.is_connected(open_to_outside):
 		door.door_opened.connect(open_to_outside.bind(true))

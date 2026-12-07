@@ -67,8 +67,8 @@ LEGACY_SYNTHETIC_PREFIXES = tuple(
 ) + (".godot/imported/footstep_wood_beta.wav-",)
 
 SPOILER_DOCUMENTS = {"sound_handoff_spoilers.md"}
-SOURCE_EXECUTABLE = "dead-wire-windows-beta-x86_64.exe"
-SOURCE_PACK = "dead-wire-windows-beta-x86_64.pck"
+SOURCE_EXECUTABLE = "FORM19.exe"
+SOURCE_PACK = "FORM19.pck"
 
 PCK_MAGIC = b"GDPC"
 PCK_FORMAT_VERSION = 4

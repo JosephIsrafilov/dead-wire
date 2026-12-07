@@ -46,7 +46,7 @@ func _run() -> void:
 	seat.sit_duration = 0.0
 	seat.stand_duration = 0.0
 
-	# 1. Seated in PRE_SHIFT: can stand up freely and both duty strip + key tooltip warn about lock
+	# 1. Seated in PRE_SHIFT: can stand up freely and both duty strip and key tooltip describe the watch
 	_check(seat.sit(), "Player sits down in PRE_SHIFT")
 	await process_frame
 	_check(station.is_activated() and station.can_stand_up() and station._btn_stand.visible,
@@ -56,19 +56,19 @@ func _run() -> void:
 	GameLocale.refresh_office_locale(office)
 	var ru_texts := station._duty_texts()
 	var ru_key_tip := station._friendly_cursor_label(key_act)
-	_check(ru_texts.sub.contains("встать") and ru_texts.sub.contains("нельзя"),
-		"PRE_SHIFT duty strip warns in RU that opening the line locks the post")
-	_check(ru_key_tip.contains("Открыть линию") and ru_key_tip.contains("нельзя"),
-		"PRE_SHIFT brass key tooltip warns in RU that opening the line locks the post")
+	_check(ru_texts.primary.contains("НАЧАЛО СМЕНЫ") and station._btn_stand.visible,
+		"PRE_SHIFT Russian duty strip distinguishes standing from stopping the line")
+	_check(ru_key_tip == "Открыть линию",
+		"PRE_SHIFT Russian brass key tooltip names its action")
 
 	GameLocale.lock_language_for_test("en")
 	GameLocale.refresh_office_locale(office)
 	var en_texts := station._duty_texts()
 	var en_key_tip := station._friendly_cursor_label(key_act)
-	_check(en_texts.sub.contains("stand") and en_texts.sub.contains("cannot leave"),
-		"PRE_SHIFT duty strip warns in EN that opening the line locks the post")
-	_check(en_key_tip.contains("Open the Line") and en_key_tip.contains("locks you at the desk"),
-		"PRE_SHIFT brass key tooltip warns in EN that opening the line locks the post")
+	_check(en_texts.primary.contains("SHIFT START") and station._btn_stand.visible,
+		"PRE_SHIFT English duty strip distinguishes standing from stopping the line")
+	_check(en_key_tip == ShiftDirector.PROMPT_OPEN_LINE,
+		"PRE_SHIFT English brass key tooltip names its action")
 	_check(key.prompt_message == ShiftDirector.PROMPT_OPEN_LINE,
 		"ShiftDirector keeps PROMPT_OPEN_LINE unchanged for contracts")
 
@@ -91,41 +91,35 @@ func _run() -> void:
 	_check(key_act.is_actionable and station.can_stand_up() and station._btn_stand.visible,
 		"Brass key and pre-shift stand button both re-enable upon re-sitting")
 
-	# 4. Opening the line locks standing and triggers timed confirmation notice
+	# 4. The button still works once the wire opens, without restarting the watch.
 	_check(director.open_line(), "Opening the line starts active watch")
 	await process_frame
-	_check(not station.can_stand_up() and not station._btn_stand.visible,
-		"Stand button disappears and can_stand_up() is false once the line is open")
-	_check(not station.get_post_lock_notice_text().is_empty() and station._duty_sub.visible
-		and not station._is_quiet_silence(),
-		"Opening the line displays the active post-lock notice in duty strip")
+	_check(station.can_stand_up() and station._btn_stand.visible, "Stand button remains available on the open line")
+	director.set_process(false)
+	director._phase_timer = 1.25
+	station._btn_stand.pressed.emit()
+	_check(not station.is_activated() and not ic.cursor_mode, "Stand button returns to walk on the open line")
+	_check(director.get_phase() == ShiftDirector.Phase.WAITING and is_equal_approx(director.get_phase_timer(), 1.25),
+		"Leaving the chair does not reset the call timer")
+	chair_act.interact()
+	_check(station.is_activated() and office.player.seated_station_mode and ic.cursor_mode,
+		"The in-world chair returns control to the desk")
 
-	station._process(5.0)
-	_check(station.get_post_lock_notice_text().is_empty() and station._is_quiet_silence(),
-		"Opening confirmation notice clears after timer expires and restores quiet silence")
-
-	# 5. Attempting to stand during active watch keeps player seated and warns in RU & EN
-	GameLocale.lock_language_for_test("ru")
-	station._on_stand_pressed()
-	await process_frame
-	_check(station.is_activated() and office.player.seated_station_mode and seat.is_seated,
-		"Stand button click does not stand player up after line is opened")
-	var ru_lock := station.get_post_lock_notice_text()
-	_check(not ru_lock.is_empty() and station._duty_sub.text.contains(ru_lock),
-		"Attempted stand-up shows RU lock warning in duty strip")
-
-	station._process(4.0)
-	GameLocale.lock_language_for_test("en")
+	# 5. A modal owns both inputs. Tab works again after the reader is put down.
 	var tab_ev := InputEventKey.new()
 	tab_ev.keycode = KEY_TAB
 	tab_ev.pressed = true
+	office.document_viewer.open_document("timetable_card", "Test", "Test")
+	station._btn_stand.pressed.emit()
+	_check(not station.can_stand_up() and seat.is_seated, "Stand button is blocked by the reader")
 	station._unhandled_input(tab_ev)
-	await process_frame
-	_check(station.is_activated() and office.player.seated_station_mode,
-		"Pressing Tab during active watch does not stand player up")
-	var en_lock := station.get_post_lock_notice_text()
-	_check(not en_lock.is_empty() and station._duty_sub.text.contains(en_lock),
-		"Pressing Tab during active watch shows EN lock warning in duty strip")
+	_check(station.is_activated() and ic.cursor_mode, "Tab cannot stand through the reader")
+	office.document_viewer.close_document()
+	office.document_viewer._finish_put_down()
+	station._unhandled_input(tab_ev)
+	_check(not seat.is_seated and not office.player.seated_station_mode and not ic.cursor_mode,
+		"Tab stands during the active watch once the modal closes")
+	chair_act.interact()
 
 	# 6. At dawn (SHIFT_OVER), standing unlocks again
 	director._set_phase(ShiftDirector.Phase.SHIFT_OVER)

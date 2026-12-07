@@ -37,12 +37,19 @@ func _run() -> void:
 	# The player can be reading the dispatch rules when a real call repeats.
 	var director := office.shift_director
 	director.set_process(false)
+	office.get_node("IntroCard").skip_immediately()
+	office.get_node("ShiftArrival").skip_immediately()
 	var viewer := office.document_viewer
 	var ledger := office.get_node("DispatchLedger") as DispatchLedger
 	ledger.get_interactable().interact()
 	if not _a(viewer.is_open(), "The dispatch ledger is raised during the watch"): return
 	if not _a(director.open_line(), "The office opens the wire"): return
 	director.advance(director.wait_seconds_before_call[0] + 0.1)
+	if not _a(captions.current_text.is_empty(), "A raised document defers the first call"): return
+	viewer.close_document()
+	viewer._finish_put_down()
+	director.advance(director.wait_seconds_before_call[0] + 0.1)
+	ledger.get_interactable().interact()
 	if not _a(captions.current_text == "[the sounder calls]", "The first live call is captioned over the ledger"): return
 	captions._process(SoundCaptions.CAPTION_SECONDS + 0.1)
 	director.advance(director._call_window_seconds)

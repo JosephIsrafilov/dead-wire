@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
+	GameLocale.lock_language_for_test("en")
 	print("--- Starting Investigative Anchors Test Suite (Gate 13B) ---")
 
 	# 1. Test Morse Reference Card Scene

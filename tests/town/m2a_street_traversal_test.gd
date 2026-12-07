@@ -1,5 +1,7 @@
 extends SceneTree
 
+const L := preload("res://scripts/town/black_creek_layout.gd")
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -15,14 +17,20 @@ func _run() -> void:
 		["depot west end ramp", Vector3(-7.4, 0.05, -10.5), Vector2(-3.9, -10.5), 0.30],
 		["depot east end outside the freight ramp", Vector3(15.1, 0.05, -6), Vector2(12.6, -6), 0.30],
 		["depot north edge", Vector3(4, 0.05, -16.7), Vector2(4, -14.7), 0.30],
-		["south boardwalk climb off steps", Vector3(8.0, 0.05, 29.6), Vector2(8.0, 32.0), 0.30],
-		["north boardwalk climb off steps", Vector3(16.0, 0.05, 16.3), Vector2(16.0, 14.0), 0.30],
-		["south walk ascent", Vector3(29.54, 0.05, 29.2), Vector2(29.54, 32.6), 0.30],
-		["boarding porch ascent", Vector3(29.54, 0.31, 32.3), Vector2(29.54, 35.3), 0.46],
-		["boarding porch and walk descent", Vector3(29.54, 0.47, 35.3), Vector2(29.54, 29.2), 0.0],
+		["south boardwalk climb off steps", Vector3(8.7, 0.05, L.AVENUE_Z + 4.2),
+			Vector2(8.7, L.SOUTH_WALK_Z), 0.30],
+		["north boardwalk climb off steps", Vector3(16, 0.05, L.AVENUE_Z - 4.2),
+			Vector2(16, L.NORTH_WALK_Z), 0.30],
+		["south walk ascent", Vector3(24.5, 0.05, L.AVENUE_Z + 4.2), Vector2(24.5, L.SOUTH_WALK_Z), 0.30],
+		["boarding porch ascent", L.BOARDING + Vector3(-1.46, 0.05, -8.4),
+			Vector2(L.BOARDING_PORCH.x, L.BOARDING_PORCH.z), 0.46],
+		["boarding porch descent", L.BOARDING_PORCH,
+			Vector2(L.BOARDING_PORCH.x, L.AVENUE_Z), 0.0],
 		["day access to quarantine gate", Vector3(21.0, 0.05, -20.5), Vector2(21.0, -24.4), 0.0],
-		["bridge eastbound", Vector3(40.1, 0.03, 23), Vector2(53, 23), 0.0],
-		["bridge westbound", Vector3(53, 0.03, 23), Vector2(40.1, 23), 0.0],
+		["bridge eastbound", L.BRIDGE + Vector3(-6.5, 0.03, 0), Vector2(L.CLINIC.x, L.AVENUE_Z), 0.0],
+		["bridge westbound", Vector3(L.CLINIC.x, 0.03, L.AVENUE_Z), Vector2(L.CREEK_X - 6.5, L.AVENUE_Z), 0.0],
+		["clinic porch uphill from bridge landing", Vector3(L.CLINIC.x, 0.03, L.AVENUE_Z),
+			Vector2(L.CLINIC.x, L.CLINIC.z + 5.75), 0.30],
 	]
 	var failures := 0
 	for section in sections:
@@ -45,6 +53,7 @@ func _run() -> void:
 		var success := Vector2(actual.x, actual.z).distance_to(finish) < 0.12 and absf(actual.y - section[3]) < 0.07
 		failures += int(not success)
 		print("%s: %s -> %s" % ["PASS" if success else "FAIL", section[0], actual])
+	failures += await _check_strafe_reversal(player)
 	town.queue_free()
 	await process_frame
 	var house := load("res://scenes/town/interiors/boarding_house_room.tscn").instantiate() as BoardingHouseRoomController
@@ -98,3 +107,26 @@ func _run() -> void:
 	await process_frame
 	await physics_frame
 	quit(int(failures > 0))
+
+func _check_strafe_reversal(player: PlayerController) -> int:
+	player.global_position = Vector3(21.0, 0.03, 23.0)
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	player.aim_at(Vector3(21, 1.56, 10))
+	for i in 8:
+		await physics_frame
+	Input.action_press("move_left")
+	for i in 42:
+		await physics_frame
+	var entry := player.velocity.x
+	Input.action_release("move_left")
+	Input.action_press("move_right")
+	var ticks := 0
+	while player.velocity.x < player.outdoor_walk_speed * 0.90 and ticks < 30:
+		await physics_frame
+		ticks += 1
+	Input.action_release("move_right")
+	var seconds := float(ticks) / Engine.physics_ticks_per_second
+	var passed := player.outdoor_mode and entry < -player.outdoor_walk_speed * 0.90 and seconds < 0.25
+	print("%s: outdoor A â†’ D reaches 90%% speed in %.3f s (entry %.2f m/s)" % ["PASS" if passed else "FAIL", seconds, entry])
+	return 0 if passed else 1

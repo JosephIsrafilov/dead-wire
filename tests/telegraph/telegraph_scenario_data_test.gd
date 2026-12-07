@@ -21,7 +21,8 @@ func _init() -> void:
 	malformed_option.knowledge_fact = "only_knowledge"
 	malformed_option.result_text = "ONLY"
 	malformed_commit.commit_options = [malformed_option]
-	if not assert_condition(str(malformed_commit.get_validation_errors()).contains("at least two options"), "Single commit option is rejected by validation"): return
+	malformed_commit.requires_transcript_verification = true
+	if not assert_condition(malformed_commit.get_validation_errors().is_empty(), "A single authored filing option is valid"): return
 
 	# 2. Load Scenario 1 fixture
 	var scen1_path := "res://data/scenarios/m1_scenario_1_baseline.tres"
@@ -29,10 +30,10 @@ func _init() -> void:
 	if not assert_condition(scen1 != null, "Scenario 1 loads"): return
 	if not assert_condition(scen1.get_validation_errors().is_empty(), "Scenario 1 is valid"): return
 	if not assert_condition(scen1.scenario_id == "baseline_train_17", "Scenario 1 id matches"): return
-	if not assert_condition(scen1.transmission_data.true_message == "TRAIN 17 CLEAR EAST", "Scenario 1 true_message matches"): return
+	if not assert_condition(scen1.transmission_data.true_message == "BC TRAIN 17 ON TIME EAST", "Scenario 1 true_message matches"): return
 	if not assert_condition(scen1.expected_routing_action == "CLEAR EAST", "Scenario 1 expected routing matches"): return
 	if not assert_condition(scen1.requires_transcript_verification, "Scenario 1 requires transcript verification"): return
-	if not assert_condition(scen1.transcript_reveal_cues.size() == 16, "Scenario 1 has authored glyph cues"): return
+	if not assert_condition(scen1.transcript_reveal_cues.size() == 19, "Scenario 1 has authored glyph cues"): return
 
 	# 3. Load Scenario 2 fixture
 	var scen2_path := "res://data/scenarios/m1_scenario_2_attention.tres"
@@ -40,11 +41,11 @@ func _init() -> void:
 	if not assert_condition(scen2 != null, "Scenario 2 loads"): return
 	if not assert_condition(scen2.get_validation_errors().is_empty(), "Scenario 2 is valid"): return
 	if not assert_condition(scen2.scenario_id == "attention_hold_freight", "Scenario 2 id matches"): return
-	if not assert_condition(scen2.transmission_data.true_message == "FREIGHT 71 EAST", "Scenario 2 true_message matches"): return
+	if not assert_condition(scen2.transmission_data.true_message == "BC FREIGHT 71 EAST", "Scenario 2 true_message matches"): return
 	if not assert_condition(scen2.attention_event_id == "door_footsteps", "Scenario 2 attention event matches"): return
 	if not assert_condition(is_equal_approx(scen2.attention_event_start_time, 4.0), "Scenario 2 start time is 4.0s"): return
 	if not assert_condition(scen2.requires_transcript_verification, "Scenario 2 requires transcript verification"): return
-	if not assert_condition(scen2.transcript_reveal_cues.size() == 13, "Scenario 2 has authored glyph cues"): return
+	if not assert_condition(scen2.transcript_reveal_cues.size() == 15, "Scenario 2 has authored glyph cues"): return
 	if not assert_condition(scen1.routing_lapsed_world_fact == "train_17_no_order_sent", "Scenario 1 routing lapse world fact matches"): return
 	if not assert_condition(scen1.routing_lapsed_knowledge_fact == "lapsed_baseline_train_17", "Scenario 1 routing lapse knowledge fact matches"): return
 	if not assert_condition(scen2.routing_lapsed_world_fact == "freight_no_order_sent", "Scenario 2 routing lapse world fact matches"): return
@@ -56,8 +57,8 @@ func _init() -> void:
 	if not assert_condition(scen3 != null, "Scenario 3 loads"): return
 	if not assert_condition(scen3.get_validation_errors().is_empty(), "Scenario 3 is valid"): return
 	if not assert_condition(scen3.scenario_id == "core_hook_water_watcher", "Scenario 3 id matches"): return
-	if not assert_condition(scen3.transmission_data.true_message == "WATER", "Scenario 3 true_message is WATER"): return
-	if not assert_condition(scen3.transmission_data.written_transcript == "WATCHER", "Scenario 3 written_transcript is WATCHER"): return
+	if not assert_condition(scen3.transmission_data.true_message == "MJ WATER", "Scenario 3 true_message is WATER"): return
+	if not assert_condition(scen3.transmission_data.written_transcript == "MJ WATCHER", "Scenario 3 written_transcript is WATCHER"): return
 	if not assert_condition(scen3.requires_transcript_verification, "Scenario 3 requires transcript verification"): return
 	if not assert_condition(scen3.commit_options.size() == 2, "Scenario 3 exposes two commit options"): return
 	if not assert_condition(scen3.routing_lapsed_world_fact.is_empty() and scen3.routing_lapsed_knowledge_fact.is_empty(), "Commit scenario leaves routing lapse fields empty (compatible default)"): return

@@ -71,7 +71,7 @@ func _run() -> void:
 	if not _a(t0_events.size() == t0_before,
 		"A refused signal is not the telegram's t0"): return
 
-	scheduler.advance_time(3.6 - scheduler.get_elapsed_seconds() + 0.05)
+	scheduler.advance_time(scheduler.get_total_duration_seconds() - scheduler.get_elapsed_seconds() + 0.05)
 	if not _a(t0_events.size() == t0_before + 1,
 		"The telegram then reaches its own t0, exactly once"): return
 	var interrupted := 0

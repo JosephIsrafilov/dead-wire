@@ -97,7 +97,7 @@ func get_active_target_ids() -> Array[StringName]:
 	if phase == ShiftDirector.Phase.SHIFT_OVER:
 		if seated:
 			return []
-		if _office.dawn_evidence.is_inspected():
+		if not _office.dawn_evidence.is_revealed() or _office.dawn_evidence.is_inspected():
 			return [&"door"]
 		return [&"handover"]
 	if phase == ShiftDirector.Phase.PRE_SHIFT:
@@ -106,29 +106,24 @@ func get_active_target_ids() -> Array[StringName]:
 		if _guidance.timetable_read:
 			return [&"key"]
 		return [&"key", &"timetable"]
+	if not OfficeSurvivalPressure.teaches_copy(_office):
+		return []
 	var register := session.get_tape_register()
 	if register != null and register.needs_winding():
 		return [&"winding_key"]
 	if phase == ShiftDirector.Phase.CALLING:
 		return [&"key"]
-	return _copy_targets(session, director.get_slot_index())
+	return _copy_targets(session)
 
-func _copy_targets(session: TelegraphSessionController, slot: int) -> Array[StringName]:
+func _copy_targets(session: TelegraphSessionController) -> Array[StringName]:
 	match session.get_state():
 		TelegraphSessionController.State.VERIFYING:
 			return [&"copy"]
 		TelegraphSessionController.State.AWAITING_ROUTE:
-			if slot == 0 and not _guidance.timetable_read:
+			if not _guidance.timetable_read:
 				return [&"board", &"timetable"]
-			if slot == 2 and not _guidance.tape_read:
-				return [&"board", &"tape"]
 			return [&"board"]
 		TelegraphSessionController.State.AWAITING_COMMIT:
-			var amendment := _office.get_node("DeskAmendment") as DeskAmendment
-			if slot == 2 and amendment.can_amend() and _office.get_pending_correction().is_empty():
-				if _guidance.tape_read:
-					return [&"pen", &"filing"]
-				return [&"tape", &"pen"]
 			return [&"filing"]
 	return []
 
@@ -139,7 +134,7 @@ func _is_blocked() -> bool:
 
 func _process(delta: float) -> void:
 	var targets := get_active_target_ids()
-	var blocked := _is_blocked()
+	var blocked := targets.is_empty()
 	var accent_primary: StringName = &""
 	var accent_secondary: StringName = &""
 	for id: StringName in targets:

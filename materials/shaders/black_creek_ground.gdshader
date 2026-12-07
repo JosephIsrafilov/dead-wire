@@ -15,16 +15,17 @@ uniform sampler2D slag_albedo : source_color, filter_nearest_mipmap, repeat_enab
 uniform sampler2D slag_roughness : filter_nearest_mipmap, repeat_enable;
 
 // Layout read from scripts/town/black_creek_rail_layout.gd and the street builder.
-uniform float avenue_z = 23.1;
-uniform float avenue_half_width = 6.9;
+uniform float avenue_z = 21.5;
+uniform float avenue_half_width = 5.25;
 uniform float depot_approach_x = 0.0;
 uniform float main_track_z = -18.0;
 uniform float mj_spur_x = 21.0;
-uniform float creek_x = 47.0;
-uniform vec3 wet_clay_dark : source_color = vec3(0.150, 0.104, 0.068);
-uniform vec3 wet_clay_lit : source_color = vec3(0.372, 0.268, 0.180);
-uniform vec3 dry_clay : source_color = vec3(0.520, 0.404, 0.294);
-uniform vec3 thaw_sod : source_color = vec3(0.208, 0.224, 0.128);
+uniform float creek_x = 33.5;
+uniform vec4 stable_wear[7]; // xz center, xz radii; trough first.
+uniform vec3 wet_clay_dark : source_color = vec3(0.233, 0.166, 0.117);
+uniform vec3 wet_clay_lit : source_color = vec3(0.411, 0.313, 0.230);
+uniform vec3 dry_clay : source_color = vec3(0.524, 0.438, 0.335);
+uniform vec3 thaw_sod : source_color = vec3(0.362, 0.328, 0.241);
 uniform vec3 slag_cinder : source_color = vec3(0.152, 0.143, 0.138);
 uniform vec3 yellow_boy : source_color = vec3(0.325, 0.198, 0.088);
 uniform vec3 granite_face : source_color = vec3(0.263, 0.253, 0.235);
@@ -37,6 +38,7 @@ uniform vec3 alpine_scrub : source_color = vec3(0.212, 0.188, 0.128);
 // triplanar from world space instead.
 uniform bool triplanar_slope = false;
 uniform float slope_scale = 0.21;
+uniform float ridge_height = 0.0;
 uniform sampler2D rock_albedo : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D dirt_albedo : source_color, filter_nearest_mipmap, repeat_enable;
 uniform vec3 cliff_warm : source_color = vec3(0.290, 0.239, 0.196);
@@ -64,7 +66,7 @@ float ground_noise(vec2 p) {
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	world_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	world_up = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 // Blend weights for the three world planes; square keeps the seams soft.
@@ -101,30 +103,32 @@ struct Surface {
 };
 
 Surface ground_surface() {
-	// Quantised world coordinates keep road and shoulders continuous on the two
-	// separate valley boxes while matching the game's deliberately coarse grain.
-	vec2 p = floor(world_pos.xz * 36.0) / 36.0;
+	// Continuous coordinates keep the road and shoulders aligned on both valley boxes.
+	vec2 p = world_pos.xz;
 	vec2 p_rot = mat2(vec2(0.86, -0.51), vec2(0.51, 0.86)) * p;
 	float wear = ground_noise(p_rot * vec2(0.38, 0.62));
 	float broken_edge = value_noise(p_rot * 0.94) - 0.5;
 	float avenue_width = avenue_half_width + broken_edge * 2.2;
 	float road = 1.0 - smoothstep(avenue_width - 0.65, avenue_width + 0.85, abs(p.y - avenue_z));
-	road *= smoothstep(-64.0, -58.0, p.x);
+	road *= smoothstep(-50.0, -44.0, p.x) * (1.0 - smoothstep(56.0, 63.0, p.x));
 	float approach_width = 2.8 + broken_edge * 1.4;
 	float approach = (1.0 - smoothstep(approach_width, approach_width + 2.8, abs(p.x - depot_approach_x)))
-		* smoothstep(1.8, 3.8, p.y) * (1.0 - smoothstep(23.0, 26.0, p.y));
+		* smoothstep(1.8, 3.8, p.y) * (1.0 - smoothstep(avenue_z, avenue_z + 3.0, p.y));
 	road = max(road, approach);
 
 	// Four wagon ruts wander with the thaw; each holds water in its low spots.
 	float drift = (value_noise(vec2(p.x * 0.13, 3.7)) - 0.5) * 0.85;
 	float ruts = 0.0;
+	float rut_wall = 0.0;
 	for (int i = 0; i < 4; i++) {
 		float lane = float(i) * 1.46 - 2.19;
-		float groove = abs(p.y - avenue_z - lane - drift);
-		ruts = max(ruts, (1.0 - smoothstep(0.09, 0.34, groove)) * (0.34 + 0.66 * wear));
+		float across = p.y - avenue_z - lane - drift;
+		float groove = abs(across);
+		ruts = max(ruts, 1.0 - smoothstep(0.08, 0.29, groove));
+		rut_wall += sign(across) * smoothstep(0.05, 0.16, groove) * (1.0 - smoothstep(0.16, 0.36, groove));
 	}
-	float wet = smoothstep(0.44, 0.72, wear) * ruts * road;
-	float pool = smoothstep(0.68, 0.83, value_noise(p * vec2(0.34, 2.0))) * ruts * road;
+	float wet = smoothstep(0.27, 0.58, wear) * ruts * road;
+	float pool = smoothstep(0.58, 0.79, value_noise(p * vec2(0.34, 2.0))) * wet;
 
 	// Coal slag ballast: the depot yard and the MJ spur are cindered, not dirt.
 	float yard = 1.0 - smoothstep(4.4, 6.4, abs(p.y - main_track_z));
@@ -153,44 +157,54 @@ Surface ground_surface() {
 	vec2 uv = vec2(p.x, -p.y) * 0.41;
 	vec2 clay_uv = p * 0.29;
 	vec2 slag_uv = p * 0.74;
-	float aggregate = texture(road_color, uv).r;
-	float clay_grain = texture(clay_albedo, clay_uv).r;
+	float aggregate = mix(texture(road_color, uv).r, texture(road_color, uv * 2.61 + vec2(0.17)).r, 0.44);
+	float clay_grain = mix(texture(clay_albedo, clay_uv).r, texture(clay_albedo, p_rot * 0.73).r, 0.48);
+	float grit = texture(rock_albedo, p_rot * 0.83).r;
 	float slag_grain = texture(slag_albedo, slag_uv).r;
 
-	// Wet clay holds the low ground; thawed sod and dry crust break it up.
-	float thaw = smoothstep(0.33, 0.70, ground_noise(p * 0.52) + broken_edge * 0.3);
-	vec3 clay = mix(wet_clay_dark, wet_clay_lit, 0.30 + wear * 0.52 + clay_grain * 0.20);
-	clay = mix(clay, wet_clay_dark * 0.82, ruts * (0.26 + wet * 0.30));
-	vec3 sod = mix(vec3(0.226, 0.166, 0.100), thaw_sod, thaw);
-	vec3 soil = mix(sod, clay, road);
-	vec3 crust = dry_clay * (0.82 + ground_noise(p * 1.35) * 0.22 + clay_grain * 0.22);
-	soil = mix(soil, crust, (1.0 - road) * smoothstep(0.58, 0.92, 1.0 - wear) * 0.26);
-	soil *= mix(0.88, 1.85, aggregate);
+	float dry_grass = smoothstep(0.32, 0.74, ground_noise(p_rot * vec2(0.52, 0.94)) + clay_grain * 0.23);
+	vec3 shoulder = mix(dry_clay, thaw_sod, dry_grass * 0.72);
+	shoulder *= 0.77 + grit * 0.71 + clay_grain * 0.37;
+	vec3 clay = mix(wet_clay_lit, dry_clay, 0.20 + wear * 0.22);
+	clay *= 0.73 + aggregate * 0.95 + clay_grain * 0.22;
+	clay = mix(clay, wet_clay_dark, ruts * road * (0.24 + wet * 0.52));
+	vec3 soil = mix(shoulder, clay, road);
 
 	vec3 cinder = slag_cinder * mix(0.70, 1.75, slag_grain);
 	cinder = mix(cinder, vec3(0.196, 0.106, 0.070), smoothstep(0.72, 0.97, value_noise(p * 5.3)) * 0.55);
 	soil = mix(soil, cinder, ballast);
 	soil = mix(soil, yellow_boy * mix(0.68, 1.18, clay_grain), ochre * 0.62);
 
+		// Hooves churn the clay beneath the rails; the trough leaks from both ends.
+	float stable_mud = 0.0;
+	if (p.y > 15.0 && p.y < 31.0) {
+		float hoof_noise = (ground_noise(p * 3.8) - 0.5) * 0.57;
+		for (int i = 0; i < 7; i++) {
+			vec4 patch = stable_wear[i];
+			float edge = length((p - patch.xy) / max(patch.zw, vec2(0.01)));
+			float worn = 1.0 - smoothstep(0.46, 1.04, edge + hoof_noise);
+			stable_mud = max(stable_mud, worn * (i == 0 ? 0.88 : 0.55));
+		}
+	}
+	soil = mix(soil, wet_clay_dark * (0.64 + clay_grain * 0.57), stable_mud);
 	soil *= 1.0 - pool * 0.36;
 
 	// Normals come from whichever surface owns the pixel.
 	vec3 road_n = texture(road_normal, uv).rgb;
 	vec3 clay_n = texture(clay_normal, clay_uv).rgb;
-	vec3 ballast_n = normalize(mix(road_n, clay_n, 0.5));
-	vec3 surf_n = mix(mix(road_n, clay_n, road * 0.8), ballast_n, ballast);
-	// Ochre silt is a smooth skin over the grain, so it softens the map.
-	surf_n = normalize(mix(surf_n, vec3(0.5, 0.5, 1.0), ochre * 0.45));
-	float rough = mix(texture(road_rough, uv).r, texture(slag_roughness, slag_uv).r, ballast);
-	// Damp winter ruts stay dark earthy mud without sky-blue mirror stripes.
-	rough = mix(rough, mix(0.78, 0.56, wet), max(pool, wet * 0.74));
-	rough = mix(rough, 0.44, pool);
+	vec3 surf_n = mix(mix(clay_n, road_n, road * (1.0 - wet * 0.60)), (road_n + clay_n) * 0.5, ballast);
+	// Blend encoded normal maps around their neutral value; the wagon cut adds relief across the road.
+	surf_n.y += rut_wall * road * (1.0 - ballast) * 0.115;
+	surf_n = mix(surf_n, vec3(0.5, 0.5, 1.0), max(ochre * 0.30, pool * 0.35));
+	float road_dry = mix(0.68, 0.88, texture(road_rough, uv).r);
+	float rough = mix(0.92, mix(road_dry, mix(0.46, 0.38, pool), wet), road);
+	rough = mix(rough, texture(slag_roughness, slag_uv).r, ballast);
 	Surface surf;
 	surf.albedo = max(vec3(0.014), soil);
 	surf.normal = surf_n;
-	surf.normal_depth = mix(mix(0.74, 0.30, road), 0.52, ballast) * mix(1.0, 0.32, pool);
-	surf.roughness = rough;
-	surf.specular = mix(0.18, 0.28, max(pool, wet * 0.5));
+	surf.normal_depth = mix(mix(0.52, 0.85, road), 0.60, ballast);
+	surf.roughness = mix(rough, 0.52, stable_mud);
+	surf.specular = mix(0.18, 0.32, max(pool, wet * 0.75));
 	return surf;
 }
 
@@ -239,8 +253,37 @@ Surface slope_surface() {
 	return surf;
 }
 
+Surface ridge_surface() {
+	vec3 nrm = normalize(world_up);
+	vec3 p = world_pos;
+	vec3 w = triplanar_weights(nrm);
+	float grade = 1.0 - clamp(nrm.y, 0.0, 1.0);
+	float altitude = clamp(p.y / ridge_height, 0.0, 1.35);
+	float fold = ground_noise(p.xz * 0.075 + p.y * 0.022);
+	float layers = ground_noise(vec2(p.y * 0.85 - p.x * 0.12, p.z * 0.081));
+	float stone = triplanar_albedo(rock_albedo, p, w, slope_scale).r;
+	float timberline = 0.46 + (fold - 0.5) * 0.27;
+	float exposed = smoothstep(timberline - 0.10, timberline + 0.16, altitude + grade * 0.25);
+	float gullies = smoothstep(0.46, 0.73, fold * 0.76 + layers * 0.24);
+	float snow = smoothstep(0.58, 0.88, altitude) * gullies * (1.0 - smoothstep(0.38, 0.68, grade));
+	vec3 forest = mix(vec3(0.042, 0.069, 0.061), vec3(0.116, 0.137, 0.110), fold);
+	vec3 granite = mix(vec3(0.197, 0.219, 0.223), vec3(0.374, 0.341, 0.298), layers * 0.66);
+	Surface surf;
+	surf.albedo = mix(mix(forest, granite * (0.70 + stone * 1.48), exposed), vec3(0.57, 0.57, 0.53), snow);
+	surf.normal = vec3(0.5, 0.5, 1.0);
+	surf.normal_depth = 0.0;
+	surf.roughness = 0.93;
+	surf.specular = 0.12;
+	return surf;
+}
+
 void fragment() {
-	Surface s = triplanar_slope ? slope_surface() : ground_surface();
+	Surface s;
+	if (triplanar_slope) {
+		s = ridge_height > 0.0 ? ridge_surface() : slope_surface();
+	} else {
+		s = ground_surface();
+	}
 	ALBEDO = s.albedo;
 	NORMAL_MAP = s.normal;
 	NORMAL_MAP_DEPTH = s.normal_depth;

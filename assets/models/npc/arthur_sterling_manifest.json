@@ -1,0 +1,55 @@
+{
+  "rig_profile": "humanoid_ual_rigify",
+  "triangles": 1606,
+  "vertices": 1935,
+  "bones": [
+    "root",
+    "DEF-hips",
+    "DEF-spine.001",
+    "DEF-spine.002",
+    "DEF-spine.003",
+    "DEF-neck",
+    "DEF-head",
+    "DEF-shoulder.L",
+    "DEF-upper_arm.L",
+    "DEF-forearm.L",
+    "DEF-hand.L",
+    "DEF-shoulder.R",
+    "DEF-upper_arm.R",
+    "DEF-forearm.R",
+    "DEF-hand.R",
+    "DEF-thigh.L",
+    "DEF-shin.L",
+    "DEF-foot.L",
+    "DEF-toe.L",
+    "DEF-thigh.R",
+    "DEF-shin.R",
+    "DEF-foot.R",
+    "DEF-toe.R"
+  ],
+  "clips": {},
+  "bone_roll": {
+    "neck": 0.0,
+    "head": 0.0
+  },
+  "aabb_godot": [
+    -0.3556,
+    -0.0,
+    -0.1614,
+    0.3635,
+    1.879,
+    0.1783
+  ],
+  "facing": "Blender -Y; Godot +Z",
+  "fps": 30,
+  "atlas": "arthur_sterling_atlas_256.png",
+  "skin_stats": {
+    "heat_ok": true,
+    "verts": 1935,
+    "fallback_verts": 0,
+    "l_arm_verts": 367,
+    "r_arm_verts": 318
+  },
+  "head_triangles": 501,
+  "shoulder_distance_m": 0.308
+}

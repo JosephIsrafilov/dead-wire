@@ -152,6 +152,7 @@ func _press_action(action: String) -> void:
 func _send_mouse(dx: float, dy: float = 0.0) -> void:
 	var ev := InputEventMouseMotion.new()
 	ev.relative = Vector2(dx, dy)
+	ev.screen_relative = ev.relative
 	Input.parse_input_event(ev)
 
 func _aim_at(world_point: Vector3) -> void:

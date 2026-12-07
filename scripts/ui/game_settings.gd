@@ -30,7 +30,17 @@ var text_scale: float = 1.2
 var brightness: float = 1.0
 var brightness_calibrated: bool = false
 ## Display and control options (plan 6.8).
-var fullscreen: bool = default_fullscreen()
+enum DisplayMode { WINDOWED, BORDERLESS, EXCLUSIVE }
+
+var display_mode: int = DisplayMode.EXCLUSIVE if default_fullscreen() else DisplayMode.WINDOWED
+var fullscreen: bool:
+	get:
+		return display_mode != DisplayMode.WINDOWED
+	set(value):
+		if not value:
+			display_mode = DisplayMode.WINDOWED
+		elif not fullscreen:
+			display_mode = DisplayMode.EXCLUSIVE
 var vsync: bool = true
 ## 0 = no limit.
 var max_fps: int = 0
@@ -40,6 +50,7 @@ var sound_captions: bool = false
 ## Plan 10.3: 0 Low, 1 Medium (the night as drawn), 2 High. Low gives up the
 ## light in the air and some shadow resolution; the fog itself always stays.
 var quality: int = 1
+var soft_flash_transitions: bool = false
 ## Plan 10.6: the local playtest log (no network, never the corrected word).
 var playtest_telemetry_enabled: bool = true
 var language: String = "ru"
@@ -49,18 +60,23 @@ const FPS_LIMITS: Array[int] = [0, 30, 60, 120, 144]
 ## comes from `default_fullscreen()`).
 const DEFAULTS := {
 	"presentation_mode": 1, "vertical_fov": 65.0, "text_scale": 1.2, "brightness": 1.0,
-	"vsync": true, "max_fps": 0, "invert_y": false, "quality": 1,
+	"vsync": true, "max_fps": 0, "invert_y": false, "quality": 1, "soft_flash_transitions": false,
 }
 
-## Plan 9.1: a released build opens fullscreen. The editor binary (suites,
-## capture tools, F5) keeps a window, so evidence frames keep their size.
+static func is_forced_windowed() -> bool:
+	return DisplayServer.get_name() == "headless" or _has_windowed_arg(OS.get_cmdline_args()) \
+		or _has_windowed_arg(OS.get_cmdline_user_args())
+
+static func _has_windowed_arg(args: PackedStringArray) -> bool:
+	return "--windowed" in args or "--script" in args
+
 static func default_fullscreen() -> bool:
-	return OS.has_feature("template")
+	return not is_forced_windowed()
 
 func restore_defaults() -> void:
 	for key in DEFAULTS:
 		set(key, DEFAULTS[key])
-	fullscreen = default_fullscreen()
+	display_mode = DisplayMode.EXCLUSIVE if default_fullscreen() else DisplayMode.WINDOWED
 
 static func config_path() -> String:
 	var override := OS.get_environment(PATH_OVERRIDE_ENV)
@@ -87,12 +103,16 @@ static func load_settings(path: String = "") -> GameSettings:
 	settings.text_scale = float(config.get_value(SECTION, "text_scale", settings.text_scale))
 	settings.brightness = float(config.get_value(SECTION, "brightness", settings.brightness))
 	settings.brightness_calibrated = bool(config.get_value(SECTION, "brightness_calibrated", false))
-	settings.fullscreen = bool(config.get_value(SECTION, "fullscreen", settings.fullscreen))
+	if config.has_section_key(SECTION, "display_mode"):
+		settings.display_mode = int(config.get_value(SECTION, "display_mode"))
+	elif config.has_section_key(SECTION, "fullscreen"):
+		settings.fullscreen = bool(config.get_value(SECTION, "fullscreen"))
 	settings.vsync = bool(config.get_value(SECTION, "vsync", settings.vsync))
 	settings.max_fps = int(config.get_value(SECTION, "max_fps", settings.max_fps))
 	settings.invert_y = bool(config.get_value(SECTION, "invert_y", settings.invert_y))
 	settings.sound_captions = bool(config.get_value(SECTION, "sound_captions", settings.sound_captions))
 	settings.quality = int(config.get_value(SECTION, "quality", settings.quality))
+	settings.soft_flash_transitions = bool(config.get_value(SECTION, "soft_flash_transitions", false))
 	settings.playtest_telemetry_enabled = bool(config.get_value(
 		SECTION, "playtest_telemetry_enabled", settings.playtest_telemetry_enabled))
 	settings.language = str(config.get_value(SECTION, "language", settings.language))
@@ -108,6 +128,7 @@ func sanitize() -> void:
 	telegraph_volume_db = clampf(telegraph_volume_db if is_finite(telegraph_volume_db) else 0.0, -40.0, 6.0)
 	foley_volume_db = clampf(foley_volume_db if is_finite(foley_volume_db) else 0.0, -40.0, 6.0)
 	presentation_mode = clampi(presentation_mode, 0, 2)
+	display_mode = clampi(display_mode, DisplayMode.WINDOWED, DisplayMode.EXCLUSIVE)
 	vertical_fov = clampf(vertical_fov if is_finite(vertical_fov) else 65.0, 55.0, 85.0)
 	text_scale = clampf(text_scale if is_finite(text_scale) else 1.2, 1.0, 1.5)
 	brightness = clampf(brightness if is_finite(brightness) else 1.0, 0.6, 1.8)
@@ -137,11 +158,13 @@ func save(path: String = "") -> Error:
 	config.set_value(SECTION, "brightness", brightness)
 	config.set_value(SECTION, "brightness_calibrated", brightness_calibrated)
 	config.set_value(SECTION, "fullscreen", fullscreen)
+	config.set_value(SECTION, "display_mode", display_mode)
 	config.set_value(SECTION, "vsync", vsync)
 	config.set_value(SECTION, "max_fps", max_fps)
 	config.set_value(SECTION, "invert_y", invert_y)
 	config.set_value(SECTION, "sound_captions", sound_captions)
 	config.set_value(SECTION, "quality", quality)
+	config.set_value(SECTION, "soft_flash_transitions", soft_flash_transitions)
 	config.set_value(SECTION, "playtest_telemetry_enabled", playtest_telemetry_enabled)
 	config.set_value(SECTION, "language", language)
 	return config.save(path if not path.is_empty() else config_path())
@@ -160,6 +183,9 @@ func apply(player: PlayerController) -> void:
 			camera.fov = vertical_fov
 		player.base_fov = vertical_fov
 		var office := player.get_parent()
+		var office_air := office.get_node_or_null("OfficeAirAtmosphere")
+		if office_air != null:
+			office_air.apply_quality(quality)
 		_apply_brightness(office)
 		_apply_quality_to_office(office, player.get_viewport())
 		var captions := office.get_node_or_null("SoundCaptions") if office != null else null
@@ -210,15 +236,26 @@ func apply_display() -> void:
 	Engine.max_fps = max_fps
 	if DisplayServer.get_name() == "headless":
 		return
-	var mode := DisplayServer.window_get_mode()
-	var is_full := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
-	if fullscreen and not is_full:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	elif not fullscreen and is_full:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	if not is_forced_windowed():
+		var mode := window_mode_for(display_mode)
+		if DisplayServer.window_get_mode() != mode:
+			var restore_capture := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+			DisplayServer.window_set_mode(mode)
+			if restore_capture and DisplayServer.window_is_focused() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var wanted := DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
 	if DisplayServer.window_get_vsync_mode() != wanted:
 		DisplayServer.window_set_vsync_mode(wanted)
+
+static func window_mode_for(mode: int) -> DisplayServer.WindowMode:
+	match mode:
+		DisplayMode.BORDERLESS:
+			return DisplayServer.WINDOW_MODE_FULLSCREEN
+		DisplayMode.EXCLUSIVE:
+			return DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+		_:
+			return DisplayServer.WINDOW_MODE_WINDOWED
 
 ## Scales the room's authored exposure (kept as metadata so repeated applies
 ## never compound). The interface is not touched.

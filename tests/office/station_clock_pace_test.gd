@@ -33,6 +33,8 @@ func _run() -> void:
 	if not check(director.has_method("is_station_watched") and clock.has_signal("clock_struck") and clock.has_signal("stroke_sounded"),
 		"The clock reports whether it is watched and when it strikes"): return
 	if not check(director.open_line(), "The line opens"): return
+	if not check(director.get_scenario_count() == 3 and director.get_station_hours() >= 23.0,
+		"Three dispatches start at the 11 P.M. watch opening"): return
 
 	# A stage jump: the night is three hours ahead of the hands.
 	director.set("_station_target_hours", 26.0)
@@ -90,7 +92,7 @@ func _run() -> void:
 
 	# Before the line opens the hands hold and nothing strikes.
 	var fresh := (load("res://scenes/office/m1_office.tscn") as PackedScene).instantiate() as M1OfficeController
-	root.remove_child(office)
+	office.get_parent().remove_child(office)
 	office.queue_free()
 	root.add_child(fresh)
 	await process_frame

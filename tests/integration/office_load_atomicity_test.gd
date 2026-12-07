@@ -16,7 +16,7 @@ func _run() -> void:
 	office.shift_director.enabled = false
 	var session := office.session_controller
 	session.set_process(false)
-	office.load_scenario_by_index(2)
+	office.load_scenario_by_index(office.get_scenario_list().size() - 1)
 	session._state = TelegraphSessionController.State.VERIFYING
 	session.mark_transcript_verified()
 	var desk := office.copy_commit_desk
@@ -39,7 +39,9 @@ func _run() -> void:
 	if not check(session.get_current_scenario() == office.scenario_3, "Office and session keep the same scenario after rejection"): return
 	var invalid := office.scenario_1.duplicate(true) as TelegraphScenarioData
 	invalid.transmission_data = null
-	office._scenario_list[0] = invalid
+	office.watch = office.watch.duplicate() as DispatchWatchData
+	office.watch.scenarios = office.get_scenario_list().duplicate()
+	office.get_scenario_list()[0] = invalid
 	var slot_before := office.get_current_scenario_index()
 	var selected_before := desk.get_selected_action_id()
 	if not check(not office.load_scenario_by_index(0), "Invalid scenario data is refused before presentation changes"): return

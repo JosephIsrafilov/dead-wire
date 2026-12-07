@@ -7,7 +7,7 @@ extends SceneTree
 ##   physics: real acceleration, real move_and_slide, real collision. The
 ##   script never writes the player's transform.
 ## - Looking is synthetic mouse motion parsed through Input and handled by the
-##   player's own _input — including the seated yaw clamp.
+##   player's own _input; seated views use the station's navigation keys.
 ## - Every E is the interaction ray finding the target under the crosshair and
 ##   the "interact" action firing, exactly as a keypress would.
 ## - Director, session, scheduler and paper all process live on their own
@@ -17,8 +17,7 @@ extends SceneTree
 ## Headless cannot capture the mouse, which the look path requires; run this
 ## without --headless. Failure to capture is a failure of the run, not a pass.
 
-const OUT_DIR := "res://.dream-loop/production_evidence"
-const WALK_STEP_LIMIT: float = 0.2
+const OUT_DIR := "res://.dream-loop/phase35_closure/production_evidence"
 
 var office: M1OfficeController
 var player: PlayerController
@@ -45,11 +44,15 @@ func _run() -> void:
 		quit(2)
 		return
 
+	root.size = Vector2i(1920, 1080)
 	office = load("res://scenes/office/m1_office.tscn").instantiate()
 	root.add_child(office)
 	await process_frame
 	await process_frame
 	office.get_node("IntroCard").skip_immediately()
+	office.get_node("ShiftArrival").skip_immediately()
+	office.get_node("HankPrologueBriefing")._finish()
+	office.get_node("LampLife").set_wick_immediate(1.0)
 	player = office.player
 	interaction = player.get_node("InteractionController") as InteractionController
 	var authored_head_y: float = player.head_rest_position.y
@@ -61,16 +64,21 @@ func _run() -> void:
 	check(director.enabled, "Shift director runs live")
 	check(session.get_process_mode() != Node.PROCESS_MODE_DISABLED, "Session processing is live")
 	check(session.scheduler.auto_process, "Scheduler auto-processes")
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	await process_frame
-	check(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "Mouse is captured the way the game captures it")
+	var focus_deadline := Time.get_ticks_msec() + 5000
+	while not _walk_input_ready() and Time.get_ticks_msec() < focus_deadline:
+		await process_frame
+	check(_walk_input_ready(), "Focused, unpaused office captured the mouse through gameplay")
+	if not _walk_input_ready():
+		quit(1)
+		return
 
 	# 1. Cross the room to the chair on movement input alone.
-	var start := player.global_position
-	var walk := await _walk_to(Vector3(-1.05, 0, 0.4), 0.3)
+	# The loose 12 cm arrival circle can end the leg before the unchanged
+	# 0.8 m walking-evidence threshold, depending on the last rendered frame.
+	var walk := await _walk_to(Vector3(-1.05, 0, 0.4), 0.045)
 	check(walk.reached, "The operator reached the chair area on movement input")
 	check(walk.teleports == 0, "Every frame of the walk was a physics step, not a teleport (%d unexplained, %.3f m max frame)" % [walk.teleports, walk.max_step])
-	check(walk.path_length > 0.8, "The operator actually crossed distance on his own legs (%.2f m)" % walk.path_length)
+	check(walk.path_length > 0.8, "The operator actually crossed distance on his own legs (%.3f m)" % walk.path_length)
 	check(not office.operator_seat.is_seated, "Still standing after the walk")
 
 	# 2. Sit through ray + E, and wait for the body to finish arriving.
@@ -80,12 +88,13 @@ func _run() -> void:
 	check(absf(player.camera.global_position.y - office.operator_seat.seat_eye_height) < 0.05, "Seated camera height is the seat's own")
 
 	# 3. Open the line; answer the call with the same key.
+	var station := office.get_node("SeatedStationController") as SeatedStationController
 	var key := session.telegraph_key.get_interactable()
-	check(await _interact_with(key, "the telegraph key"), "The line was opened through ray + E")
+	await _click_seated(station, key)
 	check(director.get_phase() == ShiftDirector.Phase.WAITING, "Seated key press opens the line")
 	await _wait_until(func() -> bool: return director.get_phase() == ShiftDirector.Phase.CALLING, 4000)
 	check(director.get_phase() == ShiftDirector.Phase.CALLING, "The wire called on its own clock")
-	check(await _interact_with(key, "the telegraph key"), "The call was answered through ray + E")
+	await _click_seated(station, key)
 	# The sender's etiquette beat, then the message.
 	var answer_deadline := Time.get_ticks_msec() + ceili((director.get_answer_total_seconds() + 2.0) * 1000.0)
 	while session.get_state() != TelegraphSessionController.State.RECEIVING and Time.get_ticks_msec() < answer_deadline:
@@ -94,17 +103,25 @@ func _run() -> void:
 	await _shot("p1_seated_receiving")
 	check(office.operator_seat.is_seated and office.operator_seat.is_settled(), "p1 was captured seated and settled")
 
-	# 4. Seated look sweep toward the window, through the yaw clamp.
-	await _aim_at(Vector3(-1.0, 1.45, -2.4))
+	# 4. Lean toward the window from DESK, then test the current four-view yaw ring.
+	var lean := InputEventMouseButton.new()
+	lean.button_index = MOUSE_BUTTON_RIGHT
+	lean.position = station.get_viewport().get_visible_rect().size * 0.5
+	lean.pressed = true
+	station.get_viewport().push_input(lean, true)
 	await _shot("p2_seated_window_look")
-	# Prove the clamp ran through the mouse path: try to over-rotate far past
-	# the seated arc and confirm the body stops at its limit.
-	var centre: float = office.operator_seat.seat_facing_degrees
-	for i in 120:
-		_send_mouse(60.0, 0.0)
-		await process_frame
-	var over: float = absf(rad_to_deg(wrapf(player.rotation.y - deg_to_rad(centre), -PI, PI)))
-	check(over <= office.operator_seat.look_half_arc_degrees + 1.0, "Seated look cannot spin past the yaw clamp (%.1f° of ±%.0f°)" % [over, office.operator_seat.look_half_arc_degrees])
+	check(player.get_lean_weight() > 0.0, "RMB leans into the window from the seated DESK view")
+	lean.pressed = false
+	station.get_viewport().push_input(lean, true)
+	check(not player.window_lean_requested, "Releasing RMB clears the seated window lean request")
+	for view in [SeatedStationController.View.LEFT_SIGNAL, SeatedStationController.View.BACK_DOOR,
+			SeatedStationController.View.RIGHT_FILING, SeatedStationController.View.DESK]:
+		_push_seated_key(station, KEY_A)
+		var yaw := deg_to_rad(float(SeatedStationController.VIEW_PARAMS[view].yaw))
+		var settled := func() -> bool:
+			return station.current_view == view and absf(wrapf(player.rotation.y - yaw, -PI, PI)) < 0.12
+		await _wait_until(settled, 90)
+		check(settled.call(), "A sweeps the seated camera to %s" % SeatedStationController.View.keys()[view])
 
 	# 5. Pause during the receive: Esc freezes the world; Esc resumes it.
 	var ambience := office.get_node("OfficeAmbience") as OfficeAmbience
@@ -120,10 +137,9 @@ func _run() -> void:
 	check(not paused, "Esc resumes the simulation")
 
 	# 6. Stand by movement input (the seat's own rule), step away, come back.
-	Input.action_press("move_forward")
+	_push_seated_key(station, KEY_TAB)
 	await _wait_until(func() -> bool: return not office.operator_seat.is_seated, 400)
-	Input.action_release("move_forward")
-	check(not office.operator_seat.is_seated, "Movement input stands the operator (seat rule)")
+	check(not office.operator_seat.is_seated, "Tab stands the operator (seat rule)")
 	await _wait_until(func() -> bool: return absf(player.head_rest_position.y - authored_head_y) < 0.005, 400)
 	check(absf(player.head_rest_position.y - authored_head_y) < 0.005, "Standing head rest returned to the authored height (%.2f m)" % authored_head_y)
 	check(absf(player.camera.global_position.y - (player.global_position.y + player.head_rest_position.y)) < 0.05, "Standing camera height is the standing body's (head_rest %.2f m)" % player.head_rest_position.y)
@@ -138,64 +154,54 @@ func _run() -> void:
 	await _wait_until(func() -> bool: return session.get_state() == TelegraphSessionController.State.VERIFYING, 6000)
 	check(session.get_state() == TelegraphSessionController.State.VERIFYING, "The copy finished on the live clock")
 	_check_paper_invariants()
+	var viewer := office.document_viewer
 	var paper := office._get_transcript_paper()
-	check(await _interact_with(paper.get_interactable(), "the finished copy"), "Reading the copy was ray + E")
-	await _wait_until(func() -> bool: return office.document_viewer.is_open(), 120)
-	check(office.document_viewer.is_open(), "The document viewer opened from the chair")
+	await _click_seated(station, paper.get_interactable())
+	check(viewer.is_open() and viewer.get_current_doc_id() == "transcript_paper", "The copy opens the native viewer from DESK")
 	await _shot("p3_seated_read")
-	_press_action("interact")
-	await _wait_until(func() -> bool: return not office.document_viewer.is_open(), 120)
-	check(not office.document_viewer.is_open(), "The document went down on E")
+	_press_action("ui_cancel")
+	await _wait_until(func() -> bool: return not viewer.is_open() and not viewer.is_putting_down(), 120)
+	check(not viewer.is_open() and not viewer.is_putting_down(), "Escape puts down the copy")
 
-	# 8. Stand and walk to the board: no teleports between shots.
-	Input.action_press("move_backward")
-	await _wait_until(func() -> bool: return not office.operator_seat.is_seated, 400)
-	Input.action_release("move_backward")
-	var to_board := await _walk_to(Vector3(0.7, 0, -0.35), 0.3)
-	if not (to_board.reached and to_board.teleports == 0):
-		print("  [walk east] ", to_board, " pos=", player.global_position)
-	check(to_board.reached and to_board.teleports == 0, "Walked the open floor toward the east wall")
-	var at_board := await _walk_to(Vector3(2.05, 0, -0.85), 0.3)
-	check(at_board.reached and at_board.teleports == 0, "Reached the routing board on movement input")
-	# Plan 6.5: no modal — the hand goes to the lever's CLEAR EAST notch.
-	check(await _aim_until(office.routing_board.get_node("ClearStopInteractable") as Interactable,
-		"the CLEAR EAST notch"), "The lever's CLEAR EAST notch came under the crosshair")
-	check(not office.routing_board.is_open, "The signal opens no modal from a real standing position")
-	await _shot("p4_board_standing")
-
-	# 9. Route through the InputMap action at the lever, not a method call.
-	_press_action("route_clear_east")
-	await _wait_until(func() -> bool:
-		var knowledge := _knowledge()
-		return knowledge != null and knowledge.knows(&"filed_baseline_train_17"), 300)
-	# (H5) The per-slot submit flag resets when the slot advances; the retained
-	# physical record is the honest proof the route went out through the board.
-	check(office.routing_board._last_route_action == "CLEAR EAST", "The route went out through the board's own key")
-	check(_knowledge().knows(&"filed_baseline_train_17"), "Elias knows the message was filed")
+	_push_seated_key(station, KEY_A)
+	await _wait_until(func() -> bool: return station.current_view == SeatedStationController.View.LEFT_SIGNAL, 120)
+	check(station.current_view == SeatedStationController.View.LEFT_SIGNAL, "A turns to the lever")
+	await _click_seated(station, office.routing_board.get_node("ClearStopInteractable") as Interactable)
+	check(not office.routing_board.is_open, "The seated signal lever opens no modal")
+	check(office.routing_board._last_route_action == "CLEAR EAST", "The lever sends CLEAR EAST")
+	check(_knowledge().knows(&"filed_baseline_train_17"), "The order reached the wire")
 	await _shot("p5_route_result")
 
-	# 9b. Plan 4.4: the routed copy is filed on the same desk as every copy.
-	for waypoint in [Vector3(0.7, 0, 0.35), Vector3(0.45, 0, 0.95)]:
-		var to_desk := await _walk_to(waypoint, 0.3)
-		check(to_desk.reached and to_desk.teleports == 0, "Walked to the filing desk without teleporting")
-	check(await _interact_with(office.copy_commit_desk.get_node("Option2Interactable"), "the filing desk"),
-		"The routed copy was filed through ray + E")
-	# The night moves on at once and resets the desk; the world keeps the record.
-	check(bool(root.get_node("WorldState").get_fact(&"train_17_copy_filed", false)), "The routed copy is filed as copied")
+	_push_seated_key(station, KEY_W)
+	await _wait_until(func() -> bool: return station.current_view == SeatedStationController.View.DESK, 120)
+	check(station.current_view == SeatedStationController.View.DESK, "W returns directly from the lever to the desk")
+	_push_seated_key(station, KEY_D)
+	await _wait_until(func() -> bool: return station.current_view == SeatedStationController.View.RIGHT_FILING, 120)
+	check(station.current_view == SeatedStationController.View.RIGHT_FILING, "D turns to the filing desk")
+	var filing := office.copy_commit_desk
+	_check_filing_plate(filing)
+	await _click_seated(station, filing.get_node("Option2Interactable") as Interactable)
+	check(filing.get_selected_action_id() == &"file_as_copied"
+		and bool(root.get_node("WorldState").get_fact(&"train_17_copy_filed", false)), "The original plate files the copy")
 	await _shot("p5b_copy_filed")
+	_push_seated_key(station, KEY_TAB)
+	await _wait_until(func() -> bool: return not office.operator_seat.is_seated and not office.operator_seat.is_body_moving(), 400)
+
+	check(not office.operator_seat.is_seated and not office.operator_seat.is_body_moving(),
+		"The final Tab finishes the stand transition before the walk to the door")
 
 	# 10. The natural route ends at the door, still on real legs.
 	var door_root := office.get_node("SouthDoor") as Node3D
 	for waypoint in [Vector3(0.7, 0, 0.35), Vector3(-0.7, 0, 1.1)]:
 		var leg := await _walk_to(waypoint, 0.45)
-		check(leg.reached and leg.teleports == 0, "Walked toward the door without teleporting")
+		check(leg.reached and leg.teleports == 0, "Walked to %s without teleporting (reached=%s, teleports=%d)" % [waypoint, leg.reached, leg.teleports])
 	var to_door := await _walk_to(Vector3(door_root.global_position.x, 0, door_root.global_position.z - 0.95), 0.45)
-	check(to_door.reached and to_door.teleports == 0, "The route key → board → door was walked, not teleported")
+	check(to_door.reached and to_door.teleports == 0, "The exit was walked, not teleported")
 	await _aim_at(door_root.global_position)
 	await _shot("p6_door_route")
 
-	print("PRODUCTION EVIDENCE: %d failures; %d screenshots" % [failures, shots])
 	_dump_paper_telemetry()
+	print("PRODUCTION EVIDENCE: %d failures; %d screenshots" % [failures, shots])
 	office.queue_free()
 	quit(1 if failures else 0)
 
@@ -326,6 +332,8 @@ func _dump_paper_telemetry() -> void:
 		file.store_string(JSON.stringify(data, "  "))
 		file.close()
 		print("PRODUCTION EVIDENCE: paper telemetry written to %s/paper_telemetry.json" % OUT_DIR)
+	else:
+		_fail("Could not write paper_telemetry.json")
 
 # --- real-input helpers -----------------------------------------------------
 
@@ -343,30 +351,34 @@ func _press_action(action: String) -> void:
 	release.pressed = false
 	Input.parse_input_event(release)
 
-## Synthetic mouse motion through Input: the player's own _input consumes it,
-## yaw clamp and pitch clamp included.
+## Synthetic mouse motion through the same window and input path as standing look.
 func _send_mouse(dx: float, dy: float = 0.0) -> void:
 	var ev := InputEventMouseMotion.new()
+	ev.position = Vector2(root.size) * 0.5
 	ev.relative = Vector2(dx, dy)
+	ev.screen_relative = ev.relative
 	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
 
-## Turn the body and tilt the head until the camera looks at a world point.
+func _walk_input_ready() -> bool:
+	return root.has_focus() and not paused and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+## One feedback correction, with a level view when walking on the ground plane.
+func _aim_step(world_point: Vector3, level: bool = false) -> float:
+	var flat := Vector2(world_point.x - player.global_position.x, world_point.z - player.global_position.z)
+	var yaw_err := wrapf(atan2(-flat.x, -flat.y) - player.rotation.y, -PI, PI)
+	var pitch := 0.0 if level else atan2(world_point.y - player.camera.global_position.y, flat.length())
+	var pitch_err: float = pitch - player.head.rotation.x
+	if absf(yaw_err) >= 0.004 or absf(pitch_err) >= 0.004:
+		var pitch_sign := 1.0 if player.invert_y else -1.0
+		_send_mouse(clampf(-yaw_err / player.mouse_sensitivity, -60.0, 60.0),
+			clampf(pitch_sign * pitch_err / player.mouse_sensitivity, -60.0, 60.0))
+	return maxf(absf(yaw_err), absf(pitch_err))
+
 func _aim_at(world_point: Vector3) -> void:
-	var flat := Vector3(world_point.x - player.global_position.x, 0.0, world_point.z - player.global_position.z)
-	var desired_yaw := atan2(-flat.x, -flat.z)
-	var desired_pitch := atan2(world_point.y - player.camera.global_position.y, maxf(flat.length(), 0.001))
-	for i in 120:
-		var yaw_err: float = wrapf(desired_yaw - player.rotation.y, -PI, PI)
-		var pitch_err: float = desired_pitch - player.head.rotation.x
-		if absf(yaw_err) < 0.004 and absf(pitch_err) < 0.004:
+	for i in 40:
+		if not _walk_input_ready() or _aim_step(world_point) < 0.004:
 			return
-		_send_mouse(
-			clampf(-yaw_err / player.mouse_sensitivity, -60.0, 60.0),
-			clampf(-pitch_err / player.mouse_sensitivity, -60.0, 60.0))
-		# Standing look is consumed by the physics tick; do not queue another
-		# feedback correction before the previous one has reached the body.
-		if player.is_physics_interpolated_and_enabled():
-			await physics_frame
 		await process_frame
 
 ## Aim, wait for the interaction ray to actually hold the target, then E.
@@ -413,34 +425,37 @@ func _walk_to(target: Vector3, tolerance: float = 0.4) -> Dictionary:
 	var max_step := 0.0
 	var path_length := 0.0
 	var teleports := 0
-	var previous := player.global_position
-	var guard := 0
 	var stuck := 0
-	var last_ms := Time.get_ticks_msec()
-	Input.action_press("move_forward")
-	while player.global_position.distance_to(Vector3(target.x, player.global_position.y, target.z)) > tolerance and guard < 2400:
-		guard += 1
-		await process_frame
+	var remaining := _walk_distance(target)
+	for i in 600:
+		if remaining <= tolerance:
+			break
+		if not _walk_input_ready():
+			_fail("walk lost input: focused=%s paused=%s mouse=%s" % [root.has_focus(), paused, Input.mouse_mode])
+			break
+		var previous := player.global_position
+		var error := _aim_step(target, true)
+		if error < 0.15:
+			Input.action_press("move_forward")
+		else:
+			Input.action_release("move_forward")
+		# Sample consecutive physics ticks, regardless of how many run per render.
+		await physics_frame
 		var step := player.global_position.distance_to(previous)
 		max_step = maxf(max_step, step)
 		path_length += step
-		# A long frame legitimately covers more ground at walking speed; only a
-		# step that walking speed cannot explain in the time the frame took is
-		# a teleport.
-		var elapsed := maxf(float(Time.get_ticks_msec() - last_ms) / 1000.0, 1.0 / 240.0)
-		if step > player.move_speed * elapsed + 0.12:
+		if step > player.move_speed / Engine.physics_ticks_per_second + 0.12:
 			teleports += 1
-		last_ms = Time.get_ticks_msec()
-		if step < 0.0005:
-			stuck += 1
-			if stuck > 90:
-				break
-		else:
-			stuck = 0
-		previous = player.global_position
-		await _aim_at(target)
+		stuck = stuck + 1 if step < 0.0005 else 0
+		if stuck > 90:
+			break
+		remaining = _walk_distance(target)
 	Input.action_release("move_forward")
-	return {"reached": player.global_position.distance_to(Vector3(target.x, player.global_position.y, target.z)) <= tolerance + 0.05, "max_step": max_step, "path_length": path_length, "teleports": teleports}
+	return {"reached": remaining <= tolerance + 0.05, "max_step": max_step,
+		"path_length": path_length, "teleports": teleports}
+
+func _walk_distance(target: Vector3) -> float:
+	return Vector2(target.x - player.global_position.x, target.z - player.global_position.z).length()
 
 func _wait_until(predicate: Callable, frame_budget: int) -> void:
 	var guard := 0
@@ -461,9 +476,9 @@ func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
 	var image := root.get_texture().get_image()
-	if image != null:
-		check(image.save_png(OUT_DIR.path_join(label + ".png")) == OK, "Captured " + label)
-		shots += 1
+	var saved := image != null and image.save_png(OUT_DIR.path_join(label + ".png")) == OK
+	check(saved, "Captured " + label)
+	shots += int(saved)
 
 func check(condition: bool, message: String) -> void:
 	if condition:
@@ -471,3 +486,33 @@ func check(condition: bool, message: String) -> void:
 	else:
 		failures += 1
 		printerr("FAIL: ", message)
+
+func _check_filing_plate(filing: CopyCommitDesk) -> void:
+	var options := filing.get_options()
+	check(options.size() == 2 and options[1].action_id == &"file_as_copied", "Plate 2 is the authored original")
+
+func _click_seated(station: SeatedStationController, target: Interactable) -> void:
+	await create_timer(0.65).timeout
+	var cam := office.player.camera
+	var shape := target.find_children("*", "CollisionShape3D", false, false).front() as CollisionShape3D
+	var point := cam.unproject_position(shape.global_position)
+	var viewport := station.get_viewport()
+	var position := point * viewport.get_visible_rect().size / cam.get_viewport().get_visible_rect().size
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = position
+	click.pressed = true
+	viewport.push_input(click, true)
+	await process_frame
+	click.pressed = false
+	viewport.push_input(click, true)
+	await process_frame
+
+func _push_seated_key(station: SeatedStationController, code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = true
+	station.get_viewport().push_input(event, true)
+	event.pressed = false
+	station.get_viewport().push_input(event, true)

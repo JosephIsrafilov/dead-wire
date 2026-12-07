@@ -54,8 +54,8 @@ func _run() -> void:
 	var map_act := office.get_node_or_null("DivisionMap/DivisionMapInteractable") as Interactable
 	var notices_act := office.get_node_or_null("OfficeStorytellingProps/WallNoticesInteractable") as Interactable
 	var coat_act := office.get_node_or_null("HangingCoat/CoatInteractable") as Interactable
-	_check(stove_act != null and stove_act.can_interact() and stove_act.prompt_text.contains("угля"),
-		"Coal stove is interactable with Russian prompt")
+	_check(stove_act != null and stove_act.can_interact() and not stove_act.is_actionable and stove_act.prompt_text.contains("жар"),
+		"Warm stove gives its Russian status without offering coal")
 	_check(map_act != null and map_act.can_interact() and map_act.prompt_text.contains("карту"),
 		"Division map is interactable with Russian prompt")
 	_check(notices_act != null and notices_act.can_interact() and notices_act.prompt_text.contains("объявления"),
@@ -72,17 +72,19 @@ func _run() -> void:
 	_check(office.document_viewer.is_open() and office.document_viewer.get_current_doc_id() == "division_map",
 		"Inspecting division map opens DocumentViewer with division_map")
 	office.document_viewer.close_document()
+	office.document_viewer._finish_put_down()
 	await process_frame
 
 	notices_act.interact()
 	_check(office.document_viewer.is_open() and office.document_viewer.get_current_doc_id() == "wall_notices",
 		"Inspecting wall notices opens DocumentViewer with wall_notices")
 	office.document_viewer.close_document()
+	office.document_viewer._finish_put_down()
 	await process_frame
 
 	GameLocale.lock_language_for_test("en")
 	GameLocale.refresh_office_locale(office)
-	_check(stove_act.prompt_text == "Stoke the Coal Stove", "Stove prompt switches to English")
+	_check(stove_act.prompt_text == "The Coals Are Still Hot", "Stove prompt switches to English")
 	GameLocale.lock_language_for_test("ru")
 	GameLocale.refresh_office_locale(office)
 

@@ -20,6 +20,14 @@ damping = 0.8
 spread = 0.5
 wet = 0.05
 
+[sub_resource type="AudioEffectReverb" id="AudioEffectReverb_events"]
+resource_name = "Reverb"
+room_size = 0.25
+damping = 0.7
+spread = 0.65
+dry = 0.92
+wet = 0.1
+
 [resource]
 bus/0/effect/0/effect = SubResource("AudioEffectLimiter_master")
 bus/0/effect/0/enabled = true
@@ -53,7 +61,7 @@ bus/4/mute = false
 bus/4/bypass_fx = false
 bus/4/volume_db = 0.0
 bus/4/send = &"Master"
-bus/4/effect/0/effect = SubResource("AudioEffectReverb_room")
+bus/4/effect/0/effect = SubResource("AudioEffectReverb_events")
 bus/4/effect/0/enabled = true
 bus/5/name = &"Music"
 bus/5/solo = false

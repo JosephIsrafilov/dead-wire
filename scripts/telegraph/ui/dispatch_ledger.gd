@@ -28,7 +28,13 @@ const LEDGER_TEXT_RU: String = """ОСОБЫЕ ПРИКАЗЫ И ПРАВИЛА 
      ДЕРЖАТЬ (HOLD) ночной товарный до особого разрешения участка.
    - Запрос EAST — это лишь направление, а не разрешение.
    - На товарный № 71 разрешения на эту ночь НЕ ВЫДАНО.
-   - Ветка к руднику (MJ) закрыта под карантин с окт. 1885 г."""
+   - Ветка к руднику (MJ) закрыта под карантин с окт. 1885 г.
+
+3. ОДНОПУТНЫЙ ПЕРЕГОН И КОДЫ КЛЮЧА:
+   - WORK 14 WEST: перегон DN—RS занят. ДЕРЖАТЬ поезда на восток.
+   - 14 IN: Рабочий № 14 прибыл в Данмор; перегон свободен.
+   - · · (I): дать отбой после подшивки приказа.
+   - — · — (K): запросить сверку подозрительного позывного."""
 
 const LEDGER_TEXT: String = """BLACK CREEK STATION — DISPATCH LEDGER (APRIL 1890)
 ──────────────────────────────────────────────────
@@ -44,6 +50,12 @@ SPECIAL ORDERS & ROUTING RULES:
    - An EAST request reports where freight wishes to go; it is not permission.
    - No division clearance is booked for Freight 71 tonight.
    - Water supply & mine junction cars remain restricted under 1885 quarantine.
+
+3. SINGLE-TRACK BLOCK & KEY SIGNALS:
+   - WORK 14 WEST: DN—RS is occupied. HOLD eastbound trains.
+   - 14 IN: Work Extra 14 is in at Dunmore; block clear.
+   - · · (I): acknowledge receipt after filing the order.
+   - — · — (K): query a suspect call sign.
 
 WIRE CALL SIGNS (EAST DIVISION):
    BC — Black Creek (This Station)
@@ -223,12 +235,22 @@ func get_interactable() -> Interactable:
 			interactable.interacted.connect(_on_interacted)
 	return interactable
 
+var night_two := false
+
 func get_ledger_text() -> String:
 	var on_duty := GameLocale.pick("ЗАСТУПИЛ", "ON DUTY")
 	var off_duty := GameLocale.pick("СМЕНА СДАНА", "OFF DUTY")
 	var signed := "" if not is_signed() else "\n\n" + _pad_entry(on_duty, signature_text)
 	var closed := "" if not is_closed() else "\n\n" + closing_text + "\n" + off_duty
 	var base := GameLocale.pick(LEDGER_TEXT_RU, LEDGER_TEXT)
+	if night_two:
+		base = GameLocale.pick(
+			"НОЧНОЙ ЖУРНАЛ · 15 АПРЕЛЯ 1890\n\n14 — ПАССАЖИРСКИЙ НА ВОСТОК.\n"
+			+ "71 — ТОВАРНЫЙ. ПРИКАЗ 44: БЕЗ ДЕЙСТВУЮЩЕГО ПОЗЫВНОГО ДЕРЖАТЬ.\n"
+			+ "Рудничная ветка MJ закрыта с 1885 года. Разрешений с неё не принимать.",
+			"NIGHT LEDGER · APRIL 15, 1890\n\n14 — EASTBOUND PASSENGER.\n"
+			+ "71 — FREIGHT. RULE 44: HOLD WITHOUT AN AUTHORIZED CALL SIGN.\n"
+			+ "The MJ spur has been closed since 1885. Accept no clearances from it.")
 	return base + signed + "\n\n" + _night_entries_text() + closed
 
 ## Entries the operator actually made tonight, read from the shift's own
@@ -277,7 +299,7 @@ func _entry_for(
 	# A terminal commit outcome (sealed or unfiled copy) is itself the night's
 	# record for an unscheduled message: it must not wait for a copied_ fact
 	# that a non-directed test night never teaches.
-	var commit_outcome := "" if scenario.requires_routing else DutySheet.core_hook_outcome(knowledge)
+	var commit_outcome := "" if scenario.requires_routing else DutySheet.core_hook_outcome(knowledge, night_two)
 	if status == DutySheet.STATUS_AWAITING and is_unscheduled and commit_outcome.is_empty():
 		# Unbooked traffic only exists on paper once the night says so.
 		return ""
@@ -298,7 +320,7 @@ func _entry_for(
 				outcome = GameLocale.pick("НЕ ДОПИСАНО / НЕ ПОДШИТО", "COPY INCOMPLETE / UNFILED")
 			else:
 				outcome = DutySheet.display_status(commit_outcome)
-				var word := knowledge.recall_value(&"filed_word_core_hook", "")
+				var word := knowledge.recall_value(&"filed_word_n2_hook" if night_two else &"filed_word_core_hook", "")
 				if not word.is_empty():
 					outcome += "    " + word
 		elif incomplete:
@@ -357,6 +379,8 @@ func _label_for(scenario: TelegraphScenarioData, is_unscheduled: bool) -> String
 		return GameLocale.pick("ВНЕПЛАНОВАЯ", "UNSCHEDULED")
 	match scenario.scenario_id:
 		"baseline_train_17": return GameLocale.pick("ПОЕЗД 17", "TRAIN 17")
+		"n2_train_14_clear": return GameLocale.pick("ПОЕЗД 14", "TRAIN 14")
+		"n2_bogus_mj_hold": return GameLocale.pick("ТОВАРНЫЙ 71 / MJ", "FREIGHT 71 / MJ")
 		"attention_hold_freight": return GameLocale.pick("НОЧНОЙ ТОВАРНЫЙ", "NIGHT FREIGHT")
 	return GameLocale.pick("ПЕРЕДАЧА", "TRAFFIC")
 
