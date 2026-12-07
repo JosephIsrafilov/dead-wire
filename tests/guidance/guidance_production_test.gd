@@ -21,14 +21,16 @@ func _run() -> void:
 	office.get_node("ShiftArrival").skip_immediately()
 	guide._refresh_visible_context()
 	guide.repeat_current()
-	_check(guide.current_text.contains("from the basics"), "Standing intro gives Elias's first thought")
+	_check(guide.current_text.contains("chair"), "Standing intro gives Elias's first thought")
 
 	var station := office.get_node("SeatedStationController") as SeatedStationController
 	station.activate_station()
+	office.get_node("LampLife").set_wick_immediate(1.0)
 	guide._refresh_visible_context()
 	guide.repeat_current()
-	_check(office.player.seated_station_mode and guide.current_text.contains("brass key"),
-		"The seated pre-shift state tells the player how to open the line")
+	var duty := station._duty_texts()
+	_check(office.player.seated_station_mode and duty.primary.contains("Open the wire") and guide.current_text.is_empty(),
+		"DutyStrip alone teaches how to open the wire while seated")
 	office.document_viewer.open_document("test", "TEST", "A document", "Put down")
 	_check(guide.current_text.is_empty(), "Opening a document clears the thought immediately")
 	office.document_viewer.close_document()
@@ -37,10 +39,11 @@ func _run() -> void:
 	var session := office.session_controller
 	director._phase = ShiftDirector.Phase.AWAITING_ROUTE
 	director._slot_index = 0
-	session._state = TelegraphSessionController.State.VERIFYING
+	session._state = TelegraphSessionController.State.AWAITING_ROUTE
 	guide._refresh_visible_context()
 	guide.repeat_current()
-	_check(guide.current_text.contains("Lift the sheet"), "The first finished copy gives the seated reading step")
+	_check(guide.current_text.is_empty() and station._duty_texts().primary.contains("[A]"),
+		"The finished training copy points to the lever without a second overlay")
 	var schedule := MorseScheduleCompiler.new().compile(
 		AmericanMorseEncoder.new().encode("AL", session.alphabet), session.playback_profile)
 	session.scheduler.start(schedule)

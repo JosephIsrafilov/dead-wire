@@ -234,6 +234,10 @@ func _on_transcript_inspected(_text: String) -> void:
 func _on_operator_stood() -> void:
 	_dismiss()
 
+## The ordinary training copy hands off to the lever prompt once ink has landed.
+func finish_training_caption() -> void:
+	_dismiss()
+
 ## Cut the current whisper short, from whatever alpha it has right now.
 func _dismiss() -> void:
 	match _state:

@@ -32,7 +32,7 @@ func _init() -> void:
 	if not assert_condition(scen1.scenario_id == "baseline_train_17", "Scenario 1 id matches"): return
 	if not assert_condition(scen1.transmission_data.true_message == "BC TRAIN 17 ON TIME EAST", "Scenario 1 true_message matches"): return
 	if not assert_condition(scen1.expected_routing_action == "CLEAR EAST", "Scenario 1 expected routing matches"): return
-	if not assert_condition(scen1.requires_transcript_verification, "Scenario 1 requires transcript verification"): return
+	if not assert_condition(not scen1.requires_transcript_verification, "Slot 1 makes transcript inspection optional"): return
 	if not assert_condition(scen1.transcript_reveal_cues.size() == 19, "Scenario 1 has authored glyph cues"): return
 
 	# 3. Load Scenario 2 fixture

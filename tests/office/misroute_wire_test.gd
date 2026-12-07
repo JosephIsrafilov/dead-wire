@@ -155,9 +155,7 @@ func _receive_and_route(
 	while paper.is_copy_in_progress() and guard < 400:
 		paper.advance_paper(0.25)
 		guard += 1
-	if session.get_state() != TelegraphSessionController.State.VERIFYING:
-		return false
-	if not session.mark_transcript_verified():
+	if session.get_state() == TelegraphSessionController.State.VERIFYING and not session.mark_transcript_verified():
 		return false
 	if not session.submit_routing_decision(route):
 		return false

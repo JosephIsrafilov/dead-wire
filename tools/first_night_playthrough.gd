@@ -206,8 +206,10 @@ func _run() -> void:
 		while office.session_controller.get_state() == TelegraphSessionController.State.COPYING and copy_timeout < 18.0:
 			await create_timer(0.25).timeout
 			copy_timeout += 0.25
-		if not check(office.session_controller.get_state() == TelegraphSessionController.State.VERIFYING,
-			"Traffic requires transcript inspection (state %s)" % office.session_controller.get_state()):
+		var expected_state := TelegraphSessionController.State.AWAITING_ROUTE if slot == 0 \
+			else TelegraphSessionController.State.VERIFYING
+		if not check(office.session_controller.get_state() == expected_state,
+			"Traffic reached its authored post-copy state (%s)" % expected_state):
 			quit(1)
 			return
 		await _aim_and_interact(office.session_controller.transcript_paper.get_interactable())

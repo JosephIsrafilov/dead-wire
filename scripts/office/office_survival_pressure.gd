@@ -48,6 +48,9 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 func advance(delta: float) -> void:
+	var register := _office.session_controller.get_tape_register()
+	if register != null:
+		register.spring_run_down_enabled = not teaches_copy(_office)
 	_update_paper_light()
 	refresh_heat()
 	_update_window_pressure(delta)

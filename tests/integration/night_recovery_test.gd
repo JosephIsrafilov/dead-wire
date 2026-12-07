@@ -23,13 +23,13 @@ func _run() -> void:
 		office.operator_seat.sit()
 		var paper := session.transcript_paper
 		session.telegraph_key.press()
-		# First order is copied but never inspected. It must lapse, not hang.
+		# The first order is copied but never routed. The routing deadline still applies.
 		director.advance(director.wait_seconds_before_call[0] + 1.0)
 		session.telegraph_key.press()
 		director.advance(director.get_answer_total_seconds() + 0.05)
 		session.scheduler.advance_time(20.0)
 		_drain_paper(paper)
-		check(session.get_state() == TelegraphSessionController.State.VERIFYING, "Unread first order waits for inspection")
+		check(session.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Slot 1 waits for the lever, even with the copy unopened")
 		# The route deadline reads the session's post-signal clock; both advance
 		# together in production, so interleave them here the same way.
 		_advance_night(session, director, director.route_deadline_seconds + 0.5)

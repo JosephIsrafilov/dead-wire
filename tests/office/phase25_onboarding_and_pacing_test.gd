@@ -91,7 +91,7 @@ func _run() -> void:
 	guide.advance_guidance(10.0)
 	check(guide.current_text.is_empty(), "Night 1 seated guidance does not double the DutyStrip")
 	guide.repeat_current()
-	check(not guide.current_text.is_empty(), "F1 can still request guidance")
+	check(guide.current_text.is_empty(), "F1 does not repeat a seated procedure already shown on DutyStrip")
 	var murmur := office.get_node("MurmurCaption") as MurmurCaption
 	murmur.show_outside_line("Тест / Test")
 	guide._refresh_visible_context()

@@ -141,7 +141,7 @@ func _show_reaction() -> void:
 	_since_auto = 0.0
 
 func repeat_current() -> void:
-	if _blocked or data == null:
+	if _blocked or data == null or _duty_strip_guides():
 		return
 	var entry := data.entry_for(_context)
 	if not entry.is_empty() and (_context != &"answer_late" or _context_elapsed >= float(entry.delay)):
@@ -300,7 +300,11 @@ func _on_creaked(_position: Vector3) -> void:
 	_creaks_explained = true
 	react(&"creak")
 
-func _on_work_state_changed(_next: int, _previous: int) -> void:
+func _on_work_state_changed(next: int, _previous: int) -> void:
+	if next == TelegraphSessionController.State.AWAITING_ROUTE and OfficeSurvivalPressure.teaches_copy(office):
+		var murmur := office.get_node_or_null("MurmurCaption") as MurmurCaption
+		if murmur != null:
+			murmur.finish_training_caption()
 	_refresh_visible_context()
 
 func _on_wire_started(_schedule: MorsePlaybackScheduleData) -> void:

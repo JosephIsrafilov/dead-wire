@@ -73,7 +73,7 @@ static func open_in(
 		return
 	viewer.open_document(
 		DOC_ID,
-		GameLocale.pick("ТЕТРАДЬ ЭЛИАСА КРЕЙНА", "ELIAS CRANE — CASE NOTEBOOK"),
+		GameLocale.pick("ТЕТРАДЬ ЭЛИАСА КРЕЙНА", "ELIAS CRANE — NOTEBOOK"),
 		build_text(knowledge, campaign),
 		GameLocale.pick(
 			"[J / E / Esc] Закрыть тетрадь · [↑↓ / PgUp PgDn] Прокрутка",
@@ -101,7 +101,7 @@ static func build_text(knowledge: KnowledgeStateStore, campaign: CampaignStateSt
 			out += "  ·  Эликсир Флинта"
 		out += "\nСрок постоя у Клары Харгроув (среда, 16 апр.): %s\n" % rent_str
 	else:
-		out = "OPERATOR CASEBOOK — DAY %d (APRIL 1890)\n────────────────────────────────────────\n" % day_num
+		out = "OPERATOR’S NOTES — DAY %d (APRIL 1890)\n────────────────────────────────────────\n" % day_num
 		out += "Pocket: %s" % wallet_str
 		if campaign != null and campaign.last_shift_wage_cents > 0:
 			out += "  ·  Last watch: %s" % CampaignStateStore.format_cents(campaign.last_shift_wage_cents)
@@ -126,42 +126,26 @@ static func build_text(knowledge: KnowledgeStateStore, campaign: CampaignStateSt
 		if campaign.sterling_advance_taken:
 			out += GameLocale.pick("  ·  Стерлинг: долг $5.00", "  ·  Sterling: $5.00 owed")
 		out += "\n"
-	var progress := get_question_progress(knowledge)
 	var signed_at := knowledge.recall_value(&"signed_on_at", "") if knowledge != null else ""
 	if not signed_at.is_empty():
-		out += GameLocale.pick("В журнале заступил: %s\n", "Signed on in ledger: %s\n") % signed_at
+		out += GameLocale.pick("Заступил: %s\n", "Signed on in ledger: %s\n") % signed_at
 
-	out += "\n" + _section(
-		GameLocale.pick("I. Что не так с водой и моей рукой?", "I. What is wrong with the water and my hand?"),
-		_bullets_q1(knowledge, ru), ru, progress[0]
-	)
-	out += "\n" + _section(
-		GameLocale.pick(
-			"II. Что случилось с матерью (P01/W) и отцом?",
-			"II. What happened to Mother (P01/W) and Father?"
-		),
-		_bullets_q2(knowledge, rent_str, ru), ru, progress[1]
-	)
-	out += "\n" + _section(
-		GameLocale.pick(
-			"III. Кто на самом деле подписал Form 19 14.10.1885?",
-			"III. Who really signed Form 19 on Oct. 14, 1885?"
-		) if _knows(knowledge, &"heard_boone_signature_doubt") or _knows(knowledge, &"inspected_boone_inquest_1885")
-		else GameLocale.pick("III. Следы в городских архивах", "III. Town records"),
-		_bullets_q3(knowledge, ru), ru, progress[2]
-	)
-	out += "\n" + _section(
-		GameLocale.pick("IV. Что я слышал и видел", "IV. What I heard and saw"),
-		_bullets_q4(knowledge, ru), ru, progress[3]
-	)
+	out += "\n" + _section(GameLocale.pick("I. Колодец и смена", "I. Well and watch"), _bullets_q1(knowledge))
+	out += "\n" + _section(GameLocale.pick("II. Постой и счета", "II. Board and accounts"),
+		_bullets_q2(knowledge, rent_str))
+	out += "\n" + _section(GameLocale.pick("III. Городские книги", "III. Town records"), _bullets_q3(knowledge))
+	out += "\n" + _section(GameLocale.pick("IV. Слышал и видел", "IV. Heard and seen"), _bullets_q4(knowledge))
+	var sealed := _sealed_notes(knowledge)
+	if not sealed.is_empty():
+		out += "\n" + _section(GameLocale.pick("ПОД ПЕЧАТЬЮ", "UNDER SEAL"), sealed)
 	out += "\n" + _open_leads_block(knowledge, campaign)
 	return out
 
 
-static func _section(title: String, bullets: Array[String], ru: bool, progress: Dictionary) -> String:
-	var block := title + "  " + PROGRESS.label(progress["pillars_found"]) + "\n"
+static func _section(title: String, bullets: Array[String]) -> String:
+	var block := title + "\n"
 	if bullets.is_empty():
-		block += "  — Пока нет записей.\n" if ru else "  — No entries yet.\n"
+		block += GameLocale.pick("  — Нет записей.\n", "  — No entries.\n")
 		return block
 	for item in bullets:
 		block += "  • " + item + "\n"
@@ -172,197 +156,137 @@ static func _knows(knowledge: KnowledgeStateStore, fact_id: StringName) -> bool:
 	return knowledge != null and knowledge.knows(fact_id)
 
 
-static func _bullets_q1(knowledge: KnowledgeStateStore, ru: bool) -> Array[String]:
+static func _bullets_q1(knowledge: KnowledgeStateStore) -> Array[String]:
 	var lines: Array[String] = []
 	if _knows(knowledge, &"bought_pipe_tobacco"):
-		lines.append(GameLocale.pick("Кисет табака куплен: посмотрю, удержит ли дым руку от дрожи.",
-			"Bought a pouch of tobacco. I'll see if a pipe steadies the hand."))
+		lines.append(GameLocale.pick("Кисет табака — 15¢.", "Pouch of tobacco — 15¢."))
 	if _knows(knowledge, &"bought_clean_lamp_oil"):
-		lines.append(GameLocale.pick("Взял чистое масло: проверю, станет ли ровнее свет над бланком.",
-			"Bought clean lamp oil. I'll see whether the light holds steadier over the form."))
+		lines.append(GameLocale.pick("Ламповое масло — 35¢.", "Lamp oil — 35¢."))
 	if _knows(knowledge, &"heard_amos_well_warning"):
-		lines.append("Старик Амос: после обвала 1885 г. вода из колодца пошла рыжая и горчит медью; он "
-			+ "пьёт её четвёртый год." if ru
-			else "Old Amos: well turned rusty and copper-bitter right after the 1885 cave-in; he has drunk it four years.")
+		lines.append(GameLocale.pick("Амос: с обвала 1885 г. вода рыжая, привкус меди.",
+			"Amos: rust-coloured water since the 1885 fall. Taste of copper."))
 	if _knows(knowledge, &"heard_flint_sterling_permit"):
-		lines.append("Флинт сознался: место у главной улицы подписал Стерлинг — конторе дешевле держать "
-			+ "шарлатана, чем чинить шахту." if ru
-			else "Flint admitted Sterling signed his main-street stand—cheaper for BC&W to keep a quack than fix the mine.")
+		lines.append(GameLocale.pick("Со слов Флинта: разрешение на стоянку подписал А. Стерлинг.",
+			"Flint says A. Sterling signed the stand permit."))
 	if _knows(knowledge, &"bought_flint_tonic"):
-		lines.append("Куплен эликсир Флинта (25¢) — мята и спирт на чистой привозной воде; может унять "
-			+ "ночную дрожь руки." if ru
-			else "Bought Flint's Golden Elixir (25¢)—peppermint and spirits on pure spring water; may steady a night tremor.")
-	var filed_word := knowledge.recall_value(&"filed_word_core_hook", "") if knowledge != null else ""
-	if _knows(knowledge, &"committed_water_core_hook"):
-		var word := filed_word if not filed_word.is_empty() else "WATER"
-		lines.append(
-			"Ночь 1, ветка MJ: лента отбила 5 знаков («%s»), хотя рука выводила 7." % word if ru
-			else "Night 1, MJ wire: tape struck 5 groups (\"%s\"), though my hand wrote 7 letters." % word
-		)
-	elif _knows(knowledge, &"committed_watcher_core_hook"):
-		var word := filed_word if not filed_word.is_empty() else "WATCHER"
-		lines.append(
-			"Ночь 1, ветка MJ: в копию пошло слово «%s» вместо короткого вызова с ленты." % word if ru
-			else "Night 1, MJ wire: filed \"%s\" instead of the shorter signal on the tape." % word
-		)
+		lines.append(GameLocale.pick("Эликсир Флинта — 25¢.", "Flint's elixir — 25¢."))
+	var word := knowledge.recall_value(&"filed_word_core_hook", "") if knowledge != null else ""
+	if _knows(knowledge, &"committed_water_core_hook") or _knows(knowledge, &"committed_watcher_core_hook"):
+		if word.is_empty():
+			word = "WATER" if _knows(knowledge, &"committed_water_core_hook") else "WATCHER"
+		lines.append(GameLocale.pick("Ночь 1. MJ. Подшито: %s.", "Night 1. MJ. Filed: %s.") % word)
 	elif _knows(knowledge, &"amendment_entered_core_hook"):
-		lines.append(
-			"Ночь 1: на вызове с мёртвой ветки MJ пришлось править собственную строку (%s)." % filed_word if ru
-			else "Night 1: had to amend my own handwriting on the dead MJ call (%s)." % filed_word
-		)
+		lines.append(GameLocale.pick("Ночь 1. MJ. Правка: %s.", "Night 1. MJ. Amendment: %s.") % word)
 	elif _knows(knowledge, &"core_hook_commit_lapsed"):
-		lines.append(
-			"Ночь 1: вызов с ветки MJ ушёл в просрочку без подшитой копии." if ru
-			else "Night 1: the unscheduled MJ call lapsed without a filed copy."
-		)
+		lines.append(GameLocale.pick("Ночь 1. MJ. Копия не подшита.", "Night 1. MJ. Copy not filed."))
 	if _knows(knowledge, &"inspected_mj_gate"):
-		lines.append(
-			"Ворота MJ: замок ржавый, цепь свежая (карантин с июня 1885 г.); к ручью тянется рыжий осадок." if ru
-			else "MJ gate: rusted padlock, fresh chain (June 1885 groundwater quarantine); rusty silt runs toward the creek."
-		)
+		lines.append(GameLocale.pick("Ворота MJ. Ржавый замок; новая цепь.", "MJ gate. Rusted lock; new chain."))
 	if _knows(knowledge, &"drank_well_water"):
-		lines.append(
-			"Городской колодец: ледяная вода отдаёт медью и железом; на кромке сруба та же рыжая накипь." if ru
-			else "Town well: ice-cold water carries a copper-iron tang; the same rusty ochre crust coats the curb."
-		)
+		lines.append(GameLocale.pick("Колодец. Привкус меди. Рыжий налёт на срубе.",
+			"Well. Taste of copper. Rust-coloured crust on the curb."))
 	if _knows(knowledge, &"inspected_flint_wagon"):
-		lines.append(
-			"Повозка Флинта: синие склянки на мяте, спирту и лаудануме замешаны на привозной воде; место выдал Стерлинг."
-			if ru else
-			"Flint's wagon: cobalt bottles of peppermint, spirits & laudanum on spring water; Sterling signed his permit."
-		)
+		lines.append(GameLocale.pick("Повозка Флинта. Синие склянки; мята, спирт, лауданум.",
+			"Flint's wagon. Blue bottles; peppermint, spirits, laudanum."))
 	if _knows(knowledge, &"heard_silas_amos_flint_rumor"):
-		lines.append(
-			"Сайлас: старик Амос клянётся, что вода в колодце скребёт когтями; Флинт продаёт эликсир от дрожи по 25¢."
-			if ru else
-			"Silas: Old Amos swears something claws the well; Flint hawks copper tonic for 'night tremors' at 25¢."
-		)
+		lines.append(GameLocale.pick("С. Вэнс: Амос слышал скрежет в колодце; Флинт берёт 25¢ за склянку.",
+			"S. Vance: Amos heard scraping in the well; Flint asks 25¢ a bottle."))
 	if _knows(knowledge, &"heard_silas_sterling_flint_hint"):
-		lines.append(
-			"Сайлас проговорился: место у крыльца шарлатану Флинту отмерил лично ревизор Стерлинг." if ru
-			else "Silas let slip: company auditor Sterling personally allotted Flint his prime spot by the porch."
-		)
+		lines.append(GameLocale.pick("С. Вэнс: место Флинту отвёл А. Стерлинг.",
+			"S. Vance: A. Sterling allotted Flint his stand."))
 	if _knows(knowledge, &"heard_silas_jed_prank"):
-		lines.append(
-			"Дневной сменщик Джед Мерсер вчера искал в лавке Миллера «банку запасных точек Морзе»." if ru
-			else "Day relief Jed Mercer went round Miller's store asking for a 'jar of spare Morse dots.'"
-		)
+		lines.append(GameLocale.pick("Д. Мерсер спрашивал у Миллера «запасные точки».",
+			"J. Mercer asked Miller for ‘spare Morse dots.’"))
 	if _knows(knowledge, &"read_chronicle_apr14"):
-		lines.append(
-			"Chronicle (14 апр.): вода у моста поднялась на две зарубки; ветка MJ закрыта для порожних вагонов." if ru
-			else "Chronicle (Apr 14): creek rose two notches at the bridge; MJ spur remains closed to empties."
-		)
+		lines.append(GameLocale.pick("Chronicle, 14 апр. У моста вода на две зарубки выше. MJ закрыта для порожняка.",
+			"Chronicle, Apr. 14. Water up two notches at the bridge. MJ closed to empties."))
 	return lines
 
 
-static func _bullets_q2(knowledge: KnowledgeStateStore, rent_str: String, ru: bool) -> Array[String]:
+static func _bullets_q2(knowledge: KnowledgeStateStore, rent_str: String) -> Array[String]:
 	var lines: Array[String] = []
 	if _knows(knowledge, &"paid_clara_rent"):
-		lines.append(GameLocale.pick("Постой Кларе уплачен. Плата за крышу — $4.00.",
-			"Clara's board is paid. Four dollars for a roof."))
+		lines.append(GameLocale.pick("К. Харгроув. Постой уплачен: $4.00.", "C. Hargrove. Board paid: $4.00."))
 	if _knows(knowledge, &"took_sterling_advance"):
-		lines.append(GameLocale.pick("Стерлинг выдал $5.00 под расписку к воскресной сверке.",
-			"Sterling advanced $5.00 on my signature ahead of Sunday's hearing."))
-	if _knows(knowledge, &"heard_clara_clinic_key"):
-		lines.append("Клара Харгроув: д-р Артур Крейн просил не отдавать записи конторе BC&W; запасной "
-			+ "ключ от врачебницы у неё." if ru
-			else "Clara Hargrove: late Dr. Arthur Crane asked her to keep his books from BC&W; she holds the spare clinic key.")
-	lines.append(
-		"В кармане с Приказом № 41 — обрывок с шифром P01/W; ради него и матери я вернулся в Блэк-Крик." if ru
-		else "Tucked beside Order 41 is a torn slip reading P01/W—the reason I came back to Black Creek."
-	)
-	if _knows(knowledge, &"inspected_clinic_plaque"):
-		lines.append(
-			"Врачебница д-ра Артура Крейна закрыта с ноября 1885 г.; запасной ключ хранит миссис Харгроув." if ru
-			else "Dr. Arthur Crane's office has stood closed since Nov. 1885; Mrs. Hargrove keeps the spare key."
-		)
+		lines.append(GameLocale.pick("Аванс А. Стерлинга: $5.00 под расписку.", "A. Sterling. Advance: $5.00, signed."))
 	if _knows(knowledge, &"read_boarding_register"):
-		lines.append(
-			"Книга пансиона: комната № 3 заперта с прошлой осени; постой %s по средам." % rent_str if ru
-			else "Boarding register: Room 3 locked since last fall; %s board settles Wednesday." % rent_str
-		)
+		lines.append(GameLocale.pick("Книга пансиона. № 3 заперта с осени. Постой %s по средам.",
+			"Boarding register. No. 3 locked since autumn. Board %s on Wednesdays.") % rent_str)
 	return lines
 
 
-static func _bullets_q3(knowledge: KnowledgeStateStore, ru: bool) -> Array[String]:
+static func _sealed_notes(knowledge: KnowledgeStateStore) -> Array[String]:
+	var lines: Array[String] = []
+	if _knows(knowledge, &"inspected_clinic_plaque"):
+		lines.append(GameLocale.pick("Врачебница А. Крейна. Закрыта с ноября 1885 г.",
+			"A. Crane's surgery. Closed since Nov. 1885."))
+	if _knows(knowledge, &"heard_clara_clinic_key"):
+		lines.append(GameLocale.pick("К. Харгроув: запасной ключ у неё. Книги не отдавать BC&W.",
+			"C. Hargrove: has the spare key. Keep the books from BC&W."))
+	if _knows(knowledge, &"read_crane_casebook_1885"):
+		lines.append(GameLocale.pick("Книга А. Крейна, 18 окт. 1885. P01/W. Пробы — под печать.",
+			"A. Crane's casebook, Oct. 18, 1885. P01/W. Samples to be sealed."))
+	return lines
+
+
+static func _bullets_q3(knowledge: KnowledgeStateStore) -> Array[String]:
 	var lines: Array[String] = []
 	if _knows(knowledge, &"inspected_boone_inquest_1885"):
-		lines.append(GameLocale.pick("Акт Буна: подпись на Form 19 — E.C., не J.C. Оригиналы лент забрала BC&W.",
-			"Boone's inquest: Form 19 bears E.C., not J.C. The BC&W took the original strips."))
+		lines.append(GameLocale.pick("Акт Буна. Form 19: E.C. Ленты забрала BC&W.",
+			"Boone's inquest. Form 19: E.C. Strips taken by BC&W."))
 	if _knows(knowledge, &"read_rourke_wanted_bill"):
-		lines.append(GameLocale.pick("Денвер ищет шулера Калеба Рурка. Последний след — ветка BC&W.",
-			"Denver wants cardsharp Caleb Rourke. Last seen on the BC&W spur."))
+		lines.append(GameLocale.pick("Розыск: Калеб Рурк. Последний след — ветка BC&W.",
+			"Wanted: Caleb Rourke. Last sighting on the BC&W spur."))
 	if _knows(knowledge, &"read_boone_desk_log"):
-		lines.append(GameLocale.pick("В журнале Буна: Стерлинг просил караул у MJ; пришла посылка от 1885 года.",
-			"Boone's log: Sterling wanted a watch at MJ; a parcel from 1885 turned up."))
+		lines.append(GameLocale.pick("Журнал Буна. Стерлинг просил караул у MJ. Посылка 1885 г.",
+			"Boone's log. Sterling requested a watch at MJ. Parcel dated 1885."))
 	if _knows(knowledge, &"inspected_boone_gun_rack"):
-		lines.append(GameLocale.pick("Винчестеры Буна заперты под стальной полосой.",
-			"Boone keeps both Winchesters locked behind a steel strap."))
+		lines.append(GameLocale.pick("Два винчестера за запертой планкой.", "Two Winchesters behind a locked bar."))
 	if _knows(knowledge, &"inspected_parish_ledger_1885"):
-		lines.append(GameLocale.pick(
-			"Книга погребений: 11 из штрека № 4, среди них Томас Вэнс. BC&W внесла $200 «на ремонт крыши».",
-			"Burial register: eleven from No. 4, including Thomas Vance. BC&W paid $200 ‘for repairs to the roof.’"))
+		lines.append(GameLocale.pick("Книга погребений. Штрек № 4: 11 имён, в том числе Т. Вэнс. От BC&W — $200 на крышу.",
+			"Burial register. No. 4: eleven names, T. Vance among them. BC&W paid $200 for the roof."))
 	if _knows(knowledge, &"read_matteo_note"):
-		lines.append(GameLocale.pick(
-			"Маттео оставил одиннадцать свечей за горняков. На полях записки — простые числа от 2 до 19.",
-			"Matteo left eleven candles burning for the miners. Prime numbers from 2 to 19 in the margin."))
+		lines.append(GameLocale.pick("Записка Маттео. 11 свечей. На полях числа от 2 до 19.",
+			"Matteo's note. Eleven candles. Numbers from 2 to 19 in the margin."))
 	if _knows(knowledge, &"heard_ruby_pike_faro"):
-		lines.append("Руби Делакруа: сторож Холлис Пайк с ветки MJ ставит в Фаро на 7 и 11 и держит на "
-			+ "столе потухший фонарь." if ru
-			else "Ruby Delacroix: MJ watchman Hollis Pike sets a dead lantern on the Faro cloth and bets 7 and 11.")
+		lines.append(GameLocale.pick("Р. Делакруа: Пайк ставит на 7 и 11. На сукне погасший фонарь.",
+			"R. Delacroix: Pike bets 7 and 11. Unlit lantern on the Faro cloth."))
 	if _knows(knowledge, &"heard_ruby_silas_grief"):
-		lines.append("Руби: в обвале 14 октября 1885 г. погиб брат Сайласа Томас Вэнс; с тех пор Сайлас "
-			+ "растит племянницу Нору." if ru
-			else "Ruby: Silas lost his brother Thomas Vance in the Oct. 14, 1885 collapse and has raised niece Nora since.")
+		lines.append(GameLocale.pick("Руби: Т. Вэнс погиб 14 окт. 1885. Нора живёт у Сайласа.",
+			"Ruby: T. Vance killed Oct. 14, 1885. Nora lives with Silas."))
 	if _knows(knowledge, &"heard_boone_1885_inquest"):
-		lines.append(GameLocale.pick("Шериф Бун: окружной акт дознания 1885 г. хранится у него в запертом ящике.",
-			"Sheriff Boone: the county inquest from 1885 sits in his locked drawer."))
+		lines.append(GameLocale.pick("Бун: акт 1885 г. в запертом ящике.", "Boone: 1885 inquest in his locked drawer."))
 	if _knows(knowledge, &"heard_boone_signature_doubt"):
-		lines.append(GameLocale.pick("Бун: на той копии Form 19 стояла не подпись Коула.",
-			"Boone: that copy of Form 19 did not carry Cole's signature."))
+		lines.append(GameLocale.pick("Бун: подпись на копии Form 19 не Коула.",
+			"Boone: not Cole's signature on the Form 19 copy."))
 	if _knows(knowledge, &"inspected_depot_notices"):
-		lines.append(
-			"Доска депо (Приказ № 44): ветка рудника MJ закрыта с 14 октября 1885 года." if ru
-			else "Depot board (Order 44): Mine Junction spur closed since Oct. 14, 1885."
-		)
+		lines.append(GameLocale.pick("Депо. Приказ № 44: MJ закрыта с 14 окт. 1885.",
+			"Depot board. Order 44: MJ closed since Oct. 14, 1885."))
 	if _knows(knowledge, &"heard_silas_mj_1885"):
-		lines.append(
-			"Сайлас: 14 октября 1885 г. под сланцем завалило 11 горняков; правление списало на сырой порох." if ru
-			else "Silas: 11 miners buried under slate on Oct. 14, 1885; directors blamed damp powder."
-		)
+		lines.append(GameLocale.pick("С. Вэнс: 11 погибших, 14 окт. 1885. Правление указало сырой порох.",
+			"S. Vance: eleven dead, Oct. 14, 1885. The board cited damp powder."))
 	if _knows(knowledge, &"heard_silas_cole_vanished"):
-		lines.append(
-			"В ту ночь ключ бросил старый телеграфист Джозеф Коул — оставил мальчишку на смене и сгинул." if ru
-			else "Old operator Joseph Cole walked off the key that night—left some kid on watch and vanished."
-		)
+		lines.append(GameLocale.pick("С. Вэнс: в ту ночь Дж. Коул ушёл. За ключом остался мальчишка.",
+			"S. Vance: J. Cole left that night. A boy stayed at the key."))
 	return lines
 
 
-static func _bullets_q4(knowledge: KnowledgeStateStore, ru: bool) -> Array[String]:
+static func _bullets_q4(knowledge: KnowledgeStateStore) -> Array[String]:
 	var lines: Array[String] = []
 	if _knows(knowledge, &"read_brakeman_clearance_slip"):
-		lines.append(GameLocale.pick("Записка тормозного: человек без фонаря у 4-й версты; линия MJ заземлена.",
-			"Brakeman's slip: a man without a lantern at the 4th mile; the MJ wire was grounded."))
+		lines.append(GameLocale.pick("Записка тормозного. У 4-й мили человек без фонаря. Линия MJ заземлена.",
+			"Brakeman's slip. Man without a lantern at mile 4. MJ wire grounded."))
 	if _knows(knowledge, &"heard_amos_underground_knock"):
-		lines.append("Амос: в полночь со дна колодца кто-то трижды бьёт по железу, а на рассвете у депо — "
-			+ "ни единого следа." if ru
-			else "Amos: at midnight iron knocks three times below the well, yet come dawn there isn't "
-			+ "a boot print by the depot.")
+		lines.append(GameLocale.pick("Амос: три удара по железу под колодцем в полночь.",
+			"Amos: three knocks on iron below the well at midnight."))
 	if _knows(knowledge, &"saw_window_event"):
-		lines.append(
-			"За северным стеклом у забора стоял человек без фонаря; к рассвету под окном — ни следа." if ru
-			else "A figure stood beyond the north pane without a lantern; by dawn, zero boot prints in the mud."
-		)
+		lines.append(GameLocale.pick("Северное окно. У ограды фигура без фонаря.",
+			"North window. Figure by the fence. No lantern."))
 	if _knows(knowledge, &"heard_hidebehind_folktale"):
-		lines.append(
-			"Байка лесорубов про Прятуна: стоит ровно за тем окном, куда ты сейчас не смотришь." if ru
-			else "Lumberjack yarn of the Hidebehind: stands behind whichever window you aren't watching."
-		)
+		lines.append(GameLocale.pick("Байка лесорубов: «Прятун» за окном, на которое не смотришь.",
+			"Lumberjacks' yarn: ‘Hidebehind’ at the window you're not watching."))
 	if _knows(knowledge, &"heard_silas_pike_hint"):
-		lines.append(
-			"Сайлас: сторож Холлис Пайк после второго стакана клянётся, что зарытые шпалы MJ ещё гудят." if ru
-			else "Silas: watchman Hollis Pike swears after two pours those buried MJ ties still hum."
-		)
+		lines.append(GameLocale.pick("Со слов С. Вэнса: Пайк слышал гул под шпалами MJ.",
+			"Per S. Vance: Pike heard a hum beneath the MJ ties."))
 	return lines
 
 
@@ -376,12 +300,6 @@ static func _open_leads_block(knowledge: KnowledgeStateStore, campaign: Campaign
 		pending.append(GameLocale.pick("Заглянуть в салун «Медный Мул».", "Drop by the Copper Mule Saloon."))
 	if _knows(knowledge, &"heard_boone_1885_inquest") and not _knows(knowledge, &"inspected_boone_inquest_1885"):
 		pending.append(GameLocale.pick("Проверить акт 1885 г. у маршала.", "Ask the marshal about the 1885 inquest."))
-	if _knows(knowledge, &"heard_clara_clinic_key") and not _knows(knowledge, &"inspected_clinic_plaque"):
-		pending.append(GameLocale.pick("Осмотреть врачебницу отца, о которой сказала Клара.",
-			"Look for Father's clinic, the one Clara mentioned."))
-	elif _knows(knowledge, &"inspected_clinic_plaque") and not _knows(knowledge, &"heard_clara_clinic_key"):
-		pending.append(GameLocale.pick("Спросить Клару о ключе от врачебницы.",
-			"Ask Clara about the key to Father's clinic."))
 	if (_knows(knowledge, &"heard_mj_wire_call") or _knows(knowledge, &"read_brakeman_clearance_slip")) \
 			and not _knows(knowledge, &"inspected_mj_gate"):
 		pending.append(GameLocale.pick("Осмотреть ворота ветки MJ к северо-востоку от депо.",

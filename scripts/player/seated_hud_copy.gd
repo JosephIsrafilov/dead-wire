@@ -56,8 +56,8 @@ static func duty_texts(
 		else:
 			primary = GameLocale.pick("НАЧАЛО СМЕНЫ — Откройте линию ключом справа",
 				"SHIFT START — Open the wire with the key on the right")
-			sub = GameLocale.pick("ЛКМ по ключу или [Пробел] · Справа на стене висит расписание",
-				"Click the key or press [Space] · The timetable hangs on the right wall")
+			sub = GameLocale.pick("ЛКМ по ключу или [Пробел]",
+				"Click the key or press [Space]")
 	elif phase == ShiftDirector.Phase.CALLING:
 		primary = GameLocale.pick("ВЫЗОВ НА ЛИНИИ — Ответьте ключом",
 			"INCOMING CALL — Answer with the brass key")
@@ -95,6 +95,8 @@ static func _copy_step(
 ) -> Array[String]:
 	match state:
 		TelegraphSessionController.State.RECEIVING, TelegraphSessionController.State.COPYING:
+			if slot == 0:
+				return [GameLocale.pick("ИДЁТ ПРИЁМ — Слушайте клопфер", "RECEIVING — Listen to the sounder"), ""]
 			return [GameLocale.pick("ИДЁТ ПРИЁМ — Слушайте клопфер", "RECEIVING — Listen to the sounder"),
 				GameLocale.pick("Рука сама запишет телеграмму на бланк", "Your hand will copy the telegram onto the form")]
 		TelegraphSessionController.State.VERIFYING:
@@ -163,8 +165,8 @@ static func _route_step(slot: int, at_lever: bool) -> Array[String]:
 	if at_lever:
 		return [GameLocale.pick("РЫЧАГ СИГНАЛА — Нажмите правый паз «ПРОПУСТИТЬ»",
 			"SIGNAL LEVER — Click the right stop: CLEAR EAST"),
-			GameLocale.pick("Или клавиша [1] — ПРОПУСТИТЬ · [2] — ДЕРЖАТЬ",
-				"Or press [1] — CLEAR EAST · [2] — HOLD")]
+			GameLocale.pick("Или [1] — ПРОПУСТИТЬ",
+				"Or press [1] — CLEAR EAST")]
 	return [GameLocale.pick("ПОЕЗД № 17 ПО РАСПИСАНИЮ — Повернитесь налево [A] к рычагу",
 		"NO. 17 IS ON THE TIMETABLE — Turn left [A] to the lever"), ""]
 

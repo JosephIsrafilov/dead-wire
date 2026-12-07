@@ -175,10 +175,10 @@ func _run() -> void:
 	campaign.add_pocket_item(&"flint_tonic")
 	GameLocale.lock_language_for_test("ru")
 	var notebook_ru := CaseNotebook.build_text(knowledge, campaign)
-	check(notebook_ru.contains("Эликсир Флинта") and notebook_ru.contains("Шериф Бун") and notebook_ru.contains("Руби"), "Russian notebook shows new clues and tonic")
+	check(notebook_ru.contains("Эликсир Флинта") and notebook_ru.contains("акт 1885 г.") and notebook_ru.contains("Руби"), "Russian notebook shows new clues and tonic")
 	GameLocale.lock_language_for_test("en")
 	var notebook_en := CaseNotebook.build_text(knowledge, campaign)
-	check(notebook_en.contains("Flint's Tonic") and notebook_en.contains("Sheriff Boone") and notebook_en.contains("Ruby"), "English notebook shows new clues and tonic")
+	check(notebook_en.contains("Flint's Tonic") and notebook_en.contains("1885 inquest") and notebook_en.contains("Ruby"), "English notebook shows new clues and tonic")
 	GameLocale.clear_test_override()
 	saloon.queue_free()
 	await process_frame

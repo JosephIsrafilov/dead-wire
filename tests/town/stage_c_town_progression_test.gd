@@ -45,8 +45,9 @@ func _run() -> void:
 	await process_frame
 	knowledge.learn(&"heard_clara_clinic_key")
 	text = _leads(knowledge, campaign)
-	_check(text.contains("clinic") and not text.contains("spur gate") and not text.contains("inquest"),
-		"Clara adds a lead; inspecting the gate and reading the inquest close theirs")
+	_check(not text.contains("clinic") and not text.contains("spur gate") and not text.contains("inquest")
+		and CaseNotebook.build_text(knowledge, campaign).contains("UNDER SEAL"),
+		"Clara’s lead is sealed; inspecting the gate and reading the inquest close theirs")
 	await _check_street(campaign, knowledge, world)
 	await _check_sterling()
 	GameLocale.clear_test_override()

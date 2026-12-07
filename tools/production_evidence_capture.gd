@@ -151,8 +151,8 @@ func _run() -> void:
 	check(office.operator_seat.is_settled(), "Returned and settled — the hand can resume the copy")
 
 	# 7. Let the live copy finish; read the finished sheet from the chair.
-	await _wait_until(func() -> bool: return session.get_state() == TelegraphSessionController.State.VERIFYING, 6000)
-	check(session.get_state() == TelegraphSessionController.State.VERIFYING, "The copy finished on the live clock")
+	await _wait_until(func() -> bool: return session.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, 6000)
+	check(session.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "The copy finished on the live clock without mandatory inspection")
 	_check_paper_invariants()
 	var viewer := office.document_viewer
 	var paper := office._get_transcript_paper()

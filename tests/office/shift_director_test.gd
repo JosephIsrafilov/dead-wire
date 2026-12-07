@@ -149,9 +149,9 @@ func _run() -> void:
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.COPYING, "t0 leaves the physical copy open"): return
 	if not assert_condition(key.prompt_message == ShiftDirector.PROMPT_FINISHING_COPY, "The key reports the copy being finished"): return
 	_drain_paper(session.transcript_paper)
-	if not assert_condition(session.get_state() == TelegraphSessionController.State.VERIFYING, "Message completion waits for transcript verification"): return
-	if not assert_condition(key.prompt_message == "Query the order — · —", "The key reports the finished copy waiting to be read"): return
-	if not assert_condition(session.mark_transcript_verified(), "Transcript inspection unlocks route deadline"): return
+	if not assert_condition(session.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "The finished training copy opens the route without verification"): return
+	if not assert_condition(key.prompt_message == "Query the order — · —", "The key offers the repeat query even without mandatory verification"): return
+	if not assert_condition(session.can_submit_route(), "Finished copy unlocks the lever"): return
 	if not assert_condition(session.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Message ends awaiting a route"): return
 	if not assert_condition(director.get_phase() == ShiftDirector.Phase.AWAITING_ROUTE, "Director opens the routing deadline"): return
 	if not assert_condition(key.prompt_message == "Query the order — · —", "The key reports the route decision once the copy is verified"): return

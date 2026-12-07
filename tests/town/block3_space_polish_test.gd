@@ -162,11 +162,11 @@ func _run() -> void:
 
 	GameLocale.lock_language_for_test("ru")
 	var nb_ru := CaseNotebook.build_text(knowledge, campaign)
-	_check("колодец" in nb_ru and "Флинта" in nb_ru,
+	_check("Привкус меди" in nb_ru and "Флинта" in nb_ru,
 		"CaseNotebook surfaces TownWell and FlintWagon clues (ru)")
 	GameLocale.lock_language_for_test("en")
 	var nb_en := CaseNotebook.build_text(knowledge, campaign)
-	_check("Town well" in nb_en and "Flint's wagon" in nb_en,
+	_check("Taste of copper" in nb_en and "Flint's wagon" in nb_en,
 		"CaseNotebook surfaces TownWell and FlintWagon clues (en)")
 	GameLocale.lock_language_for_test("ru")
 

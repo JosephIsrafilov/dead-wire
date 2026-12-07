@@ -95,8 +95,9 @@ func _check_pace(office: M1OfficeController) -> void:
 	var three := office.get_node("SilenceThree")
 	_check(two.cloud_after_seconds == 15 and three.slot_index == 2 and three.gutter_after_seconds == 8.5
 		and three.gutter_seconds == 6.5 and three.figure_after_seconds == 14, "Cloud, gutter and figure arrive earlier")
-	_check(office.scenario_1.commit_deadline_seconds == 30 and office.scenario_3.commit_deadline_seconds == 105,
-		"The anomaly has 105 seconds for comparison; normal filing remains at 30")
+	_check(office.scenario_1.commit_deadline_seconds == 0 and office.get_scenario_list()[1].commit_deadline_seconds == 30
+		and office.scenario_3.commit_deadline_seconds == 105,
+		"Training filing is untimed; freight keeps 30 seconds and the anomaly keeps 105")
 
 func _check_layout_and_ink(office: M1OfficeController, area: Rect2) -> void:
 	var viewer := office.document_viewer

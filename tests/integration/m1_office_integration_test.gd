@@ -116,13 +116,13 @@ func _init() -> void:
 	office.session_controller.scheduler.advance_time(office.session_controller.scheduler.get_total_duration_seconds() + 0.01)
 	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.COPYING, "t0 with a live sheet lands in COPYING"): return
 	_drain_paper(paper)
-	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.VERIFYING, "Transmission end waits for transcript verification"): return
+	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Slot 1 opens routing when the physical copy finishes"): return
 
 	office._process(0.0) # Refresh interaction state after manual presentation ticks.
 	# Test TranscriptPaper repeated open with revealed message
 	paper_act.interact()
 	if not assert_condition(viewer.is_open(), "1st interaction with TranscriptPaper opens DocumentViewer"): return
-	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Transcript inspection unlocks routing"): return
+	if not assert_condition(office.session_controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Optional transcript inspection preserves routing"): return
 	if not assert_condition(viewer.body_label.text == "BC TRAIN 17 ON TIME EAST", "Viewer displays the complete Train 17 copy"): return
 	viewer.close_document()
 	viewer._finish_put_down()

@@ -48,6 +48,7 @@ const PROMPT_WIND := "Wind the Register"
 ## Below this tension the feed lags the stylus: new marks stay under the
 ## rollers until the register is wound. Availability never goes backwards.
 const SLACK_TENSION := 0.55
+var spring_run_down_enabled := true
 var spring_tension: float = 1.0
 ## False once the line has closed for the night: the spool stops.
 var line_live: bool = true
@@ -248,7 +249,8 @@ func _process(delta: float) -> void:
 		_stylus.position.y = move_toward(_stylus.position.y, _stylus_target_y, stylus_speed * delta)
 	_advance_winding(delta)
 	if _connected_scheduler != null and line_live and _clockwork_running:
-		spring_tension = maxf(spring_tension - delta / maxf(spring_run_down_seconds, 0.01), spring_floor)
+		if spring_run_down_enabled:
+			spring_tension = maxf(spring_tension - delta / maxf(spring_run_down_seconds, 0.01), spring_floor)
 		if _spool != null:
 			_spool.rotate_object_local(Vector3.UP, spool_turn_rate * _spool_drive * delta)
 		if _wind_interactable != null:

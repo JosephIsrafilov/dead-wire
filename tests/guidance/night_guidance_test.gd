@@ -13,8 +13,8 @@ func _run() -> void:
 		guide._shown.clear()
 		guide.set_context(&"entry", false)
 		guide.advance_guidance(1.0)
-		_check(guide.current_text.contains(GameLocale.pick("с азов", "from the basics")),
-			"Entry explains starting from the basics in " + locale)
+		_check(guide.current_text.contains(GameLocale.pick("стол", "chair")),
+			"Entry points to the chair in " + locale)
 		for phase in [&"open_line", &"answer", &"read_copy", &"route", &"filing"]:
 			guide.set_context(phase, false)
 			_check(guide.current_text.is_empty(), "Changing the task clears the prior thought")

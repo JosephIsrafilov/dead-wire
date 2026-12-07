@@ -64,13 +64,13 @@ func _init() -> void:
 	scheduler.advance_time(30.0)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COPYING, "t0 with unfinished sheet enters COPYING"): return
 	_drain_paper(paper)
-	if not assert_condition(controller.get_state() == TelegraphSessionController.State.VERIFYING, "Finished copy transitions to VERIFYING"): return
+	if not assert_condition(controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Finished training copy goes straight to the lever"): return
 	if not assert_condition(copy_finished_ids.size() == 1 and copy_finished_ids[0] == "baseline_train_17", "copy_finished fired exactly once for the physical sheet"): return
 	if not assert_condition(paper.get_transcript_text() == "BC TRAIN 17 ON TIME EAST", "Paper text set to written_transcript"): return
 	if not assert_condition(paper.is_ready_to_inspect(), "Paper is physically complete"): return
-	if not assert_condition(controller.mark_transcript_verified(), "Transcript verification unlocks routing"): return
-	if not assert_condition(controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Verified transcript transitions to AWAITING_ROUTE"): return
-	if not assert_condition(not controller.mark_transcript_verified(), "Transcript verification is exactly once"): return
+	if not assert_condition(paper.get_paper_scenario_id() == scen1.scenario_id, "The optional sheet remains attributable to Slot 1"): return
+	if not assert_condition(controller.can_submit_route(), "A finished training copy unlocks routing"): return
+	if not assert_condition(not controller.mark_transcript_verified(), "The tutorial slot does not need a verification step"): return
 
 	# Submit correct decision
 	var route_ok := controller.submit_routing_decision("CLEAR EAST")
@@ -229,8 +229,8 @@ func _init() -> void:
 	if not assert_condition(not controller.submit_amendment("WATER"), "Late input cannot file after the deadline"): return
 	if not assert_condition(not world.has_fact("core_hook_filed_water"), "Rejected late input leaves no fact"): return
 
-	# 7. Unread order lapses without pretending it was verified.
-	controller.load_scenario(scen1)
+	# 7. The second order still requires verification and lapses honestly.
+	controller.load_scenario(scen2)
 	controller.start_transmission()
 	scheduler.advance_time(30.0)
 	_drain_paper(paper)
@@ -260,8 +260,8 @@ func _init() -> void:
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COPYING, "t0 lands in COPYING after the return"): return
 	if not assert_condition(controller.get_post_signal_elapsed() == 0.0, "t0 starts the post-signal clock at zero"): return
 	_drain_paper(paper)
-	if not assert_condition(controller.get_state() == TelegraphSessionController.State.VERIFYING, "Returned copy completes into VERIFYING"): return
-	if not assert_condition(controller.mark_transcript_verified(), "Verification unlocks routing after the round trip"): return
+	if not assert_condition(controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Returned training copy completes into AWAITING_ROUTE"): return
+	if not assert_condition(controller.can_submit_route(), "Finished copy unlocks routing after the round trip"): return
 	controller.submit_routing_decision("CLEAR EAST")
 	_file_routed(controller)
 	if not assert_condition(controller.get_state() == TelegraphSessionController.State.COMPLETE, "Round-trip session completes"): return
@@ -298,7 +298,7 @@ func _init() -> void:
 	key.press()
 	scheduler.advance_time(30.0)
 	_drain_paper(paper)
-	if not assert_condition(controller.get_state() == TelegraphSessionController.State.VERIFYING, "Scenario 1 waits for inspection"): return
+	if not assert_condition(controller.get_state() == TelegraphSessionController.State.AWAITING_ROUTE, "Scenario 1 leaves a finished sheet while waiting for the lever"): return
 	controller.load_scenario(scen2)
 	if not assert_condition(paper.is_ready_to_inspect() and paper.get_paper_scenario_id() == "baseline_train_17", "Terminal sheet survives the slot change"): return
 	key.press()

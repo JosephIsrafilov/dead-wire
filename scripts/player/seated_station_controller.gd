@@ -604,7 +604,7 @@ func _refresh_overlay_hud() -> void:
 	if _duty_panel == null:
 		return
 	var modal := _is_fullscreen_modal_open()
-	_duty_panel.visible = not modal
+	_duty_panel.visible = not modal and not _night_one_caption_visible()
 	if _controls_label != null:
 		_controls_label.visible = not modal and current_view == View.DESK
 	if modal:
@@ -618,6 +618,16 @@ func _refresh_overlay_hud() -> void:
 	_duty_sub.text = sub
 	_duty_sub.visible = not sub.is_empty()
 	_update_tooltip_visual()
+
+func _night_one_caption_visible() -> bool:
+	if not SeatedHudCopy.is_night_one(office):
+		return false
+	var murmur := office.get_node_or_null("MurmurCaption") as MurmurCaption
+	var guidance := office.get_node_or_null("NightGuidance") as NightGuidanceController
+	var hank := office.get_node_or_null("HankPrologueBriefing")
+	return (murmur != null and murmur.is_visible_on_screen()) \
+		or (guidance != null and not guidance.current_text.is_empty()) \
+		or (hank != null and hank.is_active())
 
 func _duty_texts() -> Dictionary:
 	return SeatedHudCopy.duty_texts(office, current_view, View)

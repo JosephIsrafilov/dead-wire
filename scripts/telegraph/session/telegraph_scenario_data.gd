@@ -107,7 +107,7 @@ func get_validation_errors() -> PackedStringArray:
 			previous = cue
 
 	var commit_ids := {}
-	if not commit_options.is_empty() and not requires_transcript_verification:
+	if not commit_options.is_empty() and not requires_routing and not requires_transcript_verification:
 		errors.append("commit_options require transcript verification")
 	for option in commit_options:
 		if option == null:

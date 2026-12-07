@@ -4,11 +4,8 @@ const KNOCK := preload("res://audio/sfx/foley/board_door.wav")
 const START_DELAY_SECONDS := 2.20
 const BEAT_SECONDS := 9.2
 const LINES := [
-	["Крейн. Хэнк со двора. Расписание справа на стене. На столе — лампа и ключ: подними фитиль, потом открывай линию.",
-		"Crane. Hank, in the yard. Timetable on the right wall. " +
-		"Raise the desk lamp, then open the wire with the key."],
-	["Семнадцатый пропускай. Товарный семьдесят первый — по Приказу сорок четыре. Держи пост до шести.",
-		"Clear Seventeen. Freight Seventy-One falls under Order Forty-Four. Hold the desk till six."],
+	["Крейн? Это Хэнк. Я во дворе.", "Crane? Hank here. Out in the yard."],
+	["До шести пост твой. Двор я обойду.", "The post is yours till six. I'll make my round."],
 ]
 
 var completed := false

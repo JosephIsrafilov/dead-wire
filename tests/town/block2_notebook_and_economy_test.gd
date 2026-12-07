@@ -136,8 +136,15 @@ func _run() -> void:
 		var text := CaseNotebook.build_text(knowledge, campaign)
 		_check(text.contains("I.") and text.contains("II.") and text.contains("III.") and text.contains("IV."),
 			"CaseNotebook includes all 4 question sections (%s)" % locale)
-		_check(text.contains("P01/W") and text.contains("WATER") and text.contains("$4.00"),
-			"CaseNotebook surfaces P01/W, WATER, and $4.00 rent (%s)" % locale)
+		var seal := GameLocale.pick("ПОД ПЕЧАТЬЮ", "UNDER SEAL")
+		_check(text.contains(seal) and not text.contains("P01/W") and text.contains("WATER") and text.contains("$4.00"),
+			"Known clinic plaque is sealed without disclosing P01/W; WATER and rent stay visible (%s)" % locale)
+		var casebook_reader := KnowledgeStateStore.new()
+		casebook_reader.learn(&"read_crane_casebook_1885")
+		var deep := CaseNotebook.build_text(casebook_reader, campaign)
+		_check(deep.find(seal) >= 0 and deep.find("P01/W") > deep.find(seal),
+			"P01/W appears only in sealed notes after reading the medical casebook (%s)" % locale)
+		casebook_reader.free()
 		_check(not text.contains("NEVER_LEAK_THIS"),
 			"CaseNotebook never leaks WorldState-only facts (%s)" % locale)
 		_check(BoardingHouseRoomController.build_case_notebook_text(knowledge, campaign) == text,
@@ -170,8 +177,8 @@ func _run() -> void:
 		_check(not world.has_fact(fact), "%s is not inferred into WorldState by the notebook" % fact)
 	GameLocale.lock_language_for_test("en")
 	var progress_copy := CaseNotebook.build_text(knowledge, campaign)
-	_check(progress_copy.contains("E.C.") and progress_copy.contains("4th mile") and progress_copy.contains("[3/3"),
-		"Notebook presents the inquest and brakeman clues with visible progress")
+	_check(progress_copy.contains("E.C.") and progress_copy.contains("mile 4") and not progress_copy.contains("[3/3"),
+		"Notebook presents both clues without a solved verdict")
 
 	# 4a. Live [J] toggle & street clue logging in BlackCreekExterior
 	GameLocale.lock_language_for_test("ru")

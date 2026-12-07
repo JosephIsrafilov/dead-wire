@@ -61,7 +61,7 @@ func _exercise_case(context: String, click: bool) -> void:
 	_receive(0)
 	_open_copy()
 	await _settle()
-	_check(session.get_state() == State.VERIFYING and tape.visible and not take_pen.visible,
+	_check(session.get_state() == State.AWAITING_ROUTE and tape.visible and not take_pen.visible,
 		"Booked copy offers tape, not pen (%s)" % context)
 	_check(tape.text == ("[T] Лента регистра" if click else "[T] Register Tape"), "Tape button is localized (%s)" % context)
 	_layout(true, context)

@@ -478,20 +478,25 @@ func _run_watch() -> void:
 			_check(not _rules.block_occupied and _rules.party_log.size() == 1
 				and _rules.party_log[0].raw_text == "DN RS 17 TIME AUD", "First watch bulletin is atmospheric only")
 		_session.telegraph_key.press()
-		if not _check(_until(func() -> bool: return _session.get_state() == State.VERIFYING, 90.0),
+		var post_copy := State.AWAITING_ROUTE if slot == 0 else State.VERIFYING
+		if not _check(_until(func() -> bool: return _session.get_state() == post_copy, 90.0),
 			"Signal and hand finish slot %d" % (slot + 1)):
 			return
 		if slot < 2:
 			var board := _office.routing_board
-			_check(not board.throw_direct_route("CLEAR EAST"), "An unread copy still rejects a direct route")
-			_check(_session.mark_transcript_verified(), "Booked order is inspected before routing")
+			if slot == 1:
+				_check(not board.throw_direct_route("CLEAR EAST"), "An unread freight copy still rejects a direct route")
+				_check(_session.mark_transcript_verified(), "Freight order is inspected before routing")
+			else:
+				_check(_session.can_submit_route(), "Slot 1 offers the lever without a document gate")
+				_check(_session.transcript_paper.is_ready_to_inspect(), "Slot 1 leaves the physical copy readable")
 			if slot == 0:
 				var memo := _office.get_node("TrackBlockBoard") as TrackBlockBoard
 				memo._busy[0] = true
 				_check(not board._memo_stops("CLEAR EAST")
 					and not bool(_world.get_fact(WireDispatchRules.BLOCK_FACT, false)),
 					"An occupied hidden memo cannot stop the Night 1 release")
-			_check(board.throw_direct_route("CLEAR EAST" if slot == 0 else "HOLD"), "Direct route accepted after inspection")
+			_check(board.throw_direct_route("CLEAR EAST" if slot == 0 else "HOLD"), "Direct route accepted after the applicable copy step")
 		else:
 			var scenario := _session.get_current_scenario()
 			_check(scenario.transmission_data.true_message == "MJ WATER" and

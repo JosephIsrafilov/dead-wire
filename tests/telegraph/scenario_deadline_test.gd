@@ -71,6 +71,10 @@ func _run() -> void:
 
 	var plain: TelegraphScenarioData = load("res://data/scenarios/m1_scenario_1_baseline.tres")
 	controller.load_scenario(plain)
+	if not assert_condition(controller.get_commit_deadline_seconds() == 0.0, "Slot 1 explicitly disables its filing deadline"): return
+	var unauthored := plain.duplicate() as TelegraphScenarioData
+	unauthored.commit_deadline_seconds = -1.0
+	controller.load_scenario(unauthored)
 	if not assert_condition(is_equal_approx(controller.get_commit_deadline_seconds(), 30.0), "An unauthored scenario uses the session fallback"): return
 
 	for node in [controller, scheduler, key, paper, world, knowledge]:
