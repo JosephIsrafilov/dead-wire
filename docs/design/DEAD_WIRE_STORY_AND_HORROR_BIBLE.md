@@ -4,7 +4,7 @@
 **Витринное название:** **`FORM 19`** *(внутренний репозиторий: `dead-wire`)*
 **Время действия:** Понедельник, **14 апреля** — Воскресенье, **20 апреля 1890 года** *(ровно 4,5 года после катастрофы 14 октября 1885 г.)*.
 **Целевой масштаб:** насыщенная авторская кампания (~**4–6+ часов** с живым салуном «Медный Мул», «Серебряной Шпорой», «Фаро-Дуэлью», костями, городскими встречами, 6 ночами, 6 днями и Воскресным телеграфным судом).
-**Связанные документы:** [`DEAD_WIRE_CHARACTER_DOSSIERS.md`](./DEAD_WIRE_CHARACTER_DOSSIERS.md) *(13 фигур)*, [`BLACK_CREEK_TOWN_AND_DAYTIME_DESIGN.md`](./BLACK_CREEK_TOWN_AND_DAYTIME_DESIGN.md) *(город и азарт)*, [`DIRECTOR_AND_PRODUCER_BIBLE.md`](./DIRECTOR_AND_PRODUCER_BIBLE.md) *(режиссура и PSX-анимация)*, [`ACTIVE_ROADMAP.md`](../plans/next/ACTIVE_ROADMAP.md) *(7-этапный Мастер-план)*.
+**Связанные документы:** [`DEAD_WIRE_CHARACTER_DOSSIERS.md`](./DEAD_WIRE_CHARACTER_DOSSIERS.md) *(13 фигур)*, [`BLACK_CREEK_TOWN_AND_DAYTIME_DESIGN.md`](./BLACK_CREEK_TOWN_AND_DAYTIME_DESIGN.md) *(город и азарт)*, [`DIRECTOR_AND_PRODUCER_BIBLE.md`](./DIRECTOR_AND_PRODUCER_BIBLE.md) *(режиссура и PSX-анимация)*, [`ACTIVE_ROADMAP.md`](../ROADMAP.md) *(7-этапный Мастер-план)*.
 
 ---
 

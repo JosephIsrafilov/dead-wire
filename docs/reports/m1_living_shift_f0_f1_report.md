@@ -2,7 +2,7 @@
 
 ## Phase / date / HEAD / working-tree changes
 
-- Phase: F0 (fresh baseline) + F1 (honest interaction), first bounded pass per `docs/m1_living_shift_plan.md` §10/§14.
+- Phase: F0 (fresh baseline) + F1 (honest interaction), first bounded pass per `docs/archive/m1_living_shift_plan.md` §10/§14.
 - Date: 2026-09-19.
 - HEAD: `70a89675036eaf9fdcc742c513a12fa8c95c1c60` (matches the plan's verified base).
 - Working tree: only the files listed below; untracked user dirs (`sites/`, `.serena/`, `.DS_Store`) untouched.

@@ -423,7 +423,7 @@
 
 ## Статус после Фазы 1 (2026-10-16)
 
-Выполнено по `docs/plans/next/PHASE1_HOOK_LEGIBILITY_PROMPT.md` + хвосты closeout; полный прогон 98 suites / 2994 assertions / 0 FAIL, lint чистый, boot exit 0. Рабочее дерево не закоммичено.
+Выполнено по `docs/archive/PHASE1_HOOK_LEGIBILITY_PROMPT.md` + хвосты closeout; полный прогон 98 suites / 2994 assertions / 0 FAIL, lint чистый, boot exit 0. Рабочее дерево не закоммичено.
 
 | Пункт | Статус | Чем закрыт |
 |---|---|---|

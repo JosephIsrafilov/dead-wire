@@ -1,6 +1,6 @@
 # DEAD WIRE — hand anatomy: defects measured before the fix
 
-Date: 2026-10-08. Diagnostic pass for `docs/plans/next/2026-10-08_HAND_ANATOMY_BRIEF.md`.
+Date: 2026-10-08. Diagnostic pass for `docs/archive/2026-10-08_HAND_ANATOMY_BRIEF.md`.
 All numbers come from `tools/debug_hand_*.gd` probes run against the working copy
 (uncommitted hand pass over `310b194`), not from reading the code.
 

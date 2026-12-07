@@ -5,7 +5,7 @@
 **Статус:** задание на следующий проход. Новые внешние ассеты в этом исследовании не скачаны и не подключены.
 **Приоритет:** рука → композиция комнаты/окна → рабочая доска → документы → предметное наполнение → звук.
 
-Документ уточняет F3 и часть F4/F5 плана `docs/m1_living_shift_plan.md`. Код F1/F2 и corrections R1–R9 сохраняются; их полный повторный аудит сюда не входит.
+Документ уточняет F3 и часть F4/F5 плана `docs/archive/m1_living_shift_plan.md`. Код F1/F2 и corrections R1–R9 сохраняются; их полный повторный аудит сюда не входит.
 
 ## 1. Новое решение владельца
 
@@ -280,7 +280,7 @@ Matched before/after: одинаковые gameplay anchors/позы, FOV, rende
 
 ## 12. Готовый implementation prompt
 
-> Выполни визуальный и пространственный проход DEAD WIRE M1 по `docs/art/m1_asset_quality_pass.md`, сохраняя `docs/m1_living_shift_plan.md` и F1/F2 corrections.
+> Выполни визуальный и пространственный проход DEAD WIRE M1 по `docs/art/m1_asset_quality_pass.md`, сохраняя `docs/archive/m1_living_shift_plan.md` и F1/F2 corrections.
 >
 > Владелец явно разрешил бесплатные CC0/Public Domain модели, textures и SFX в runtime. Старое правило «только reference» отменено для этого прохода. Используй конкретные A01–A08/S01–S06/M01 из документа; не ограничивайся их перечислением.
 >

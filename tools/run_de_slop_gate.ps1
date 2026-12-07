@@ -22,7 +22,7 @@ $results = [Collections.Generic.List[string]]::new()
 $fail = 0
 $passTotal = 0
 $prefix = @('--headless','--audio-driver','Dummy','--path',$Root)
-$names = (Select-String -Encoding UTF8 '^   - `(tests/.+_test\.gd)`' 'docs/plans/next/GOAL_P2_3_SHERIFF_AND_P3_CORE.md' | ForEach-Object {$_.Matches[0].Groups[1].Value})
+$names = (Select-String -Encoding UTF8 '^   - `(tests/.+_test\.gd)`' 'docs/archive/GOAL_P2_3_SHERIFF_AND_P3_CORE.md' | ForEach-Object {$_.Matches[0].Groups[1].Value})
 $names = @($names) + @(
     'tests/npc/psx_npc_pipeline_test.gd', 'tests/dialogue/living_cinema_dialogue_test.gd',
     'tests/town/copper_mule_saloon_stability_test.gd', 'tests/town/saloon_bar_service_test.gd',

@@ -1,6 +1,6 @@
 # DEAD WIRE — hand anatomy pass: what changed and what it proves
 
-Date: 2026-10-08. Executed against `docs/plans/next/2026-10-08_HAND_ANATOMY_BRIEF.md`.
+Date: 2026-10-08. Executed against `docs/archive/2026-10-08_HAND_ANATOMY_BRIEF.md`.
 Scope kept: hand / cuff / sleeve meshes, the generator, `transcript_paper.tscn`,
 `writer_hand_test`. No movement controller, room, HUD, audio, scenarios or new WAVs.
 

@@ -10,7 +10,7 @@
 
 **Дата:** 2026-09-19 (финальная сессия).
 **База:** HEAD `70a8967` + uncommitted working tree (F1/F2 + corrections R1–R9 + этот pass).
-**Документы-задания:** `docs/art/m1_asset_quality_pass.md` (V0–V7), `docs/m1_living_shift_plan.md` (F3-остатки в рамках разрешения), `docs/reports/m1_living_shift_f1_f2_review.md`.
+**Документы-задания:** `docs/art/m1_asset_quality_pass.md` (V0–V7), `docs/archive/m1_living_shift_plan.md` (F3-остатки в рамках разрешения), `docs/reports/m1_living_shift_f1_f2_review.md`.
 **Честная рамка:** визуальную оценку кадров и прослушивание WAV модель сделать не может (нет image/audio ввода); все такие пункты явно помечены `pending human`. Инженерные проверки — реальные прогоны этого build.
 
 ---

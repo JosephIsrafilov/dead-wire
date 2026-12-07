@@ -11,7 +11,7 @@
 2. docs/research/first_night_2026-10-12_crash_review/offline_dump_analysis.json
 3. docs/research/first_night_2026-10-12_crash_review/disassembly.txt
 4. docs/research/first_night_2026-10-12_crash_review/upstream_117991_files.json
-5. docs/plans/2026-10-12_BETA_REVIEW_REMAINDER.md
+5. docs/archive/2026-10-12_BETA_REVIEW_REMAINDER.md
 
 Новый независимый review уже проверил 21 packager test, ZIP CRC/hash/EXE/PCK и 546 PCK entries. Не переписывай packager заново и не гоняй full regression до конкретного исправления.
 

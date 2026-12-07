@@ -821,7 +821,7 @@ Do not skip forward just because later systems sound more interesting.
 
 # 25. CURRENT DEVELOPMENT STATUS
 
-Status as of 2026-09-26 (history in `docs/reports/`, latest in `docs/plans/2026-09-21_SESSION_HANDOVER.md`):
+Status as of 2026-09-26 (history in `docs/reports/`, latest in `docs/archive/2026-09-21_SESSION_HANDOVER.md`):
 
 - M1 implementation order §24 steps 01–19 are built: office, controller, interaction, WorldState /
   KnowledgeState, debug inspector, American Morse model + scheduler, sounder, transcript paper with
@@ -829,7 +829,7 @@ Status as of 2026-09-26 (history in `docs/reports/`, latest in `docs/plans/2026-
 - tape register (objective MARK/GAP record) is built as the third renderer of the scheduler;
 - horror layer (6 nights + Sunday trial) is designed and approved, not yet implemented;
 - regression: 38 suites, 0 failures;
-- visual acceptance is **not** passed: see `docs/plans/2026-09-26-production-value-pass.md`;
+- visual acceptance is **not** passed: see `docs/archive/2026-09-26-production-value-pass.md`;
 - step 20 (external playtest) is still open.
 
 Current office layout intent:
@@ -857,7 +857,7 @@ The immediate development step is:
 **M1 PRODUCTION VALUE SLICE**
 
 One moment — seated at the desk, first transmission of Night 1 — brought to release quality
-(§3.7, §35) before Nights 2–6 are built. Plan: `docs/plans/2026-09-26-production-value-pass.md`.
+(§3.7, §35) before Nights 2–6 are built. Plan: `docs/archive/2026-09-26-production-value-pass.md`.
 
 Then: external playtest (§24 step 20) on that slice, then horror layer step 2 (night_index + directives).
 

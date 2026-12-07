@@ -2,7 +2,7 @@
 
 **Дата:** 2026-09-19 (вечер, вторая сессия).
 **База:** HEAD `70a8967` + working tree после H1–H9 (сохранён; F1/F2, R1–R9, H1–H9 не откатывались).
-**Задание:** `docs/m1_quality_finish_prompt.md` + `docs/m1_quality_finish_plan.md` (P0–P5).
+**Задание:** `docs/archive/m1_quality_finish_prompt.md` + `docs/archive/m1_quality_finish_plan.md` (P0–P5).
 **Промежуточный baseline перед началом:** 34 suites / 1637 / 0 — подтверждён свежим запуском.
 
 ---

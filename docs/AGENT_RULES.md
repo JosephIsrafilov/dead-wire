@@ -3,7 +3,7 @@
 This file is the working contract for Claude, Codex, Gemini, Cursor, Copilot or any other
 agent that touches this repository. `AGENTS.md` holds the commands and invariants; this file
 holds **how to work here**. If they conflict, the invariants in `AGENTS.md` win, then this file,
-then `docs/plans/next/ACTIVE_ROADMAP.md`.
+then `docs/ROADMAP.md`.
 
 The owner (Yusif) reads Russian. Talk to him in Russian. Code and code comments stay in English.
 
@@ -141,10 +141,10 @@ The owner judges taste. The agent proposes, shows and waits.
 
 ## 7. Scope
 
-- Follow `docs/plans/next/ACTIVE_ROADMAP.md` in order. If a sub-task needs a major unexpected
+- Follow `docs/ROADMAP.md` in order. If a sub-task needs a major unexpected
   system, propose it to the owner first.
 - M1 Night 1 is complete and ready for playtest. Development now moves into **M2** following
-  `docs/plans/next/ACTIVE_ROADMAP.md` v4.1 (`P1 → P7`) and `docs/design/BLACK_CREEK_TOWN_AND_DAYTIME_DESIGN.md`:
+  `docs/ROADMAP.md` v4.1 (`P1 → P7`) and `docs/design/BLACK_CREEK_TOWN_AND_DAYTIME_DESIGN.md`:
   - **M2-A:** dawn walk home + Elias's boarding-house sleep transition;
   - **M2-B1–B3:** sunlit daytime Black Creek (`140 × 75 m`, **9 enterable interiors** including Sheriff's Office
     & Calaboose and Chapel + exterior landmarks), led by *The Copper Mule* Saloon (drinking, bartender
@@ -162,8 +162,9 @@ The owner judges taste. The agent proposes, shows and waits.
 - **Don't create new review, audit, report or "evidence" documents** unless the owner asks. Your
   report goes in the chat.
 - Keep only the living docs current (`AGENTS.md`, `docs/AGENT_RULES.md`, `docs/HANDOVER.md`,
-  `docs/plans/next/ACTIVE_ROADMAP.md`): tick completed steps and update facts when they change.
-- Frames, logs and builds scratch artifacts go to `.dream-loop/` or `test_logs/` (outside git).
+  `docs/ROADMAP.md`): tick completed steps and update facts when they change.
+- Keep proposals in `docs/plans/` and move superseded plans and dated handovers to `docs/archive/`.
+- Frames and logs go to `.dream-loop/` or `test_logs/` (outside Git).
   Release `.zip` archives go to `builds/windows-beta/`.
 
 ## 9. Git
@@ -174,7 +175,7 @@ The owner judges taste. The agent proposes, shows and waits.
   `git -c user.name="Yusif Israfilov(Kaiser)" -c user.email="113928967+JosephIsrafilov@users.noreply.github.com" commit …`
 - Small commits, one task each. Subject: `feat:`/`fix:`/`refactor:`/`test:`/`docs:`/`chore:`,
   in the game's voice. Body ends with real verified check numbers.
-- The owner pushes. Don't push, don't rewrite history.
+- The owner pushes by default. Push only when explicitly requested. Never rewrite history.
 
 ## 10. Environment (Windows machine)
 

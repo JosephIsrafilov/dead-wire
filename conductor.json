@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "setup": "bin/conductor-setup",
-    "run": "script/server"
+    "setup": "tools/conductor-setup",
+    "run": "tools/conductor-run"
   }
 }

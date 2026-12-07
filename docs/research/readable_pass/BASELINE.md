@@ -50,8 +50,8 @@ Untracked paths (66; directories shown as reported by git):
 - `assets/models/instruments_v1/`
 - `assets/textures/instruments_v1/`
 - `docs/art/state_2026-10-10/`
-- `docs/plans/2026-10-10_INSTRUMENT_FIRST.md`
-- `docs/plans/2026-10-10_MECHANICS_EVIDENCE_CHOICE.md`
+- `docs/archive/2026-10-10_INSTRUMENT_FIRST.md`
+- `docs/archive/2026-10-10_MECHANICS_EVIDENCE_CHOICE.md`
 - `docs/research/mechanics_2026-10-10/`
 - `findings.md`
 - `progress.md`

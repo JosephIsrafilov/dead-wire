@@ -49,7 +49,7 @@ Image review endpoint404, поэтому художественная/эмоци
 
 ## Gameplay brainstorm (план, не реализация)
 
-`docs/plans/2026-10-10_INSTRUMENT_FIRST.md`:verify→commit, neutral filing/amendment input,
+`docs/archive/2026-10-10_INSTRUMENT_FIRST.md`:verify→commit, neutral filing/amendment input,
 обучение независимой сверке обычной работой, контактные следы решений, тот же лист при
 подъёме, tension от необходимости отвернуться и осмысленная тишина без chores. Следующий
 полноценный patch:P0neutral choices+amendment input/outcome; простая замена captions с

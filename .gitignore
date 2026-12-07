@@ -71,3 +71,6 @@ docs/**/*.wav
 /scratch/
 /session-*.md
 /tmp*/
+
+# Python test cache
+.pytest_cache/

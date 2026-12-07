@@ -2,7 +2,7 @@
 
 **Статус:** Каноническая дизайн-библия этапов **M2–M3** (синхронизировано с **Каноном v3.0**, 2026-11-23).
 **Витринное название игры:** **FORM 19** *(внутренний код проекта и репозиторий: dead-wire)*
-**Связанные документы:** [`DEAD_WIRE_GDD_v1.0.md`](./DEAD_WIRE_GDD_v1.0.md), [`DEAD_WIRE_STORY_AND_HORROR_BIBLE.md`](./DEAD_WIRE_STORY_AND_HORROR_BIBLE.md) *(v3.0)*, [`DEAD_WIRE_CHARACTER_DOSSIERS.md`](./DEAD_WIRE_CHARACTER_DOSSIERS.md) *(13 фигур)*, [`ACTIVE_ROADMAP.md`](../plans/next/ACTIVE_ROADMAP.md).
+**Связанные документы:** [`DEAD_WIRE_GDD_v1.0.md`](./DEAD_WIRE_GDD_v1.0.md), [`DEAD_WIRE_STORY_AND_HORROR_BIBLE.md`](./DEAD_WIRE_STORY_AND_HORROR_BIBLE.md) *(v3.0)*, [`DEAD_WIRE_CHARACTER_DOSSIERS.md`](./DEAD_WIRE_CHARACTER_DOSSIERS.md) *(13 фигур)*, [`ACTIVE_ROADMAP.md`](../ROADMAP.md).
 **Цель документа:** задать единый архитектурный, исторический, визуальный, звуковой, геймплейный и технический фундамент кампании **`FORM 19`** (6 ночей + 6 дней включая «Тихую субботу» + Воскресный суд, **~4–6+ часов** живой игры), где тёплый, смешной, солнечный дневной городок 1890 года в Скалистых горах Колорадо (с салуном, выпивкой, «Серебряной Шпорой», «Фаро-Дуэлью 1890», костями и колоритными жителями) бьёт резким контрастом по тесной керосиновой жути ночных дежурств.
 
 ---

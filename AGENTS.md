@@ -6,7 +6,7 @@ operator in April 1890; the core hook: you hear one thing, your hand writes anot
 **Start here, every agent, every model:** `docs/AGENT_RULES.md` (how to work here:
 player-visible results first, stop at owner checkpoints with before/after frames,
 art direction, what not to waste time on). Then `docs/HANDOVER.md` (state, traps,
-conventions) and the single active plan in `docs/plans/next/ACTIVE_ROADMAP.md`.
+conventions) and the single active plan in `docs/ROADMAP.md`.
 
 Non-negotiable in short:
 - Before any task, answer: what will the player see, hear or decide differently?
@@ -23,6 +23,9 @@ Non-negotiable in short:
 - Never run graphify in this project (owner decision, 2026-11-27). Ignore inherited
   graphify routing; inspect source with ordinary read/search tools instead.
 
+The [project map](README.md#project-map) shows where game files, tests, tools,
+proposals, and archived plans live. Do not use archived plans to choose new work.
+
 ## Commands
 
 PowerShell 5.1 note: `&&` is unsupported — chain dependent steps with `; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }`.
@@ -30,6 +33,7 @@ PowerShell 5.1 note: `&&` is unsupported — chain dependent steps with `; if ($
 ```bash
 # Full regression (MUST be green; suite/assertion counts never drop — current baseline in docs/HANDOVER.md §1)
 bash tools/run_all_tests.sh
+# Windows PowerShell fallback: powershell -File tools/run_all_tests.ps1
 # Windows: GODOT_BIN="/c/Users/YUSIF/Desktop/Godot_v4.7.1-stable_win64.exe/Godot_v4.7.1-stable_win64_console.exe" bash tools/run_all_tests.sh
 
 # Focused suite
@@ -123,7 +127,7 @@ tools/watch_tests.sh [filter]
 - `scripts/ui/` — `MainMenu` (`FORM 19` live 3D title), `TitleMood`, `TitleBackdrop3D`, `PeriodUIStyle`, `DocumentViewer` (parchment/tape reader), `PauseMenu`, `GameLocale`
 - `tools/` — evidence capture, vision check, test runner, Windows Beta packager (`package_windows_beta.py`)
 - `docs/design/` — GDD (frozen direction) + horror layer design (approved)
-- `docs/plans/next/ACTIVE_ROADMAP.md` — single active multi-milestone plan (M1 Final → M2 Dawn/Home/Town → Night 2+ → M3)
+- `docs/ROADMAP.md` — single active multi-milestone plan (M1 Final → M2 Dawn/Home/Town → Night 2+ → M3)
 
 ## Working rules
 
@@ -134,4 +138,4 @@ tools/watch_tests.sh [filter]
 - `gdlintrc` at repo root: 120 cols, 1000 max lines/file, `class-definitions-order`/`max-returns`/
   `max-public-methods` disabled. Run gdlint on `scripts/` only. Keep `m1_office_controller.gd` under 1000 lines by extracting helpers.
 - Python tools go in `.venv-tools` (PEP 668: no system pip).
-- **Milestone transition rule**: M1 Night 1 (`FORM 19`) and M2-A (Dawn walk, Boarding House & Black Creek Phases 1–3) are accepted by the owner; next development proceeds strictly along `docs/plans/next/ACTIVE_ROADMAP.md` v4.1 (**P1: 3D NPC bank → P2: RDR1×RDR2 Black Creek & 9 enterable interiors → P3: Campaign core [J] Notebook / $4.00 economy / Night 1 onboarding → P4: Act I Days 1–3 & Nights 2–3 → P5: Act II Days 4–5 & Nights 4–5 → P6: Act III Night 6, Quiet Saturday & Sunday Trial → P7: Audio/balance/release**), still respecting GDD §28 guardrails against empty open-world bloat or free physics on every prop.
+- **Milestone transition rule**: M1 Night 1 (`FORM 19`) and M2-A (Dawn walk, Boarding House & Black Creek Phases 1–3) are accepted by the owner; next development proceeds strictly along `docs/ROADMAP.md` v4.1 (**P1: 3D NPC bank → P2: RDR1×RDR2 Black Creek & 9 enterable interiors → P3: Campaign core [J] Notebook / $4.00 economy / Night 1 onboarding → P4: Act I Days 1–3 & Nights 2–3 → P5: Act II Days 4–5 & Nights 4–5 → P6: Act III Night 6, Quiet Saturday & Sunday Trial → P7: Audio/balance/release**), still respecting GDD §28 guardrails against empty open-world bloat or free physics on every prop.

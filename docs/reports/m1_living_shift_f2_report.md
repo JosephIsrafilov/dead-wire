@@ -2,7 +2,7 @@
 
 ## Phase / date / HEAD / working-tree changes
 
-- Phase: F2 (complete writing and consequence contract), per `docs/m1_living_shift_plan.md` §10 F2, implementing §3, §4.2, terminal partial from §5.1, minimal lapsed/route facts from §7.
+- Phase: F2 (complete writing and consequence contract), per `docs/archive/m1_living_shift_plan.md` §10 F2, implementing §3, §4.2, terminal partial from §5.1, minimal lapsed/route facts from §7.
 - Date: 2026-09-19.
 - HEAD: `70a89675036eaf9fdcc742c513a12fa8c95c1c60` (uncommitted working tree on top; F0+F1 report covers the earlier interaction pass).
 - Working-tree changes: the files listed below; user's untracked dirs untouched.

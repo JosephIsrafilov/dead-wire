@@ -16,9 +16,9 @@
 
 ## С чего начать
 
-1. `AGENTS.md`, `docs/HANDOVER.md`, `docs/plans/next/00_INDEX.md`.
+1. `AGENTS.md`, `docs/HANDOVER.md`, `docs/archive/00_INDEX.md`.
 2. `docs/reports/2026-10-08_NATURALNESS_DREAD_AUDIT.md`.
-3. `docs/plans/next/2026-10-08_HAND_ANATOMY_BRIEF.md` — контекст, не продолжать старую подгонку вслепую.
+3. `docs/archive/2026-10-08_HAND_ANATOMY_BRIEF.md` — контекст, не продолжать старую подгонку вслепую.
 4. Просмотреть `docs/art/state_2026-10-08/hand_anatomy/after/` и `hand_rebuild/before/`.
 5. `tools/build_writer_hand.gd`, `tests/telegraph/writer_hand_test.gd`, `scenes/telegraph/transcript_paper.tscn`, существующий WriterRig и тесты.
 6. Godot import на свежем checkout, затем регрессия. `.venv-tools` и машинные MCP не переносятся Git: использовать среду нового устройства, не копировать абсолютные пути macOS. Если RTK отсутствует — установить/согласовать альтернативу; не предполагать наличие всех инструментов.

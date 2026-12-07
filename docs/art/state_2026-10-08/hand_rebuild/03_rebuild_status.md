@@ -2,7 +2,7 @@
 
 Date: 2026-10-08. Branch: `codex/hand-rebuild-handoff`.
 Executor: a fresh pass on the device-handoff checkpoint, per
-`docs/reports/2026-10-08_DEVICE_HANDOFF.md` and `docs/plans/next/2026-10-08_HAND_ANATOMY_BRIEF.md`.
+`docs/reports/2026-10-08_DEVICE_HANDOFF.md` and `docs/archive/2026-10-08_HAND_ANATOMY_BRIEF.md`.
 
 ## Bottom line
 
