@@ -38,6 +38,11 @@ func _run() -> void:
 			only = arg.trim_prefix("--only=")
 	if only in ["", "form"]:
 		await _bake("res://materials/style_tests/textures/psx/form_night_copy.png", FORM_PX, _paper_image(FORM_PX, 11, Color(0.82, 0.76, 0.62)), _night_copy)
+	if only == "train_orders":
+		await _bake("res://materials/style_tests/textures/psx/form_19_green.png", FORM_PX,
+			_paper_image(FORM_PX, 11, Color(0.70, 0.77, 0.62)), _night_copy.bind("FORM 19"))
+		await _bake("res://materials/style_tests/textures/psx/form_31_yellow.png", FORM_PX,
+			_paper_image(FORM_PX, 11, Color(0.85, 0.76, 0.52)), _night_copy.bind("FORM 31"))
 	if only in ["", "card"]:
 		await _bake("res://materials/style_tests/textures/psx/card_morse_stock.png", Vector2i(256, 256), _paper_image(Vector2i(256, 256), 23, Color(0.76, 0.66, 0.48)), _card_stock)
 	if only in ["", "map"]:
@@ -131,13 +136,13 @@ func _frame(parent: Node, rect: Rect2, thickness: float, color: Color) -> void:
 	parent.add_child(r)
 
 ## The railway's night copy blank.
-func _night_copy(vp: Node, px: Vector2) -> void:
+func _night_copy(vp: Node, px: Vector2, heading: String = "NIGHT  COPY") -> void:
 	var w := px.x
 	_frame(vp, Rect2(10, 10, w - 20, px.y - 20), 1.0, INK_PRINT.lerp(Color(0.8, 0.75, 0.6), 0.35))
 	_label(vp, "BLACK CREEK & WESTERN RAILWAY", Vector2(0, 16), 17, HORIZONTAL_ALIGNMENT_CENTER, w, INK_PRINT, true)
 	_label(vp, "TELEGRAPH  DEPARTMENT", Vector2(0, 38), 11, HORIZONTAL_ALIGNMENT_CENTER, w, INK_PRINT, true)
 	_line(vp, Vector2(w * 0.3, 55), w * 0.4, 1.0, INK_PRINT)
-	_label(vp, "NIGHT  COPY", Vector2(0, 58), 13, HORIZONTAL_ALIGNMENT_CENTER, w, INK_PRINT, true)
+	_label(vp, heading, Vector2(0, 58), 13, HORIZONTAL_ALIGNMENT_CENTER, w, INK_PRINT, true)
 	# Header fields.
 	var fy := 84.0
 	_label(vp, "No.", Vector2(22, fy), 10, HORIZONTAL_ALIGNMENT_LEFT, 40)

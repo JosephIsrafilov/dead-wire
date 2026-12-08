@@ -23,6 +23,7 @@ const KEY_REST_DELAY := 2.5
 # The sculpt's ulnar heel and the underside of the cuff lip.
 const PALM_SUPPORT := Vector3(0.0226, -0.0263, 0.0012)
 const CUFF_SUPPORT := Vector3(0.0213, -0.0270, -0.006)
+const STOW_OFFSET := Vector3(0.16, 0.02, 0.34)
 
 var state := HandState.HIDDEN
 var cramp_weight := 0.0
@@ -56,7 +57,7 @@ var _next_beat := 0
 var _cooldown := 0.0
 var _quiet_input_age := 0.0
 var _age := 0.0
-var _reveal := 0.0
+var _presence := 0.0
 var _key_blend := 0.0
 var _idle_at_key_age := 0.0
 var _key_rest := 0.0
@@ -188,9 +189,6 @@ func _process(delta: float) -> void:
 	if _hidden():
 		_hide_hand()
 		return
-	var visible_hand := model.visible
-	model.show()
-	_reveal = move_toward(_reveal, 1.0, delta / 0.14)
 	var writing := _rig.is_active()
 	var seizing := _cramp.is_cramp_delay_active() or _amendment._cramp_hold > 0.0
 	var keying := _key.get_press_amount() > 0.02 or _key.is_held() or _sender._is_keying
@@ -220,12 +218,23 @@ func _process(delta: float) -> void:
 	cramp_weight = minf(1.0, intensity + (0.35 if false_word_active else 0.0) + spasm)
 	_key_blend = move_toward(_key_blend, float(keying and not seizing), delta / 0.06)
 	_write_blend = move_toward(_write_blend, float(writing), delta / 0.14)
+	if state == HandState.IDLE_AT_KEY:
+		_presence = move_toward(_presence, 0.0, delta / 0.22)
+		if _presence <= 0.001:
+			model.hide()
+			_pen.hide()
+			return
+	else:
+		var enter_time := 0.055 if keying or seizing else (0.015 if state == HandState.UNCONSCIOUS_TAP else 0.14)
+		_presence = move_toward(_presence, 1.0, delta / enter_time)
+	var was_visible := model.visible
+	model.show()
 	_pen.visible = writing
 	if writing:
 		_resting_pen.hide()
 		_update_writing()
 	else:
-		_update_at_key(visible_hand, delta)
+		_update_at_key(was_visible, delta)
 
 func _hidden() -> bool:
 	if not _office.operator_seat.is_settled() or _station.current_view != SeatedStationController.View.DESK:
@@ -284,23 +293,23 @@ func _update_at_key(was_visible: bool, delta: float) -> void:
 	var calling := _office.shift_director.get_phase() == ShiftDirector.Phase.CALLING
 	_idle_at_key_age = _idle_at_key_age + delta if state == HandState.IDLE_AT_KEY and not calling else 0.0
 	_key_rest = move_toward(_key_rest, float(_idle_at_key_age >= KEY_REST_DELAY), delta / 0.65)
-	_key_ready = move_toward(_key_ready, 0.55 if calling else 0.0, delta / 0.20)
-	var work := maxf(_key_blend, _key_ready) if cramp_weight == 0.0 else 0.0
+	_key_ready = move_toward(_key_ready, 0.0, delta / 0.20)
+	var work := _key_blend if cramp_weight == 0.0 else 0.0
 	var beat := _tap_weight() if tap else 0.0
 	_set_pose(&"idle_at_key", &"tap_finger" if tap else &"key_press", beat if tap else work, cramp_weight)
 	var tremor := sin(_age * TAU * 19.0) * cramp_weight
-	var pitch := -0.115 if tap else lerpf(0.04, -0.19, work)
-	var roll := lerpf(0.32, 0.045, work) + tremor * 0.038
-	var basis := KEY_BASIS * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.FORWARD, roll)
+	var pitch := -0.115 if tap else lerpf(-0.055, -0.19, work)
+	var roll := lerpf(0.32 if tap else 0.115, 0.045, work) + tremor * 0.038
+	var key_yaw := Basis(Vector3.UP, lerpf(0.22, 0.13, work)) if not tap else KEY_BASIS
+	var basis := key_yaw * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.FORWARD, roll)
 	var knob_top := _knob.to_global(Vector3(0, KNOB_FACE_Y, 0))
 	skeleton.force_update_all_bone_transforms()
 	var pad := _index_model_position()
 	var anchor := (pad + _middle_model_position()) * 0.5
 	var touch := knob_top + _knob.global_basis * Vector3(-0.002, 0.0007, 0.0)
-	# The wood to the right of the key is clear of its lever and the register behind the wrist.
-	var idle := knob_top + Vector3(0.204, 0.0, -0.071 + 0.004 * _key_rest)
-	idle.x += sin(_age * TAU * 0.22) * 0.0012
-	idle.y = _desk_y - minf((basis * PALM_SUPPORT).y, (basis * CUFF_SUPPORT).y) + 0.002 - 0.001 * _key_rest
+	var idle := knob_top + Vector3(0.176, 0.0, -0.012 + 0.004 * _key_rest)
+	var support_gap := 0.0014 - 0.0007 * _key_rest if tap else 0.00145 - 0.00030 * _key_rest
+	idle.y = _desk_y - minf((basis * PALM_SUPPORT).y, (basis * CUFF_SUPPORT).y) + support_gap
 	var wanted := idle.lerp(touch - basis * anchor, work)
 	if cramp_weight > 0.0:
 		var seized := touch + Vector3(tremor * 0.0016, 0.015 * cramp_weight, 0.005)
@@ -311,8 +320,8 @@ func _update_at_key(was_visible: bool, delta: float) -> void:
 		wood.y = _desk_y + 0.0007 + (1.0 - beat) * 0.010
 		var tap_target := wood - basis * pad
 		wanted = Vector3(tap_target.x, maxf(tap_target.y, idle.y - 0.002), tap_target.z)
-	wanted.y -= 0.045 * (1.0 - _reveal)
-	var follow := 1.0 if tap or state == HandState.KEYING else 1.0 - exp(-delta * 27.0)
+	wanted += STOW_OFFSET * (1.0 - _presence)
+	var follow := 1.0 if tap or state == HandState.KEYING or state == HandState.CRAMP_CLAW else 1.0 - exp(-delta * 27.0)
 	model.global_transform = Transform3D(basis, model.global_position.lerp(wanted, follow) if was_visible else wanted)
 	if tap:
 		while _next_beat < TAP_OFFSETS.size() and _tap_age >= TAP_OFFSETS[_next_beat]:
@@ -347,7 +356,7 @@ func pulse_false_word_spasm(strength: float = 0.45, duration: float = 0.35) -> v
 	_spasm_age = _spasm_duration
 
 func trigger_one_shot_tap() -> bool:
-	if _office == null or not _wire_quiet() or _hidden() or _rig.is_active() or not model.visible \
+	if _office == null or not _wire_quiet() or _hidden() or _rig.is_active() \
 			or state != HandState.IDLE_AT_KEY or _key.is_held() or _sender._is_keying:
 		return false
 	_forced_tap = true
@@ -405,7 +414,7 @@ func _hide_hand() -> void:
 	model.hide()
 	_pen.hide()
 	state = HandState.HIDDEN
-	_reveal = 0.0
+	_presence = 0.0
 	_idle_at_key_age = 0.0
 	_key_rest = 0.0
 	_key_ready = 0.0

@@ -94,7 +94,7 @@ func _test_citations() -> void:
 	_misroute(2, true)
 	_misroute(3, false)
 	_check(count == [1, 2], "Exactly one contact event per audit slip")
-	_check(_notice.global_position.is_equal_approx(Vector3(-2.09, 0.750, -1.78)), "Form 44-B sits on BillSpike axis")
+	_check(_notice.global_position.is_equal_approx(Vector3(-2.12, 0.750, -1.78)), "Form 44-B sits on BillSpike axis")
 	var lower := _notice._stack.get_child(0) as Node3D
 	var upper := _notice._stack.get_child(1) as Node3D
 	_check(is_equal_approx(upper.position.y - lower.position.y, 0.0018), "Second citation stacks 1.8 mm higher")

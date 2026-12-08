@@ -26,6 +26,10 @@ Non-negotiable in short:
 The [project map](README.md#project-map) shows where game files, tests, tools,
 proposals, and archived plans live. Do not use archived plans to choose new work.
 
+## Ponytail Full
+
+Default everywhere and always (all agents/models) for coding, debugging, design, and review: trace the real flow, reuse existing or native solutions, fix the root cause with the smallest correct diff, and verify it. This does not relax FORM 19's quality bar, tests, visual evidence, or owner checkpoints. `stop ponytail` or `normal mode` disables it for the current chat.
+
 ## Commands
 
 PowerShell 5.1 note: `&&` is unsupported — chain dependent steps with `; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }`.

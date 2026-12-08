@@ -47,7 +47,6 @@ const HAND_FONT = preload("res://assets/fonts/elias_working/elias_working.fnt")
 const HAND_DOC_ID := "transcript_paper"
 const HAND_FONT_SIZE := 18.0
 const HAND_PIXEL_SIZE := 0.00148
-const COPY_FACE = preload("res://materials/style_tests/textures/psx/form_night_copy.png")
 const CADENCE := preload("res://scripts/telegraph/ui/tape_cadence_ruler.gd")
 const MORSE_FONT = preload("res://assets/fonts/courierprime/CourierPrime-Regular.ttf")
 ## Tape body = measured widest line + inner padding; card chrome = side margins.
@@ -427,7 +426,7 @@ func _present_copy(doc_id: String, body: String) -> void:
 		return
 	var mark := body.find("\n\n— COPY INCOMPLETE —")
 	_copy_incomplete = mark >= 0
-	copy.texture = COPY_FACE
+
 	var area := _view_area()
 	_companion.present_form_actions(doc_id == HAND_DOC_ID and not _copy_incomplete, area)
 	var has_actions := get_form_action_bar().visible
@@ -449,6 +448,10 @@ func _present_copy(doc_id: String, body: String) -> void:
 	ink.text = TranscriptPaper.layout_text(written)
 	# During an incomplete word, preserve the pad's precomputed positions.
 	var paper := get_parent().get_node_or_null("TranscriptPaper") as TranscriptPaper
+	var form_kind: StringName = &"form_19"
+	if paper != null:
+		form_kind = paper.previous_form_kind if doc_id == "previous_transcript" else paper.form_kind
+	copy.texture = TranscriptPaper.FORM_STOCK.texture_for(form_kind)
 	if paper != null:
 		# A copy shown mid-word still wraps by the whole message the hand is
 		# writing, so the word keeps the row it will end on.

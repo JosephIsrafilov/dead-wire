@@ -30,6 +30,7 @@ result_text = "COPY FILED"
 
 [resource]
 script = ExtResource("1_scen")
+form_kind = &"form_19"
 scenario_id = "baseline_train_17"
 transmission_data = SubResource("Resource_trans1")
 requires_routing = true

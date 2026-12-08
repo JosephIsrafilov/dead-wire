@@ -93,6 +93,11 @@ func _ready() -> void:
 	_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	_label.add_theme_constant_override("shadow_offset_x", 1)
 	_label.add_theme_constant_override("shadow_offset_y", 2)
+	var backing := StyleBoxFlat.new()
+	backing.bg_color = Color(0.055, 0.041, 0.026, 0.68)
+	backing.set_corner_radius_all(4)
+	backing.set_content_margin_all(3.0)
+	_label.add_theme_stylebox_override("normal", backing)
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_label)
 	_apply_text("")

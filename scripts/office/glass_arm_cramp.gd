@@ -6,6 +6,7 @@ var _tension: TensionDirector
 var _key: TelegraphKey
 var _murmur: MurmurCaption
 var _remarked := false
+var ritual_delay_multiplier := 1.0
 
 func _ready() -> void:
 	set_process(false)
@@ -23,8 +24,9 @@ func _process(_delta: float) -> void:
 	refresh_delay()
 
 func refresh_delay() -> void:
-	_key.cramp_delay_seconds = delay_for(
-		_campaign.day_index, _campaign.get_hand_steadiness_bonus(), _tension.menace) + _campaign.alcohol_key_delay()
+	_key.cramp_delay_seconds = (delay_for(
+		_campaign.day_index, _campaign.get_hand_steadiness_bonus(), _tension.menace) \
+		+ _campaign.alcohol_key_delay()) * ritual_delay_multiplier
 
 static func delay_for(day: int, remedies: int, menace: float) -> float:
 	if day <= 1:

@@ -186,6 +186,9 @@ func apply(player: PlayerController) -> void:
 		var office_air := office.get_node_or_null("OfficeAirAtmosphere")
 		if office_air != null:
 			office_air.apply_quality(quality)
+		var ritual := office.get_node_or_null("OperatorCigaretteRitual")
+		if ritual != null:
+			ritual.apply_quality(quality)
 		_apply_brightness(office)
 		_apply_quality_to_office(office, player.get_viewport())
 		var captions := office.get_node_or_null("SoundCaptions") if office != null else null

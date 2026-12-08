@@ -821,6 +821,11 @@ func _update_tooltip_visual() -> void:
 	if _is_blocked() or not _pointer_inside or _hovering_nav or _hovered_target == null:
 		_hide_tooltip()
 		return
+	var session := office.session_controller
+	if session.get_state() == TelegraphSessionController.State.COPYING \
+			and _hovered_target == session.telegraph_key.get_interactable() and not _hovered_target.is_actionable:
+		_hide_tooltip()
+		return
 	var text := _friendly_cursor_label(_hovered_target)
 	if text.is_empty():
 		_hide_tooltip()

@@ -127,12 +127,20 @@ func _run() -> void:
 	check(night_two.primary.begins_with("BLACK CREEK · WATCH 2") and night_two.rail.is_empty()
 		and night_two.sub == "Block memo: OCCUPIED", "Night 2 HUD stays procedural")
 	var hand := office.get_node("OperatorHandDirector") as OperatorHandDirector
-	var posed := STAGE_A2.posed_hand_bounds(hand)
+	check(hand.state == OperatorHandDirector.HandState.IDLE_AT_KEY and not hand.model.visible,
+		"Night 2 quiet idle stows the hand off-screen")
 	var sight := STAGE_A2.key_code_plate_sight(office, plate, hand)
 	check(sight.clear == 5, "Night 2 seated DESK sees the plate center and all four corners: %s" % [sight])
+	office.session_controller.telegraph_key.begin_manual_hold()
+	hand._process(0.1)
+	var posed := STAGE_A2.posed_hand_bounds(hand)
 	var bounds := mesh_bounds(plate)
-	check(hand.state == OperatorHandDirector.HandState.IDLE_AT_KEY and hand.model.visible and posed.has_volume()
-		and not posed.intersects(bounds), "Night 2 plate does not touch the posed idle hand: %s / %s" % [bounds, posed])
+	check(hand.state == OperatorHandDirector.HandState.KEYING and hand.model.visible and posed.has_volume()
+		and not posed.intersects(bounds), "Night 2 plate does not touch the posed keying hand: %s / %s" % [bounds, posed])
+	office.session_controller.telegraph_key.end_manual_hold()
+	office.session_controller.telegraph_key.set_press_amount(0.0)
+	hand._key_blend = 0.0
+	hand._process(0.3)
 	for path in ["TelegraphStation/TelegraphKey", "TelegraphStation/Sounder", "LooseProps/InkBottle"]:
 		check(not bounds.intersects(mesh_bounds(office.get_node(path))), "Night 2 plate clears " + path)
 	await clear_office(office)

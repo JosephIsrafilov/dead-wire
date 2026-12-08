@@ -259,42 +259,13 @@ func _check_posture_and_key() -> void:
 	_station._pointer_inside = false
 	_station._update_camera(1.0, false)
 	_hand._process(0.15)
-	check(_hand.state == Hand.IDLE_AT_KEY and _hand.model.visible and not _hand.pen_nib.is_visible_in_tree(),
-		"Seated at DESK: visible unarmed idle")
-	_check_desk_frame("idle")
-	_check_support("idle")
-	_check_idle_clearance("idle")
-	_hand._process(2.6)
-	check(_hand._key_rest > 0.9 and _hand.state == Hand.IDLE_AT_KEY, "Long idle relaxes onto the desk")
-	_check_support("relaxed idle")
-	_check_idle_clearance("relaxed idle")
-	var old_phase := _office.shift_director._phase
-	_office.shift_director._phase = ShiftDirector.Phase.CALLING
-	_hand._process(0.7)
-	check(_hand._key_rest == 0.0 and _hand._key_ready > 0.0, "A call brings the resting hand back to the key")
-	_office.shift_director._phase = old_phase
-	for view in [View.LEFT_SIGNAL, View.RIGHT_FILING]:
-		_station.current_view = view
-		_hand._process(0.15)
-		check(_hand.state == Hand.HIDDEN and not _hand.model.visible, "Hand hidden in view %d" % view)
-	_station.current_view = View.DESK
-	_office.document_viewer.open_document("hand_test", "Test", "Test")
-	check(_hand.state == Hand.HIDDEN and not _hand.model.visible, "Viewer hides hand synchronously")
-	_hand._process(0.15)
-	check(_hand.state == Hand.HIDDEN, "Viewer keeps hand hidden")
-	_office.document_viewer.close_document()
-	_hand._process(0.15)
-	check(_hand.state == Hand.IDLE_AT_KEY, "Closing viewer restores idle")
-	var pause := _office.get_node("PauseMenu") as PauseMenu
-	check(pause.pause() and paused and _hand.state == Hand.HIDDEN and not _hand.model.visible,
-		"Pause hides the hand before freezing the scene tree")
-	pause.resume()
-	_hand._process(0.15)
-	check(_hand.state == Hand.IDLE_AT_KEY, "Resuming restores the idle hand")
+	check(_hand.state == Hand.IDLE_AT_KEY and not _hand.model.visible and not _hand.pen_nib.is_visible_in_tree(),
+		"Seated quiet DESK: idle hand stowed off-screen")
 	var key := _session.telegraph_key
 	key.begin_manual_hold()
 	_hand._process(0.06)
-	check(_hand.state == Hand.KEYING and _hand._key_blend == 1.0, "Key press reaches its pose in 60 ms")
+	check(_hand.state == Hand.KEYING and _hand.model.visible and _hand._key_blend == 1.0 and _hand._presence == 1.0,
+		"Key press brings hand from off-screen to key in 60 ms")
 	_check_desk_frame("keying")
 	var face := _hand._knob.to_global(Vector3(0, OperatorHandDirector.KNOB_FACE_Y, 0))
 	var index := _hand.model.to_global(_hand._index_model_position())
@@ -308,16 +279,40 @@ func _check_posture_and_key() -> void:
 	check(thumb.x < 0 and thumb.y > -0.003 and thumb.y < 0.015 and absf(thumb_radius - skirt_radius) < 0.003,
 		"Thumb pad contacts the left ebonite skirt: local %s, radial gap %.3f mm" %
 		[thumb, (thumb_radius - skirt_radius) * 1000])
+	var register := _session.get_node("TapeRegister/Body/AuthoredStatic") as MeshInstance3D
+	var sleeve := _hand.model.find_child("Sleeve*", true, false) as MeshInstance3D
+	_check_mesh_clearance(sleeve, register, "keying sleeve vs register")
+	for view in [View.LEFT_SIGNAL, View.RIGHT_FILING]:
+		_station.current_view = view
+		_hand._process(0.15)
+		check(_hand.state == Hand.HIDDEN and not _hand.model.visible, "Hand hidden in view %d" % view)
+	_station.current_view = View.DESK
+	_hand._process(0.06)
+	_office.document_viewer.open_document("hand_test", "Test", "Test")
+	check(_hand.state == Hand.HIDDEN and not _hand.model.visible, "Viewer hides active hand synchronously")
+	_hand._process(0.15)
+	check(_hand.state == Hand.HIDDEN, "Viewer keeps hand hidden")
+	_office.document_viewer.close_document()
+	_hand._process(0.06)
+	check(_hand.state == Hand.KEYING and _hand.model.visible, "Closing viewer restores active keying hand")
+	var pause := _office.get_node("PauseMenu") as PauseMenu
+	check(pause.pause() and paused and _hand.state == Hand.HIDDEN and not _hand.model.visible,
+		"Pause hides the hand before freezing the scene tree")
+	pause.resume()
+	_hand._process(0.06)
+	check(_hand.state == Hand.KEYING and _hand.model.visible, "Resuming restores the active keying hand")
 	key.end_manual_hold()
 	key.set_press_amount(0.0)
+	_hand._process(0.25)
+	check(_hand.state == Hand.IDLE_AT_KEY and not _hand.model.visible, "Releasing key stows the idle hand off-screen")
 	var amendment := _office.get_node("DeskAmendment") as DeskAmendment
 	amendment._cramp_hold = 0.28
 	_hand._process(0.15)
-	check(_hand.state == Hand.CRAMP_CLAW and _hand.cramp_weight >= 0.55, "Physical spasm takes priority")
+	check(_hand.state == Hand.CRAMP_CLAW and _hand.cramp_weight >= 0.55 and _hand.model.visible, "Physical spasm takes priority")
 	_check_desk_frame("cramp")
 	amendment._cramp_hold = 0.0
-	_hand._process(0.15)
-	check(_hand.state == Hand.IDLE_AT_KEY, "Release restores idle")
+	_hand._process(0.25)
+	check(_hand.state == Hand.IDLE_AT_KEY and not _hand.model.visible, "Release restores stowed idle")
 
 func _check_idle_clearance(label: String) -> void:
 	var skin := _hand.model.find_child("Skin*", true, false) as MeshInstance3D

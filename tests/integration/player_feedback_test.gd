@@ -20,7 +20,7 @@ func _run() -> void:
 		widest = maxf(widest, label.font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x * label.pixel_size)
 	check(widest < 0.18, "Live ink rows fit the real sheet without reducing seated legibility")
 	if failures: quit(1); return
-	var material := form.mesh.material as StandardMaterial3D
+	var material := (form.material_override if form.material_override != null else form.mesh.material) as StandardMaterial3D
 	viewer.open_document("transcript_paper", "NIGHT COPY", "TRAIN 17 CLEAR EAST")
 	var face := viewer.get_node_or_null("TranscriptSheet") as TextureRect
 	check(face != null and face.texture == material.albedo_texture, "Lifted copy uses the same printed sheet texture as the desk")

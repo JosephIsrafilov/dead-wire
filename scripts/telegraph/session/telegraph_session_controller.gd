@@ -297,7 +297,8 @@ func start_transmission() -> bool:
 		transcript_paper.begin_writing(
 			_current_scenario.transmission_data.written_transcript,
 			_current_scenario.transcript_reveal_cues,
-			_current_scenario.scenario_id
+			_current_scenario.scenario_id,
+			_current_scenario.form_kind
 		)
 
 	_set_state(State.RECEIVING)

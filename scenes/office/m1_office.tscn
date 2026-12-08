@@ -125,6 +125,10 @@
 [ext_resource type="Script" path="res://scripts/office/peripheral_gaze_cue.gd" id="4a_peripheral_gaze_cue"]
 [ext_resource type="Script" path="res://scripts/office/office_air_atmosphere.gd" id="4a_office_air_atmosphere"]
 
+[ext_resource type="Script" path="res://scripts/telegraph/hardware/secret_key_dispatcher.gd" id="secret_key"]
+
+[ext_resource type="Script" path="res://scripts/office/operator_cigarette_ritual.gd" id="cigarette"]
+
 [sub_resource type="BoxShape3D" id="SeatInteract"]
 size = Vector3(0.70, 1.04, 0.70)
 
@@ -270,7 +274,7 @@ ambient_mode = 0
 reflection_mask = 4294967293
 
 [node name="DeskLampLight" type="OmniLight3D" parent="."]
-position = Vector3(-1.65, 1.02, -2.06)
+position = Vector3(-1.74, 1.02, -2.09)
 light_color = Color(1, 0.76, 0.49, 1)
 light_energy = 2.25
 light_specular = 0.56
@@ -846,6 +850,9 @@ rotation = Vector3(0, 3.141593, 0)
 [node name="DeskDetails" parent="DeskSetup" index="1"]
 visible = false
 
+[node name="OilLamp" parent="DeskSetup" index="28"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 0.75, 0.21)
+
 [node name="Chair" parent="." instance=ExtResource("11_chair")]
 position = Vector3(-1.5, 0, -1.11)
 rotation = Vector3(0, 3.141593, 0)
@@ -1026,7 +1033,6 @@ use_stage_positions = true
 position = Vector3(-2.16, 0.75, -1.59)
 
 [node name="InkBottle" parent="LooseProps" index="1"]
-; Keep the refill bottle behind the call plate, clear of the register's paper path.
 position = Vector3(-0.83, 0.75, -1.936)
 
 [node name="Player" parent="." instance=ExtResource("22_player")]
@@ -1048,7 +1054,7 @@ telegraph_key = NodePath("../TelegraphStation/TelegraphKey")
 transcript_paper = NodePath("../TranscriptPaper")
 
 [node name="TapeRegister" parent="TelegraphSessionController" instance=ExtResource("43_tape")]
-position = Vector3(-0.95, 0.751, -1.585)
+position = Vector3(-1.375, 0.751, -2.062)
 rotation = Vector3(0, -1.5707963, 0)
 
 [node name="DutySheet" type="Node3D" parent="." node_paths=PackedStringArray("office")]
@@ -1247,7 +1253,7 @@ script = ExtResource("shepard_wire_drone")
 script = ExtResource("survival_pressure")
 
 [node name="TrackBlockBoard" type="Node3D" parent="."]
-position = Vector3(-1.925, 0.750, -1.97)
+position = Vector3(-1.955, 0.750, -1.97)
 rotation = Vector3(0, 0.16, 0)
 script = ExtResource("track_block_board")
 
@@ -1255,7 +1261,7 @@ script = ExtResource("track_block_board")
 script = ExtResource("dispatch_rules")
 
 [node name="DispatcherCitationNotice" type="Node3D" parent="."]
-position = Vector3(-2.09, 0.750, -1.78)
+position = Vector3(-2.12, 0.750, -1.78)
 rotation = Vector3(0, 0.06, 0)
 script = ExtResource("citation_notice")
 
@@ -1298,3 +1304,9 @@ position = Vector3(-2.48, 2.24, -1.78)
 
 [node name="WindowFrame" type="Marker3D" parent="PeripheralGazeCue"]
 position = Vector3(-0.62, 1.88, -2.56)
+
+[node name="SecretKeyDispatcher" type="Node" parent="."]
+script = ExtResource("secret_key")
+
+[node name="OperatorCigaretteRitual" type="Node3D" parent="."]
+script = ExtResource("cigarette")

@@ -16,6 +16,7 @@ extends Node
 ## Strictly optional: ignoring the key never blocks or soft-locks the shift.
 
 signal signal_decoded(code: String)
+signal quiet_take_decoded(code: String)
 signal wire_response_sent(text: String)
 
 const RESPONSE_DELAY_HOOK_SECONDS: float = 2.0
@@ -139,7 +140,7 @@ func _can_manual_key_now() -> bool:
 	if _key_wants_single_press():
 		return false
 	if dispatch != null and dispatch.is_active():
-		return not dispatch.manual_prompt().is_empty()
+		return not dispatch.manual_prompt().is_empty() or _can_key_quiet_take()
 	var session := office.session_controller
 	# Never talk over an incoming live signal on the wire.
 	if session.scheduler != null and session.scheduler.is_playing():
@@ -149,6 +150,11 @@ func _can_manual_key_now() -> bool:
 		if phase in [ShiftDirector.Phase.PRE_SHIFT, ShiftDirector.Phase.ANSWERING, ShiftDirector.Phase.SHIFT_OVER]:
 			return false
 	return true
+
+func _can_key_quiet_take() -> bool:
+	return office.has_node("SecretKeyDispatcher") and office.player.seated_station_mode \
+		and office.shift_director.get_phase() == ShiftDirector.Phase.WAITING \
+		and not TensionDirector.wire_busy(office)
 
 func _start_press() -> void:
 	if _is_keying:
@@ -214,6 +220,11 @@ func _commit_manual_take() -> void:
 	var tape := session.get_tape_register() if session != null else null
 	if tape != null:
 		tape.record_manual_take(timing_events, spu)
+	if _can_key_quiet_take():
+		var call_sign := decode_quiet_take(events, spu, threshold_units)
+		if not call_sign.is_empty():
+			quiet_take_decoded.emit(call_sign)
+			return
 	var decoded := decode_signal(events, spu, threshold_units)
 	if not decoded.is_empty():
 		_recent_code = decoded
@@ -272,6 +283,23 @@ static func decode_signal(raw: Array[Dictionary], spu: float, threshold_units: f
 		return "R"
 	if letters == CODE_RPT_LETTERS or compact == CODE_RPT_COMPACT:
 		return "RPT"
+	return ""
+
+## The two optional calls use American J (-.-.) and spaced C (.. .).
+## Digits are input vocabulary only: the official 25-symbol wire alphabet stays fixed.
+static func decode_quiet_take(raw: Array[Dictionary], spu: float, threshold: float) -> String:
+	var glyphs := ""
+	var split := _split_seconds(spu, threshold)
+	for event in raw:
+		if event.kind == MorseTimingEvent.Kind.MARK:
+			glyphs += "." if event.seconds < split else "-"
+		elif event.seconds >= spu * 2.6:
+			glyphs += "/"
+		elif event.seconds >= spu * 1.55:
+			glyphs += " "
+	match glyphs:
+		"-.-./.. .": return "JC"
+		".--./-..../-..../---": return "1885"
 	return ""
 
 func rhythm_snapshot() -> Dictionary:

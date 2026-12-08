@@ -566,3 +566,15 @@ Masters: 44.1 kHz PCM16 stereo, prepared by `tools/ingest_colab_ost.py`; no bonu
 | `chapel_harmonium_choir.wav` | 18916 | 64 / 4/4 | `3120f6e91b3b44a016ffb1fbc8685373b075ddbef43d2f309ffbfb9fe71e815e` |
 | `night2_nier_wire_quiet.wav` | 18917 | 60 / 4/4 | `7d2c2cb4bf5224aaf98035fa8dca263d94f784628761fefb5576d75cefa50d3e` |
 | `night3_nier_elegy_pressure.wav` | 18918 | 60 / 4/4 | `a66d8a7943120aaa5435e430defc07f6cf5db14bb9e1f2b83f877699766540c3` |
+
+## Roll-up Ritual Foley — CC0 1.0 (2026-12-08)
+
+Built reproducibly by `tools/build_rollup_foley.py` from real recordings staged in `assets/third_party/rollup_audio_cc0/` (`.gdignore`, excluded from beta exports) under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/):
+
+| Runtime file | CC0 source | Author | Adaptation | Source SHA-256 |
+|---|---|---|---|---|
+| `assets/audio/sfx/sfx_match_strike.wav` | [Match #2](https://bigsoundbank.com/match-2-s1271.html) (`bsb_1271.flac`) | Joseph Sardin (BigSoundBank) | 0.58 s excerpt at 4.23 s, HPF 120 Hz, LPF 9 kHz, 4 ms/180 ms fade, mono 48 kHz PCM16, peak −9.0 dBFS | `267609e05a4d0cb0a3a996059d7377d6a0888001ab537b83ea22eab36adb6e79` |
+| `assets/audio/sfx/sfx_cig_exhale.wav` | [Cigarette #1](https://bigsoundbank.com/cigarette-1-s2132.html) (`bsb_2132.flac`) + [Sigh by the mouth](https://bigsoundbank.com/sigh-by-the-mouth-s1405.html) (`bsb_1405.flac`) | Joseph Sardin (BigSoundBank) | 0.62 s ember crackle (HPF 240 Hz, LPF 2.9 kHz, −7.5 dB) blended at +220 ms into 1.18 s soft exhale tail at 2.30 s (HPF 145 Hz, LPF 2.3 kHz), mono 48 kHz PCM16, peak −14.0 dBFS | `0660e13cd5eaa86b7b1925d0887ec455a8f23e5af5303c41f3ea0ac8c3f7fece`, `fbd97d0914a7fcd1a178907e18f07f198a2aa952bc551034d33eda62379ee022` |
+| `assets/audio/sfx/sfx_cig_stub_out.wav` | [Cigarette #1](https://bigsoundbank.com/cigarette-1-s2132.html) (`bsb_2132.flac`) + project foley `cup_clink_2.wav` (`tools/generate_action_foley.py`) | Joseph Sardin (BigSoundBank) / Project | Double ember-crush twist (0.38 s & 0.66 s excerpts, HPF 260–300 Hz, LPF 3.1–3.6 kHz) mixed over pitch-lowered (0.56×) damped brass tap, mono 48 kHz PCM16, 0.64 s, peak −13.0 dBFS | `0660e13cd5eaa86b7b1925d0887ec455a8f23e5af5303c41f3ea0ac8c3f7fece`, `b54f6a1d500310500d75b5f57d59219270870b1732e377955add2f53bec0d823` |
+
+**1890s Victorian Desk Ashtray (`assets/models/office_props_v1/desk_ashtray.glb`):** built reproducibly by `tools/build_desk_ashtray_blender.py` (`638` triangles, Cycles/BVH vertex AO) reusing the already-registered Poly Haven CC0 `aged_brass` (`metal_plate_02`) and `cast_iron` (`rusty_metal_02`) PBR maps documented above.

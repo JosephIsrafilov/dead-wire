@@ -87,6 +87,10 @@ static func duty_texts(
 		)
 	elif sub.is_empty() and not citation.is_empty():
 		sub = citation
+	if sub.is_empty() and phase == ShiftDirector.Phase.WAITING and current_view == view_enum.DESK:
+		var ritual := office.get_node_or_null("OperatorCigaretteRitual")
+		if ritual != null and not TensionDirector.wire_busy(office):
+			sub = ritual.status_text()
 	return {"primary": primary, "sub": sub, "rail": rail,
 		"alert": not warning.is_empty() or phase == ShiftDirector.Phase.CALLING}
 

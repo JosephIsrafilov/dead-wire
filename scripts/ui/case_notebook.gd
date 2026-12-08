@@ -46,6 +46,9 @@ const CLUE_FACTS: Array[StringName] = [
 	&"read_boone_desk_log",
 	&"inspected_boone_gun_rack",
 	&"read_brakeman_clearance_slip",
+	&"saw_match_glass_reflection",
+	&"secret_wire_jc_reply",
+	&"secret_wire_1885_reply",
 ]
 
 
@@ -216,6 +219,10 @@ static func _bullets_q2(knowledge: KnowledgeStateStore, rent_str: String) -> Arr
 
 static func _sealed_notes(knowledge: KnowledgeStateStore) -> Array[String]:
 	var lines: Array[String] = []
+	if _knows(knowledge, &"secret_wire_jc_reply"):
+		lines.append(GameLocale.pick("Лента. На JC ответили: MJ NOT COLE.", "Tape. Reply to JC: MJ NOT COLE."))
+	if _knows(knowledge, &"secret_wire_1885_reply"):
+		lines.append(GameLocale.pick("Лента. На 1885 ответили: OCT 14.", "Tape. Reply to 1885: OCT 14."))
 	if _knows(knowledge, &"inspected_clinic_plaque"):
 		lines.append(GameLocale.pick("Врачебница А. Крейна. Закрыта с ноября 1885 г.",
 			"A. Crane's surgery. Closed since Nov. 1885."))
@@ -287,6 +294,9 @@ static func _bullets_q4(knowledge: KnowledgeStateStore) -> Array[String]:
 	if _knows(knowledge, &"heard_silas_pike_hint"):
 		lines.append(GameLocale.pick("Со слов С. Вэнса: Пайк слышал гул под шпалами MJ.",
 			"Per S. Vance: Pike heard a hum beneath the MJ ties."))
+	if _knows(knowledge, &"saw_match_glass_reflection"):
+		lines.append(GameLocale.pick("Окно в момент спички. На тёмном стекле стояла вторая пара глаз.",
+			"Glass at match flare. A second pair of eyes held the pane."))
 	return lines
 
 

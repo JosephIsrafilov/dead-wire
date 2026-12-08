@@ -73,7 +73,8 @@ func _run() -> void:
 	var night_two_notice := _office.get_node("DispatcherCitationNotice") as DispatcherCitationNotice
 	_spike_sample(night_two_notice)
 	var log_footprint := _footprint(_visible_mesh_bounds(logbook))
-	for path in ["DispatcherCitationNotice", "TrackBlockBoard", "LooseProps/TinCup", "DeskBlotter"]:
+	for path in ["DispatcherCitationNotice", "TrackBlockBoard", "LooseProps/TinCup", "DeskBlotter",
+			"TelegraphSessionController/TapeRegister", "TelegraphStation/Sounder", "LooseProps/InkBottle"]:
 		var other := _footprint(_visible_mesh_bounds(_office.get_node(path)))
 		_check(not log_footprint.intersects(other), "Night 2 Train Sheet clears %s (%s / %s)" % [path, log_footprint, other])
 	for slot in [1, 2]:
@@ -224,12 +225,20 @@ func _check_desk_craft(board: TrackBlockBoard) -> void:
 	var plate := board.get_node("KeyCodePlate") as Node3D
 	var plate_bounds := _visible_mesh_bounds(plate)
 	var hand := _office.get_node("OperatorHandDirector") as OperatorHandDirector
+	_check(hand.state == OperatorHandDirector.HandState.IDLE_AT_KEY and not hand.model.visible,
+		"Quiet Night 2 idle stows the hand off-screen")
+	_session.telegraph_key.begin_manual_hold()
+	hand._process(0.1)
 	var hand_bounds := posed_hand_bounds(hand)
-	_check(hand.state == OperatorHandDirector.HandState.IDLE_AT_KEY and hand.model.visible
+	_check(hand.state == OperatorHandDirector.HandState.KEYING and hand.model.visible
 		and hand_bounds.has_volume() and not plate_bounds.intersects(hand_bounds),
-		"Plate / skinned IDLE_AT_KEY AABBs clear (%s / %s)" % [plate_bounds, hand_bounds])
+		"Plate / skinned KEYING AABBs clear (%s / %s)" % [plate_bounds, hand_bounds])
 	var sight := key_code_plate_sight(_office, plate, hand)
 	_check(sight.clear == 5, "Five unoccluded plate-face rays from seated DESK: %s" % [sight])
+	_session.telegraph_key.end_manual_hold()
+	_session.telegraph_key.set_press_amount(0.0)
+	hand._key_blend = 0.0
+	hand._process(0.3)
 	var safe_frame := Rect2(48, 48, 1824, 912)
 	var fits := plate_bounds.has_volume()
 	for corner in 8:

@@ -90,6 +90,9 @@ var _last_writing_progress: float = 0.0
 var _available_glyphs: int = 0
 ## Glyphs physically written by the hand.
 var _written_glyphs: int = 0
+var form_kind: StringName = &"form_19"
+var previous_form_kind: StringName = &"form_19"
+const FORM_STOCK := preload("res://scripts/telegraph/ui/telegram_form_stock.gd")
 var _paper_scenario_id: String = ""
 var _copy_finished_emitted: bool = false
 var _catchup_budget: float = 0.0
@@ -111,6 +114,7 @@ var _previous_lift: float = 0.0
 var _previous_lift_tween: Tween = null
 
 func _ready() -> void:
+	FORM_STOCK.apply_to_face(get_node_or_null("Sheet/FormFace") as MeshInstance3D, form_kind)
 	interactable = get_node_or_null("Interactable") as Interactable
 	label_3d = get_node_or_null("Sheet/Label3D") as Label3D
 	if label_3d == null:
@@ -361,10 +365,13 @@ func get_revealed_glyph_count() -> int:
 func begin_writing(
 	text: String,
 	reveal_cues: PackedFloat32Array = PackedFloat32Array(),
-	scenario_id: String = ""
+	scenario_id: String = "",
+	stock: StringName = &"form_19"
 ) -> void:
 	_cancel_writer_animation()
 	_archive_visible_sheet()
+	form_kind = stock
+	FORM_STOCK.apply_to_face(get_node_or_null("Sheet/FormFace") as MeshInstance3D, form_kind)
 	var amendment := get_amendment()
 	if amendment != null:
 		amendment.clear()
@@ -500,6 +507,8 @@ func _archive_visible_sheet() -> void:
 	if snapshot.is_empty():
 		previous.visible = false
 		return
+	previous_form_kind = form_kind
+	FORM_STOCK.apply_to_face(previous.get_node_or_null("PreviousFormFace") as MeshInstance3D, previous_form_kind)
 	_previous_text = snapshot
 	_previous_incomplete = is_incomplete_closed()
 	if previous_act != null:

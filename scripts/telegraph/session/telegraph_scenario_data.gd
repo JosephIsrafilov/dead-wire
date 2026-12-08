@@ -33,6 +33,7 @@ const OUTCOME_IDS := [
 
 ## Legacy scenarios may leave this false. M1 scenarios opt into the universal
 ## inspect-before-decision gate explicitly.
+@export var form_kind: StringName = &"form_19"
 @export var requires_transcript_verification: bool = false
 ## Normalized timestamps for each non-space glyph in written_transcript.
 ## An empty array keeps the legacy ratio fallback for unmigrated resources.
@@ -119,6 +120,8 @@ func get_validation_errors() -> PackedStringArray:
 			errors.append("commit_options action_id values must be unique")
 		commit_ids[option.action_id] = true
 
+	if form_kind not in [&"form_19", &"form_31"]:
+		errors.append("form_kind must be form_19 or form_31")
 	if not is_finite(commit_deadline_seconds):
 		errors.append("commit_deadline_seconds must be finite")
 	if consequence_delay_seconds < 0.0 or not is_finite(consequence_delay_seconds):
