@@ -353,6 +353,10 @@ func _test_ritual() -> void:
 	check(not ritual._stubbing and not ritual.cigarette_rig.visible and ashtray.get_butt_count() == 2
 		and not ashtray.interactable.enabled,
 		"Completed stub-out extinguishes rig, locks ashtray prompt, and leaves a second persistent butt")
+	if ritual.PLAYTEST_INFINITE_ROLLUPS:
+		check(ritual.charges > 0 and ritual.try_light(),
+			"Playtest infinite roll-ups replenish charges after stubbing out")
+		ritual._complete_stub_out()
 	_campaign.day_index = 1
 
 func _test_secrets() -> void:

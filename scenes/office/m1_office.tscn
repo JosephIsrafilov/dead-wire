@@ -125,7 +125,7 @@
 [ext_resource type="Script" path="res://scripts/office/peripheral_gaze_cue.gd" id="4a_peripheral_gaze_cue"]
 [ext_resource type="Script" path="res://scripts/office/office_air_atmosphere.gd" id="4a_office_air_atmosphere"]
 
-[ext_resource type="Script" path="res://scripts/telegraph/hardware/secret_key_dispatcher.gd" id="secret_key"]
+[ext_resource type="Script" path="res://scripts/telegraph/hardware/quiet_wire_dispatcher.gd" id="secret_key"]
 
 [ext_resource type="Script" path="res://scripts/office/operator_cigarette_ritual.gd" id="cigarette"]
 

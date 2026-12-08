@@ -10,6 +10,7 @@ const IDLE_PUFF_INTERVAL := 6.50
 const PUFF_BURN_STEP := 0.22
 const STUB_THRESHOLD := 0.88
 const STUB_OUT_SECONDS := 0.92
+const PLAYTEST_INFINITE_ROLLUPS := true
 const SMOKE_LAYERS := 14
 const TIP_SMOKE_LAYERS := 16
 
@@ -83,8 +84,8 @@ var _foley: AudioStreamPlayer3D
 @onready var _campaign := get_node("/root/CampaignState") as CampaignStateStore
 
 func _ready() -> void:
-	charges = 1 if _campaign.day_index <= 1 else 2
-	if _campaign.has_pocket_item(&"pipe_tobacco"):
+	charges = 99 if PLAYTEST_INFINITE_ROLLUPS else (1 if _campaign.day_index <= 1 else 2)
+	if not PLAYTEST_INFINITE_ROLLUPS and _campaign.has_pocket_item(&"pipe_tobacco"):
 		charges += 2
 	_quality = GameSettings.load_settings().quality
 	_cig_dir = (MOUTH_TIP_REF - MOUTH_BASE).normalized()
@@ -240,6 +241,8 @@ func status_text() -> String:
 			"[F] Take a drag · Click ashtray to stub out"
 		)
 	if charges > 0:
+		if PLAYTEST_INFINITE_ROLLUPS:
+			return GameLocale.pick("[F] Самокрутка (∞)", "[F] Roll-up (∞)")
 		return GameLocale.pick("[F] Самокрутка ×%d", "[F] Roll-up ×%d") % charges
 	return ""
 
@@ -872,6 +875,8 @@ func _complete_stub_out() -> void:
 	relief_remaining = 0.0
 	_manual_burn = 0.0
 	_manual_burn_target = 0.0
+	if PLAYTEST_INFINITE_ROLLUPS and charges <= 0:
+		charges = 99
 	_update_relief()
 	_hide_all_visuals()
 
