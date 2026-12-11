@@ -79,7 +79,7 @@ func setup(player_ref: PlayerController, director_ref: LivingCinemaDirector,
 	boone.attach_prop(&"Hips", PROP_BOONE_REVOLVER, Vector3(-0.242, -0.096, 0.223), Vector3(-18.0, 14.0, 12.0))
 
 	var clara := _create_actor("ClaraHargrove", CLARA, CLARA_GRAPH,
-		BlackCreekLayout.BOARDING + Vector3(0.85, 0.46, -5.15), -2.42,
+		BlackCreekLayout.BOARDING + Vector3(2.55, 0.53, -4.65), -2.65,
 		1.18, Vector3(0.0, 1.04, 0.20), "Поговорить с Кларой Харгроув", "Talk to Clara Hargrove")
 	clara.interact_offset = Vector3(0.0, 0.86, 0.08)
 	clara.interact_size = Vector3(0.84, 1.44, 0.84)

@@ -307,8 +307,8 @@ func _audit_porch_rocker_and_clara() -> void:
 			var cast := scene.get_node("BlackCreekTownCast") as BlackCreekTownCast
 			_check(cast.get_child_count() == 4, "Day town cast keeps exact count 4")
 			var clara := cast.get_actor(&"clara_hargrove")
-			_check(clara != null and clara.position.is_equal_approx(BlackCreekLayout.BOARDING + Vector3(0.85, 0.46, -5.15))
-				and is_equal_approx(clara.rotation.y, -2.42) and is_equal_approx(clara.eye_height, 1.18),
+			_check(clara != null and clara.position.is_equal_approx(BlackCreekLayout.BOARDING + Vector3(2.55, 0.53, -4.65))
+				and is_equal_approx(clara.rotation.y, -2.65) and is_equal_approx(clara.eye_height, 1.18),
 				"Clara spawns seated in Bay 1 porch rocker")
 			var clara_pivot := clara.get_rock_pivot()
 			_check(clara.rocking_enabled and clara_pivot != null and clara.external_rock_pivot == chair_pivot,

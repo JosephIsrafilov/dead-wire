@@ -21,7 +21,9 @@ const CHAPEL_ORIGIN := BlackCreekLayout.CHAPEL_ORIGIN
 const STREET_DRESSING := preload("res://scripts/town/black_creek_street_dressing.gd")
 const STREET_SIGNS := preload("res://scripts/town/black_creek_street_signs.gd")
 const FACADE_FINISHES := preload("res://scripts/town/town_facade_materials.gd")
-const HARGROVE_SCENE := preload("res://assets/models/town/hargrove_house_1890.glb")
+const HARGROVE_SCENE := preload("res://assets/models/town/hargrove_boarding_house_psx.glb")
+const HARGROVE_SIGN_RU := preload("res://assets/models/town/hargrove_canopy_sign_ru.png")
+const HARGROVE_SIGN_EN := preload("res://assets/models/town/hargrove_canopy_sign_en.png")
 const INTERIOR_DOORS := preload("res://scripts/town/town_interior_doors.gd")
 const PORCH_ROCKER_SCENE := preload("res://assets/models/town/porch_rocking_chair.glb")
 const GROUND_SHADER := preload("res://materials/shaders/black_creek_ground.gdshader")
@@ -38,6 +40,7 @@ var _yard_coach: Node3D
 var _street: Node3D
 var _street_signs: Node3D
 var _clara_rock_pivot: Node3D = null
+var _hargrove_sign_mat: StandardMaterial3D = null
 
 func set_night_approach_mode(enabled: bool) -> void:
 	_night_approach_mode = enabled
@@ -94,6 +97,8 @@ func refresh_locale(watch_confirmation_armed := false) -> void:
 	for entry in _sign_labels:
 		var label := entry["label"] as Label3D
 		label.text = GameLocale.pick(String(entry["ru"]), String(entry["en"]))
+	if _hargrove_sign_mat != null:
+		_hargrove_sign_mat.albedo_texture = HARGROVE_SIGN_RU if GameLocale.is_ru() else HARGROVE_SIGN_EN
 	for id_key in _interactables:
 		var act := _interactables[id_key] as Interactable
 		if act == null:
@@ -600,42 +605,35 @@ func _build_south_main_street_buildings() -> void:
 	var house := HARGROVE_SCENE.instantiate() as Node3D
 	bh.add_child(house)
 	FACADE_FINISHES.finish_hargrove(house)
-	_tread(bh, "PorchFloor", Vector3(0.0, 0.23, -5.38), Vector3(7.90, 0.46, 2.18))
-	_tread(bh, "PorchStep", Vector3(-1.46, 0.15, -6.73), Vector3(2.20, 0.30, 0.56), plank, &"stairs")
-	_tread(bh, "PorchLowerStep", Vector3(-1.46, 0.075, -7.21), Vector3(2.20, 0.15, 0.48), plank, &"stairs")
-	_static_box(bh, "MainHouse", Vector3(0.0, 2.94, 0.0), Vector3(7.90, 5.88, 8.60))
-	_static_box(bh, "KitchenWing", Vector3(-1.90, 1.45, 5.59), Vector3(3.80, 2.90, 2.58))
-	for rail in [Vector2(-3.16, 1.10), Vector2(1.72, 4.04)]:
-		_static_box(bh, "PorchRail_%d" % int(rail.x), Vector3(rail.x, 0.90, -6.28),
+	_hargrove_sign_mat = _find_surface_material(house, "CanopySign")
+	_tread(bh, "PorchFloor", Vector3(0.0, 0.25, -4.74), Vector3(7.50, 0.50, 1.92))
+	_tread(bh, "PorchStep", Vector3(0.0, 0.17, -5.88), Vector3(2.10, 0.34, 0.48), null, &"stairs")
+	_tread(bh, "PorchLowerStep", Vector3(0.0, 0.085, -6.34), Vector3(2.10, 0.17, 0.48), null, &"stairs")
+	_tread(bh, "PorchSideUpperStep", Vector3(-3.84, 0.17, -4.55), Vector3(0.44, 0.34, 1.40), null, &"stairs")
+	_tread(bh, "PorchSideLowerStep", Vector3(-4.24, 0.085, -4.55), Vector3(0.44, 0.17, 1.40), null, &"stairs")
+	_static_box(bh, "MainHouse", Vector3(0.0, 2.95, 0.0), Vector3(7.90, 5.90, 7.60))
+	_static_box(bh, "KitchenWing", Vector3(0.0, 1.45, 5.10), Vector3(7.60, 2.90, 2.55))
+	for rail in [Vector2(-2.42, 2.50), Vector2(2.42, 2.50)]:
+		_static_box(bh, "PorchRail_%d" % int(rail.x), Vector3(rail.x, 0.96, -5.66),
 			Vector3(rail.y, 0.86, 0.16))
-	var sign := Label3D.new()
-	sign.position = Vector3(-1.46, 2.79, -6.488)
-	sign.rotation_degrees.y = 180.0
-	sign.font = FONT_REG
-	sign.font_size = 32
-	sign.pixel_size = 0.00365
-	sign.modulate = Color(0.94, 0.86, 0.68)
-	sign.outline_size = 1
-	bh.add_child(sign)
-	_sign_labels.append({"label": sign, "ru": "ПАНСИОН ХАРГРОУВ", "en": "HARGROVE BOARDING HOUSE"})
-	TownOilLight.mount(bh, Vector3(-0.52, 2.61, -4.43), 0.0, 1.68, 7.4).add_to_group(&"town_oil_flame")
-	for pane in [Vector3(1.98, 2.05, -4.321), Vector3(-2.48, 4.76, -4.321)]:
+	TownOilLight.mount(bh, Vector3(0.95, 2.52, -3.82), 0.0, 1.68, 7.4).add_to_group(&"town_oil_flame")
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.resource_name = "DarkGlass"
+	glass_mat.albedo_color = Color("222b29")
+	glass_mat.roughness = 0.22
+	glass_mat.metallic_specular = 0.50
+	for pane in [Vector3(-2.35, 1.85, -3.76), Vector3(0.0, 4.75, -3.82)]:
 		var backlight := MeshInstance3D.new()
 		var quad := QuadMesh.new()
-		quad.size = Vector2(0.76, 1.42)
+		quad.size = Vector2(0.76, 1.24)
+		quad.material = glass_mat
 		backlight.mesh = quad
 		backlight.position = pane
 		backlight.rotation_degrees.y = 180.0
 		backlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mat := StandardMaterial3D.new()
-		mat.emission_enabled = true
-		mat.emission = Color(0.89, 0.62, 0.29)
-		mat.emission_energy_multiplier = 0.52
-		mat.albedo_color = Color(0.47, 0.31, 0.19)
-		backlight.material_override = mat
 		backlight.add_to_group(&"town_oil_flame")
 		bh.add_child(backlight)
-	_add_interactable(bh, &"boarding_door", Vector3(-1.46, 1.55, -4.36), Vector3(1.26, 2.18, 0.25))
+	_add_interactable(bh, &"boarding_door", Vector3(0.0, 1.60, -3.82), Vector3(1.50, 2.25, 0.30))
 	_mount_porch_rocker(bh)
 
 func _build_north_main_street_buildings() -> void:
@@ -768,11 +766,22 @@ func get_clara_rocking_pivot() -> Node3D:
 	return _clara_rock_pivot
 
 
+func _find_surface_material(root_node: Node3D, mat_name: String) -> StandardMaterial3D:
+	for part: MeshInstance3D in root_node.find_children("*", "MeshInstance3D", true, false):
+		if part.mesh == null:
+			continue
+		for s in part.mesh.get_surface_count():
+			var mat := part.get_active_material(s) as StandardMaterial3D
+			if mat != null and mat.resource_name == mat_name:
+				return mat
+	return null
+
+
 func _mount_porch_rocker(bh: Node3D) -> void:
 	var chair_root := Node3D.new()
 	chair_root.name = "PorchRockingChair"
-	chair_root.position = Vector3(0.85, 0.46, -5.15)
-	chair_root.rotation.y = -2.42
+	chair_root.position = Vector3(2.55, 0.53, -4.65)
+	chair_root.rotation.y = -2.65
 	bh.add_child(chair_root)
 
 	var rock_pivot := Node3D.new()

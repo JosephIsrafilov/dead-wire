@@ -39,7 +39,7 @@ func build() -> void:
 	_fence(Vector3(24.2, 0, 30.0), Vector3(28.0, 0, 27.1), 3)
 	_fence(Vector3(14.9, 0, 7.3), Vector3(16.7, 0, 13.3), 3)
 	build_deck(self, Vector3(L.CROSSING_X, -0.022, L.AVENUE_Z), Vector3(2.2, 0.064, 10.5), true)
-	_bench(L.BOARDING + Vector3(-3.15, 0, -7.65))
+	_bench(L.BOARDING + Vector3(-2.45, 0, -6.95))
 	_woodpile(Vector3(-3.7, 0, -5.2))
 	var crate := Vector3(11.66, 0.62, -14.35)
 	_beam(crate, Vector3(1.18, 0.64, 0.82), timber)

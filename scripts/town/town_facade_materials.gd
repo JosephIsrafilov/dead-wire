@@ -22,11 +22,34 @@ static func finish_hargrove(house: Node3D) -> void:
 			continue
 		for surface in part.mesh.get_surface_count():
 			var source := part.get_active_material(surface) as StandardMaterial3D
-			if source == null or (source.resource_name not in WOOD and source.resource_name != "DarkGlass"):
+			if source == null:
 				continue
-			if not materials.has(source):
-				materials[source] = _finish(source)
-			part.set_surface_override_material(surface, materials[source])
+			if source.resource_name in WOOD or source.resource_name == "DarkGlass":
+				if not materials.has(source):
+					materials[source] = _finish(source)
+				part.set_surface_override_material(surface, materials[source])
+			elif source.albedo_texture != null:
+				if not materials.has(source):
+					materials[source] = _finish_psx_atlas(source, part.mesh, surface)
+				part.set_surface_override_material(surface, materials[source])
+
+
+static func _finish_psx_atlas(source: StandardMaterial3D, mesh: Mesh, surface: int) -> Material:
+	var mat := source.duplicate() as StandardMaterial3D
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.emission_enabled = false
+	mat.metallic = 0.0
+	mat.roughness = 0.90
+	mat.metallic_specular = 0.20
+	if source.resource_name == "CanopySign":
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		mat.vertex_color_use_as_albedo = false
+	else:
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
+		if (mesh.surface_get_format(surface) & Mesh.ARRAY_FORMAT_COLOR) != 0:
+			mat.vertex_color_use_as_albedo = true
+			mat.vertex_color_is_srgb = true
+	return mat
 
 
 static func _finish(source: StandardMaterial3D) -> StandardMaterial3D:

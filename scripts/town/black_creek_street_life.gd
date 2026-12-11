@@ -51,7 +51,7 @@ func build(builder: Node3D, train: Node3D, depot: Vector3, night: bool) -> void:
 		_street_dust = _build_street_dust()
 		_plume(self, depot + Vector3(2.10, 5.43, 1.55), Color(0.50, 0.51, 0.52, 0.34), 0.9, 0.43)
 		_plume(self, BlackCreekLayout.SALOON + Vector3(3.72, 9.025, 3.75), Color(0.54, 0.53, 0.52, 0.35), 1.20, 0.45)
-		_plume(self, BlackCreekLayout.BOARDING + Vector3(3.58, 7.79, 0.29), Color(0.56, 0.55, 0.54, 0.34), 1.0, 0.45)
+		_plume(self, BlackCreekLayout.BOARDING + Vector3(2.00, 8.08, 0.27), Color(0.56, 0.55, 0.54, 0.34), 1.0, 0.45)
 		# Kowalski's forge chimney tops out at local (-3.25, 7.73, -2.25) on a shop
 		# placed at (-46, 0, 13). A banked fire gives a thin, slow thread, so this
 		# plume is roughly half the width of the stove plumes above, not a bonfire.
