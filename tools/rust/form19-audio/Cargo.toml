@@ -1,0 +1,10 @@
+[package]
+name = "form19-audio"
+version = "0.1.0"
+edition = "2021"
+description = "Fast multithreaded WAV audio loudness, telegraph-band FFT, loop-seam, and masking analyzer for FORM 19"
+
+[dependencies]
+hound = "3.5"
+rayon = "1.10"
+rustfft = "6.2"

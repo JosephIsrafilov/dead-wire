@@ -1,0 +1,10 @@
+[package]
+name = "form19-psx"
+version = "0.1.0"
+edition = "2021"
+description = "Fast multithreaded PSX texture grader, normal map synthesizer, and SHA-256 asset verifier for FORM 19"
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+rayon = "1.10"
+sha2 = "0.10"

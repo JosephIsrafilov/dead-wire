@@ -1,0 +1,7 @@
+[package]
+name = "form19-test"
+version = "0.1.0"
+edition = "2021"
+description = "Parallel Godot regression test runner for FORM 19 (dead-wire)"
+
+[dependencies]

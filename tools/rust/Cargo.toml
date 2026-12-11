@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = [
+    "form19-test",
+    "form19-psx",
+    "form19-audio",
+    "form19-pack",
+]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

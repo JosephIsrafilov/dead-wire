@@ -74,3 +74,6 @@ docs/**/*.wav
 
 # Python test cache
 .pytest_cache/
+
+# Rust tooling build output
+tools/rust/target/
